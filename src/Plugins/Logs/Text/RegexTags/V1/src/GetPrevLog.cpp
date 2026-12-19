@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file GetPrevLog.cpp
 /// @author Alexandru Delegeanu
@@ -9,19 +9,19 @@
 /// @brief Implementation @see RegexTags.hpp
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V1/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V1/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
 #include "CSV/Wrapper/Wrapper.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V1);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V1);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V1);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V1);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V1 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V1 {
 
 std::optional<std::size_t> RegexTags::GetPrevLog(
-    Fluxion::API::LogsPlugin::UniqueID const& filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& filter_id,
     std::size_t current_index)
 {
     LOG_SCOPE("::GetPrevLog()");
@@ -94,4 +94,4 @@ std::optional<std::size_t> RegexTags::GetPrevLog(
     return std::nullopt;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V1
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V1

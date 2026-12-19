@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file SQLiteStorage.cpp
 /// @author Alexandru Delegeanu
@@ -20,7 +20,7 @@
 #include "Graphite/Logger.hpp"
 #include "SQLite/SQLiteStorage.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V8 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V8 {
 
 namespace {
 struct LoggerAutoShutdown
@@ -40,7 +40,7 @@ protected:
         Graphite::Logger::DisableAllScopes();
 
         m_database_path =
-            std::filesystem::temp_directory_path() / "fluxion_v8_sqlite_storage_test.db";
+            std::filesystem::temp_directory_path() / "beaver_v8_sqlite_storage_test.db";
         std::filesystem::remove(m_database_path);
     }
 
@@ -241,4 +241,4 @@ TEST_F(Text_RegexTags_V8_SQLiteStorageTest, StreamingReadCanStopEarly)
 }
 
 } // namespace
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V8
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V8

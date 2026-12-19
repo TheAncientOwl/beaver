@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file ApplyFilters.cpp
 /// @author Alexandru Delegeanu
@@ -16,7 +16,7 @@
 #include <string>
 #include <variant>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V3/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V3/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
@@ -25,14 +25,14 @@
 #include "SQLite/Utility.hpp"
 #include "SQLite/Wrapper/Transaction.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V3::ApplyFilters);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V3::ApplyFilters);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V3::ApplyFilters);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V3::ApplyFilters);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V3 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V3 {
 
 namespace FilterImpl {
 
-using EConditionFlag = Fluxion::API::LogsPlugin::EConditionFlag;
+using EConditionFlag = Beaver::API::LogsPlugin::EConditionFlag;
 
 struct ComputedCondition : Graphite::Common::Utility::TWithFlags<ComputedCondition, EConditionFlag>
 {
@@ -44,7 +44,7 @@ struct ComputedCondition : Graphite::Common::Utility::TWithFlags<ComputedConditi
 
 struct ActiveFilter
 {
-    Fluxion::API::LogsPlugin::UniqueID id;
+    Beaver::API::LogsPlugin::UniqueID id;
     std::uint8_t priority{};
     std::vector<ComputedCondition> conditions{};
 };
@@ -103,9 +103,9 @@ inline bool MatchesFilter(ActiveFilter const& filter, std::vector<std::string> c
 
 ///
 /// @note Conversion has to be done because of plugin specific regex implementation
-/// TODO: Consider moving this on Fluxion side with a callback / template type for regex handling.
+/// TODO: Consider moving this on Beaver side with a callback / template type for regex handling.
 ///
-inline std::vector<ActiveFilter> Convert(std::span<Fluxion::API::LogsPlugin::Filter const> const filters)
+inline std::vector<ActiveFilter> Convert(std::span<Beaver::API::LogsPlugin::Filter const> const filters)
 {
     LOG_SCOPE("::Convert()");
     LOG_INFO("::FilterImpl::Convert(): SIZE: {}", filters.size());
@@ -158,8 +158,8 @@ inline std::vector<ActiveFilter> Convert(std::span<Fluxion::API::LogsPlugin::Fil
 } // namespace FilterImpl
 
 void RegexTags::ApplyFilters(
-    std::span<Fluxion::API::LogsPlugin::Filter const> const _filters,
-    std::span<Fluxion::API::LogsPlugin::Filter const> const _highlight_only)
+    std::span<Beaver::API::LogsPlugin::Filter const> const _filters,
+    std::span<Beaver::API::LogsPlugin::Filter const> const _highlight_only)
 {
     LOG_SCOPE("::ApplyFilters()");
 
@@ -221,7 +221,7 @@ void RegexTags::ApplyFilters(
                 {
                     ++total_filtered_logs;
 
-                    Fluxion::API::LogsPlugin::UniqueID highlight_id{filter.id};
+                    Beaver::API::LogsPlugin::UniqueID highlight_id{filter.id};
                     auto highlight_priority{filter.priority};
 
                     for (auto const& highlight_filter : highlight_only)
@@ -261,4 +261,4 @@ void RegexTags::ApplyFilters(
     m_logs_operation_progress = 0;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V3
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V3

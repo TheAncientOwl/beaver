@@ -1,12 +1,12 @@
-# Fluxion Component Detailed Design (CDD)
+# Beaver Component Detailed Design (CDD)
 
 ## Component Architecture Overview
 
-Fluxion is organized into three primary component hierarchies:
+Beaver is organized into three primary component hierarchies:
 
 1. **Graphite Framework** - Foundation view providing core application infrastructure
 2. **API** - Plugin interface and shared data structures
-3. **Application** - Fluxion-specific implementation built on Graphite and API
+3. **Application** - Beaver-specific implementation built on Graphite and API
 
 ### Component Dependency Hierarchy
 
@@ -18,11 +18,11 @@ Graphite (Framework)
 └── Renderer: Graphics rendering backend (Vulkan/Metal)
 
 API (Plugin Interface)
-├── Data: Plugin interface (IFluxionLogsPlugin, PluginBridge)
+├── Data: Plugin interface (IBeaverLogsPlugin, PluginBridge)
 └── Logs: Common data structures (Highlight, Condition, Filter, LogRow)
 
-Application (Fluxion)
-├── Fluxion: Main application orchestrator
+Application (Beaver)
+├── Beaver: Main application orchestrator
 ├── Data: Central app state (AppState, filter management)
 └── Views: UI view system
     ├── BaseView: Foundation for all views
@@ -177,7 +177,7 @@ TSoftCloseableView<State, Action>::SetIsActive(bool)
 
 **Used By:**
 
-- Fluxion (Application inherits from TGraphiteApplication)
+- Beaver (Application inherits from TGraphiteApplication)
 
 ---
 
@@ -227,11 +227,11 @@ Renderer::GetSwapchainExtent() -> Extent2D
 
 ### 2.1 Data Component
 
-**Location:** `/src/API/include/Fluxion/API/Data/`
+**Location:** `/src/API/include/Beaver/API/Data/`
 
 **Functionality:**
 
-- Defines common data structures shared between Fluxion and plugins
+- Defines common data structures shared between Beaver and plugins
 - Logging-related types (color, highlighting, filtering)
 - Filter composition structures
 - Log row and column metadata
@@ -276,17 +276,17 @@ AppState: Centralized state management
 
 ### 2.2 LogsPlugin Component
 
-**Location:** `/src/API/include/Fluxion/API/LogsPlugin/`
+**Location:** `/src/API/include/Beaver/API/LogsPlugin/`
 
 **Functionality:**
 
 - Plugin interface definition for log providers
 - Dynamic plugin loading bridge
-- Two-way communication between Fluxion and plugins
+- Two-way communication between Beaver and plugins
 
 **Key Structures:**
 
-- `IFluxionLogsPlugin`: Abstract interface
+- `IBeaverLogsPlugin`: Abstract interface
   - `OnEnable(context)`: Initialize plugin
   - `OnDisable()`: Cleanup
   - `GetLogsByIndices(ranges)`: Fetch logs for visible rows
@@ -296,11 +296,11 @@ AppState: Centralized state management
 **Interface:**
 
 ```
-IFluxionLogsPlugin::OnEnable(OnEnableData) -> void
-IFluxionLogsPlugin::OnDisable(OnDisableData) -> void
-IFluxionLogsPlugin::GetLogsByIndices(vector<Range>) -> vector<LogRow>
-IFluxionLogsPlugin::SupportsFilter(EFilterType) -> bool
-PluginBridge::LoadPlugin(path) -> unique_ptr<IFluxionLogsPlugin>
+IBeaverLogsPlugin::OnEnable(OnEnableData) -> void
+IBeaverLogsPlugin::OnDisable(OnDisableData) -> void
+IBeaverLogsPlugin::GetLogsByIndices(vector<Range>) -> vector<LogRow>
+IBeaverLogsPlugin::SupportsFilter(EFilterType) -> bool
+PluginBridge::LoadPlugin(path) -> unique_ptr<IBeaverLogsPlugin>
 ```
 
 **Dependencies:**
@@ -316,20 +316,20 @@ PluginBridge::LoadPlugin(path) -> unique_ptr<IFluxionLogsPlugin>
 
 ## 3. Application Components
 
-### 3.1 Fluxion Component
+### 3.1 Beaver Component
 
-**Location:** `/src/Application/Fluxion.hpp/cpp`
+**Location:** `/src/Application/Beaver.hpp/cpp`
 
 **Functionality:**
 
-- Main application class orchestrating the entire Fluxion system
+- Main application class orchestrating the entire Beaver system
 - Extends TGraphiteApplication<AppState> from Graphite framework
 - Initializes all views and dependencies
 - Manages application lifecycle
 
 **Key Structures:**
 
-- `Fluxion(WindowConfiguration)`: Constructor
+- `Beaver(WindowConfiguration)`: Constructor
   - Loads plugin via PluginBridge
   - Creates AppState with plugin
   - Creates and registers all views
@@ -344,15 +344,15 @@ PluginBridge::LoadPlugin(path) -> unique_ptr<IFluxionLogsPlugin>
 **Interface:**
 
 ```
-Fluxion::Fluxion(window_config)
-Fluxion::Run() // Inherited from TGraphiteApplication
+Beaver::Beaver(window_config)
+Beaver::Run() // Inherited from TGraphiteApplication
 ```
 
 **Dependencies:**
 
 - Graphite::Application (TGraphiteApplication, TView)
 - Graphite::Logger
-- API::LogsPlugin (IFluxionLogsPlugin, PluginBridge)
+- API::LogsPlugin (IBeaverLogsPlugin, PluginBridge)
 - Application::Data (AppState)
 - Application::Views (all views)
 
@@ -405,11 +405,11 @@ FiltersGeneralMetadata: + flag handling via TWithFlags
 - Graphite::Common (TDoubleBuffer, TWithFlags, Ref, unique_ptr)
 - Graphite::Logger
 - API::Data (Condition, Filter, LogRow, etc.)
-- API::LogsPlugin (IFluxionLogsPlugin)
+- API::LogsPlugin (IBeaverLogsPlugin)
 
 **Used By:**
 
-- Application::Fluxion (created at initialization)
+- Application::Beaver (created at initialization)
 - Application::Views::\* (reading/modifying state in OnIterate/OnRender)
 
 ---
@@ -422,7 +422,7 @@ FiltersGeneralMetadata: + flag handling via TWithFlags
 
 - UI view system decomposing application concerns
 - Each view handles specific UI and logic responsibilities
-- Structured as Graphite TView<AppState, EFluxionAction> subclasses
+- Structured as Graphite TView<AppState, EBeaverAction> subclasses
 
 #### 3.3.1 BaseView
 
@@ -434,7 +434,7 @@ FiltersGeneralMetadata: + flag handling via TWithFlags
 
 **Key Structures:**
 
-- `BaseView`: Inherits from `TView<AppState, EFluxionAction>`
+- `BaseView`: Inherits from `TView<AppState, EBeaverAction>`
 
 **Interface:**
 
@@ -452,7 +452,7 @@ BaseView::OnRemove() -> void
 
 **Used By:**
 
-- Fluxion (registered as view)
+- Beaver (registered as view)
 
 ---
 
@@ -465,7 +465,7 @@ BaseView::OnRemove() -> void
 
 **Key Structures:**
 
-- `MainMenuView`: Inherits from `TView<AppState, EFluxionAction>`
+- `MainMenuView`: Inherits from `TView<AppState, EBeaverAction>`
 
 **Interface:**
 
@@ -482,7 +482,7 @@ MainMenuView::OnRender() -> void
 
 **Used By:**
 
-- Fluxion (registered as view)
+- Beaver (registered as view)
 
 ---
 
@@ -496,7 +496,7 @@ MainMenuView::OnRender() -> void
 
 **Key Structures:**
 
-- `DevView`: Inherits from `TSoftCloseableView<AppState, EFluxionAction>`
+- `DevView`: Inherits from `TSoftCloseableView<AppState, EBeaverAction>`
   - `is_active`: Visibility flag
 - **Submodules:**
   - `Logger`: Renders logger configuration and output
@@ -521,7 +521,7 @@ DevView::OnRender() -> void
 
 **Used By:**
 
-- Fluxion (registered as view)
+- Beaver (registered as view)
 
 ---
 
@@ -538,7 +538,7 @@ DevView::OnRender() -> void
 
 **Key Structures:**
 
-- `FiltersView`: Inherits from `TSoftCloseableView<AppState, EFluxionAction>` + implements `TDispatcher<FiltersView, FilterAction, FiltersViewActionPayload>`
+- `FiltersView`: Inherits from `TSoftCloseableView<AppState, EBeaverAction>` + implements `TDispatcher<FiltersView, FilterAction, FiltersViewActionPayload>`
   - `is_active`: Visibility flag
 - **Actions** (17 total):
   - Tab operations: AddTab, RemoveTab, DuplicateTab
@@ -580,7 +580,7 @@ LoadFiltersFromFile(state) -> void  // Deserializes from disk
 
 **Used By:**
 
-- Fluxion (registered as view)
+- Beaver (registered as view)
 
 **Action Flow:**
 
@@ -610,7 +610,7 @@ User drags gripper on filter/condition
 
 ```
 Application startup
-→ Fluxion::AppInit()
+→ Beaver::AppInit()
 → LoadFiltersFromFile(AppState)
 → If file exists: Deserialize all tabs/filters/conditions
 → If file missing: Use default filters
@@ -627,7 +627,7 @@ User triggers SaveFilters action
 
 **File Format:**
 
-- Location: `~/fluxion/filters.flx`
+- Location: `~/beaver/filters.flx`
 - Format: Plain text with format version (FILTERS_FILE_V1)
 - Structure: Header → Tab count → [Tab name, flags, filters...] → [Filter details, conditions...]
 - Preserves: All filter settings, colors, condition flags, priorities
@@ -646,7 +646,7 @@ User triggers SaveFilters action
 
 **Key Structures:**
 
-- `LogsTableView`: Inherits from `TSoftCloseableView<AppState, EFluxionAction>` + implements `TDispatcher<LogsTableView, LogsTableViewAction, LogsTableViewActionPayload>`
+- `LogsTableView`: Inherits from `TSoftCloseableView<AppState, EBeaverAction>` + implements `TDispatcher<LogsTableView, LogsTableViewAction, LogsTableViewActionPayload>`
   - `is_active`: Visibility flag
 - **Actions** (2 total):
   - `UpdateVisibleLogs`: Push new visible ranges to display
@@ -669,12 +669,12 @@ LogsTableViewAction::HandleLogsTableViewsViewAction(state, action) -> void
 - Graphite::Common (TDispatcher)
 - Application::Data (AppState, VisibleLogsChunk)
 - API::Data (LogRow, Highlight, Filter)
-- API::LogsPlugin (IFluxionLogsPlugin)
+- API::LogsPlugin (IBeaverLogsPlugin)
 - ImGui
 
 **Used By:**
 
-- Fluxion (registered as view)
+- Beaver (registered as view)
 
 **Lazy-Loading Workflow:**
 
@@ -695,9 +695,9 @@ User scrolls table
 ### Pattern 1: Plugin Architecture
 
 ```
-Fluxion
+Beaver
   ├─> PluginBridge::LoadPlugin(path)
-  └─> Creates AppState with IFluxionLogsPlugin instance
+  └─> Creates AppState with IBeaverLogsPlugin instance
       └─> LogsTableView uses plugin for GetLogsByIndices
 ```
 
@@ -753,13 +753,13 @@ TDoubleBuffer<AppState>
 | ------------------------- | -------------------------------- | -------------------------------- |
 | **Graphite::Logger**      | None                             | Everything                       |
 | **Graphite::Common**      | Logger                           | Everything                       |
-| **Graphite::Application** | Logger, Common, Renderer         | Fluxion, Views                   |
+| **Graphite::Application** | Logger, Common, Renderer         | Beaver, Views                    |
 | **Graphite::Renderer**    | Logger, Common                   | TGraphiteApplication             |
 | **API::Data**             | Common                           | Application::Data, Views         |
 | **API::LogsPlugin**       | API::Data                        | Application::Data, LogsTableView |
-| **Application::Fluxion**  | All Graphite, API, Data, Views   | main.cpp                         |
-| **Application::Data**     | Graphite, API                    | Fluxion, All Views               |
-| **Application::Views**    | Graphite::Application, Data, API | Fluxion                          |
+| **Application::Beaver**   | All Graphite, API, Data, Views   | main.cpp                         |
+| **Application::Data**     | Graphite, API                    | Beaver, All Views                |
+| **Application::Views**    | Graphite::Application, Data, API | Beaver                           |
 
 ---
 
@@ -773,7 +773,7 @@ TDoubleBuffer<AppState>
 | **Renderer**          | Graphics API abstraction                    |
 | **API::Data**         | Shared data definitions                     |
 | **API::LogsPlugin**   | Plugin interface contract                   |
-| **Fluxion**           | Application orchestration                   |
+| **Beaver**            | Application orchestration                   |
 | **Application::Data** | Central state management                    |
 | **BaseView**          | View foundation                             |
 | **MainMenuView**      | Menu bar rendering                          |

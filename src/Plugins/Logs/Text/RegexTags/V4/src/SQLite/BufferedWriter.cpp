@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file BufferedWriter.cpp
 /// @author Alexandru Delegeanu
@@ -15,10 +15,10 @@
 #include "Graphite/Logger.hpp"
 #include "Wrapper/Transaction.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedWriter);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedWriter);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedWriter);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedWriter);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite {
 
 BufferedWriter::BufferedWriter(
     DatabaseRef db,
@@ -166,4 +166,4 @@ bool BufferedWriter::ExecuteFlush()
     return true;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite

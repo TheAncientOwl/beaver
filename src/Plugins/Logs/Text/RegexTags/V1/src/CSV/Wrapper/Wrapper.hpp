@@ -1,8 +1,8 @@
 
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Wrapper.hpp
 /// @author Alexandru Delegeanu
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V1::CSV {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V1::CSV {
 
 class Reader
 {
@@ -95,4 +95,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V1::CSV
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V1::CSV

@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file LogsReader.hpp
 /// @author Alexandru Delegeanu
@@ -19,7 +19,7 @@
 #include "Wrapper/DatabaseRef.hpp"
 #include "Wrapper/Statement.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite {
 
 class LogsReader
 {
@@ -54,4 +54,4 @@ private:
     DatabaseRef m_database;
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite

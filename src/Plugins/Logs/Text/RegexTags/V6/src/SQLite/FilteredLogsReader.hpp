@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file FilteredLogsReader.hpp
 /// @author Alexandru Delegeanu
@@ -17,12 +17,12 @@
 #include <string>
 #include <vector>
 
-#include "Fluxion/API/LogsPlugin/IFluxionLogsPlugin.hpp"
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V6/Data.hpp"
+#include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V6/Data.hpp"
 #include "Wrapper/DatabaseRef.hpp"
 #include "Wrapper/Statement.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite {
 
 class FilteredLogsReader
 {
@@ -56,7 +56,7 @@ public: // Public API
      */
     [[nodiscard]] std::optional<std::size_t> GetNextFilteredIndex(
         std::vector<Data::FilteredLog> const& filtered_logs,
-        Fluxion::API::LogsPlugin::UniqueID const& target_filter_id,
+        Beaver::API::LogsPlugin::UniqueID const& target_filter_id,
         std::size_t current_index);
 
     /**
@@ -68,11 +68,11 @@ public: // Public API
      */
     [[nodiscard]] std::optional<std::size_t> GetPrevFilteredIndex(
         std::vector<Data::FilteredLog> const& filtered_logs,
-        Fluxion::API::LogsPlugin::UniqueID const& target_filter_id,
+        Beaver::API::LogsPlugin::UniqueID const& target_filter_id,
         std::size_t current_index);
 
 private:
     DatabaseRef m_database;
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite

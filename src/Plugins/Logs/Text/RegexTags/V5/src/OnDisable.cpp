@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file OnDisable.cpp
 /// @author Alexandru Delegeanu
@@ -9,15 +9,15 @@
 /// @brief Implementation @see RegexTags.hpp
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V5/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V5/RegexTags.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V5);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V5);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V5);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V5);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V5 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V5 {
 
-void RegexTags::OnDisable(Fluxion::API::LogsPlugin::OnDisableData const& /*data*/)
+void RegexTags::OnDisable(Beaver::API::LogsPlugin::OnDisableData const& /*data*/)
 {
     LOG_SCOPE("::OnDisable()");
     LOG_TRACE("::OnDisable()");
@@ -32,4 +32,4 @@ void RegexTags::OnDisable(Fluxion::API::LogsPlugin::OnDisableData const& /*data*
     config.Save();
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V5
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V5

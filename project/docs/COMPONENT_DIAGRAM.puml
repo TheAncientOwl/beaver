@@ -1,9 +1,9 @@
-@startuml Fluxion Component Architecture
+@startuml Beaver Component Architecture
 
 !theme crt-amber
 left to right direction
 
-title Fluxion - Component Dependency Diagram
+title Beaver - Component Dependency Diagram
 
 package "Graphite Framework" {
     component [Logger] as GLogger
@@ -14,11 +14,11 @@ package "Graphite Framework" {
 
 package "API" {
     component [Data\n(Highlight, Condition, Filter,\nLogRow, ColumnDetails)] as APIData
-    component [LogsPlugin\n(IFluxionLogsPlugin,\nPluginBridge)] as APIPlugin
+    component [LogsPlugin\n(IBeaverLogsPlugin,\nPluginBridge)] as APIPlugin
 }
 
 package "Application" {
-    component [Fluxion\n(Main Orchestrator)] as AppFluxion
+    component [Beaver\n(Main Orchestrator)] as AppBeaver
     component [Data\n(AppState, Tab,\nFiltersGeneralMetadata)] as AppData
     
     package "Views" {
@@ -40,14 +40,14 @@ GRenderer --> GCommon
 APIData --> GCommon
 APIPlugin --> APIData
 
-AppFluxion --> GApp
-AppFluxion --> APIPlugin
-AppFluxion --> AppData
-AppFluxion --> ViewBase
-AppFluxion --> ViewMenu
-AppFluxion --> ViewDev
-AppFluxion --> ViewFilters
-AppFluxion --> ViewLogs
+AppBeaver --> GApp
+AppBeaver --> APIPlugin
+AppBeaver --> AppData
+AppBeaver --> ViewBase
+AppBeaver --> ViewMenu
+AppBeaver --> ViewDev
+AppBeaver --> ViewFilters
+AppBeaver --> ViewLogs
 
 AppData --> GCommon
 AppData --> GLogger

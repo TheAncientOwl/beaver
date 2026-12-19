@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Logger.cpp
 /// @author Alexandru Delegeanu
@@ -133,7 +133,7 @@ static std::filesystem::path ResolveHomeDirectory()
 
 std::filesystem::path Logger::GetConfigFilePath()
 {
-    std::filesystem::path config_dir = ResolveHomeDirectory() / ".fluxion";
+    std::filesystem::path config_dir = ResolveHomeDirectory() / ".beaver";
     std::error_code ec;
     std::filesystem::create_directories(config_dir, ec);
     if (ec)
@@ -306,7 +306,7 @@ Logger::~Logger()
 
 std::filesystem::path Logger::GetLogFilePath()
 {
-    std::filesystem::path log_dir = ResolveHomeDirectory() / ".fluxion";
+    std::filesystem::path log_dir = ResolveHomeDirectory() / ".beaver";
     std::error_code ec;
     std::filesystem::create_directories(log_dir, ec);
     if (ec)
@@ -322,7 +322,7 @@ Logger::Logger()
     , m_log_file{Logger::GetLogFilePath(), std::ios::trunc}
     , m_worker{}
     , m_global_level_mask{GetDefaultScopeFlags().GetStorage()}
-    , m_settings{ResolveHomeDirectory() / ".fluxion", "app.graphite.logger"}
+    , m_settings{ResolveHomeDirectory() / ".beaver", "app.graphite.logger"}
 {
     if (!m_log_file.is_open())
     {

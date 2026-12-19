@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file PluginTest.cpp
 /// @author Alexandru Delegeanu
@@ -12,10 +12,10 @@
 #include <fstream>
 #include <string>
 
-#include "Fluxion/API/testing/LogsPluginTestingToolkit.hpp"
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V5/RegexTags.hpp"
+#include "Beaver/API/testing/LogsPluginTestingToolkit.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V5/RegexTags.hpp"
 
-using namespace Fluxion::API::Testing::LogsPluginTestingKit;
+using namespace Beaver::API::Testing::LogsPluginTestingKit;
 
 class Text_RegexTags_V5_LogsPluginWrapper : public ILogsPluginTestWrapper
 {
@@ -39,54 +39,54 @@ public:
         }
 
         // override tags to match generated test entries style
-        std::vector<Fluxion::Plugins::Logs::Text::RegexTags::V5::Data::RegexTag> tags{};
+        std::vector<Beaver::Plugins::Logs::Text::RegexTags::V5::Data::RegexTag> tags{};
         {
             auto& new_tag = tags.emplace_back();
             new_tag.display_name = "Timestamp";
             new_tag.regex_data = R"(^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d+)";
-            new_tag.id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag.id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag.visible = true;
         }
         {
             auto& new_tag = tags.emplace_back();
             new_tag.display_name = "-";
             new_tag.regex_data = R"(\s+)";
-            new_tag.id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag.id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag.visible = false;
         }
         {
             auto& new_tag = tags.emplace_back();
             new_tag.display_name = "Channel";
             new_tag.regex_data = R"(Channel[1-4])";
-            new_tag.id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag.id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag.visible = true;
         }
         {
             auto& new_tag = tags.emplace_back();
             new_tag.display_name = "-";
             new_tag.regex_data = R"(\s+)";
-            new_tag.id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag.id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag.visible = false;
         }
         {
             auto& new_tag = tags.emplace_back();
             new_tag.display_name = "Level";
             new_tag.regex_data = R"(trace|info|error|debug|warn)";
-            new_tag.id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag.id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag.visible = true;
         }
         {
             auto& new_tag = tags.emplace_back();
             new_tag.display_name = "-";
             new_tag.regex_data = R"(\s+)";
-            new_tag.id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag.id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag.visible = false;
         }
         {
             auto& new_tag = tags.emplace_back();
             new_tag.display_name = "Payload";
             new_tag.regex_data = R"(.*)";
-            new_tag.id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag.id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag.visible = true;
         }
 
@@ -146,12 +146,9 @@ public:
     /**
      * @brief Get the Logs Plugin object
      *
-     * @return Fluxion::API::LogsPlugin::IFluxionLogsPlugin&
+     * @return Beaver::API::LogsPlugin::IBeaverLogsPlugin&
      */
-    Fluxion::API::LogsPlugin::IFluxionLogsPlugin& GetLogsPlugin() final override
-    {
-        return m_plugin;
-    }
+    Beaver::API::LogsPlugin::IBeaverLogsPlugin& GetLogsPlugin() final override { return m_plugin; }
 
     /**
      * @brief Get the path to the raw format log file ~ .txt
@@ -167,7 +164,7 @@ private:
     std::filesystem::path m_home_path{};
     std::string m_home_path_string{};
     std::ofstream m_raw_logs_file{};
-    Fluxion::Plugins::Logs::Text::RegexTags::V5::RegexTags m_plugin{}; // Declared last, destroyed first!
+    Beaver::Plugins::Logs::Text::RegexTags::V5::RegexTags m_plugin{}; // Declared last, destroyed first!
 };
 
-FLUXION_DEFINE_LOGS_PLUGIN_TESTS(Text_RegexTags_V5_LogsPluginWrapper, {.logs_count = 2000, .seed = 69420});
+BEAVER_DEFINE_LOGS_PLUGIN_TESTS(Text_RegexTags_V5_LogsPluginWrapper, {.logs_count = 2000, .seed = 69420});

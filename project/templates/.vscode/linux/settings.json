@@ -35,10 +35,10 @@
       "folderNames": ["Graphite"]
     },
     {
-      "name": "fluxion",
+      "name": "beaver",
       "base": "pdm",
       "color": "#6C2FA8",
-      "folderNames": ["Fluxion"]
+      "folderNames": ["Beaver"]
     },
     {
       "name": "dummy",

@@ -1,8 +1,8 @@
 
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Utilityy.hpp
 /// @author Alexandru Delegeanu
@@ -13,10 +13,10 @@
 #include "Utility.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility {
 
 [[nodiscard]] std::vector<std::string> MakeFieldsIDs(
     std::vector<std::shared_ptr<Data::RegexTag>> const& tags)
@@ -34,7 +34,7 @@ namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility {
 }
 
 [[nodiscard]] std::vector<std::string> MakeFieldsIDs(
-    std::vector<Fluxion::API::LogsPlugin::ColumnDetails> const& columns)
+    std::vector<Beaver::API::LogsPlugin::ColumnDetails> const& columns)
 {
     LOG_SCOPE("::MakeFieldsIDs(vector<ColumnDetails>)");
     std::vector<std::string> fields_ids{};
@@ -45,4 +45,4 @@ namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility {
     return fields_ids;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility

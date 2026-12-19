@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file GetLogs.cpp
 /// @author Alexandru Delegeanu
@@ -14,20 +14,20 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V6/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V6/RegexTags.hpp"
 #include "Graphite/Logger.hpp"
 #include "SQLite/FilteredLogsReader.hpp"
 #include "SQLite/Utility.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V6::GetLogs);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V6::GetLogs);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V6::GetLogs);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V6::GetLogs);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V6 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V6 {
 
 void RegexTags::GetLogs(
-    std::span<Fluxion::API::LogsPlugin::Range const> const ranges,
-    Fluxion::API::LogsPlugin::WriteLogRowDataFn write_data,
-    Fluxion::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
+    std::span<Beaver::API::LogsPlugin::Range const> const ranges,
+    Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
+    Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
     void* user_data)
 {
     LOG_SCOPE("::GetLogs()");
@@ -78,7 +78,7 @@ void RegexTags::GetLogs(
 
             GRAPHITE_ASSERT(
                 write_metadata != nullptr, "Received nullptr write_metadata function pointer");
-            auto const metadata{Fluxion::API::LogsPlugin::Adapter::MakeMetadata(
+            auto const metadata{Beaver::API::LogsPlugin::Adapter::MakeMetadata(
                 filtered_item.filter_id, filtered_item.highlight_filter_id)};
             write_metadata(user_data, view_idx, &metadata);
 
@@ -115,7 +115,7 @@ void RegexTags::GetLogs(
         }
 
         // Prepare Row Data
-        std::vector<Fluxion::API::LogsPlugin::LogRowItem> row_data{};
+        std::vector<Beaver::API::LogsPlugin::LogRowItem> row_data{};
         row_data.reserve(fields.size());
 
         for (auto const& field : fields)
@@ -123,7 +123,7 @@ void RegexTags::GetLogs(
             row_data.push_back({.data = field.data(), .size = field.size()});
         }
 
-        Fluxion::API::LogsPlugin::LogRowData const safe_data{
+        Beaver::API::LogsPlugin::LogRowData const safe_data{
             .data = row_data.data(), .size = row_data.size()};
         if (auto it = log_id_to_view_indices.find(log_id); it != log_id_to_view_indices.end())
         {
@@ -138,4 +138,4 @@ void RegexTags::GetLogs(
     }
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V6
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V6

@@ -1,8 +1,8 @@
 
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Utilityy.hpp
 /// @author Alexandru Delegeanu
@@ -15,15 +15,15 @@
 #include <memory>
 #include <vector>
 
-#include "Fluxion/API/LogsPlugin/IFluxionLogsPlugin.hpp"
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V4/Data.hpp"
+#include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V4/Data.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility {
 
 [[nodiscard]] std::vector<std::string> MakeFieldsIDs(
     std::vector<std::shared_ptr<Data::RegexTag>> const& tags);
 
 [[nodiscard]] std::vector<std::string> MakeFieldsIDs(
-    std::vector<Fluxion::API::LogsPlugin::ColumnDetails> const& columns);
+    std::vector<Beaver::API::LogsPlugin::ColumnDetails> const& columns);
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::Utility

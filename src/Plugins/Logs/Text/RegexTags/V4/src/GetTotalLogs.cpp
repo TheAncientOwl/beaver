@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file GetTotalLogs.cpp
 /// @author Alexandru Delegeanu
@@ -9,14 +9,14 @@
 /// @brief Implementation @see RegexTags.hpp
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V4/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V4/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::GetTotalLogs);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::GetTotalLogs);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::GetTotalLogs);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::GetTotalLogs);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4 {
 
 std::size_t RegexTags::GetTotalLogs() const
 {
@@ -24,4 +24,4 @@ std::size_t RegexTags::GetTotalLogs() const
     return static_cast<bool>(total_logs_opt) ? *total_logs_opt : 0;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4

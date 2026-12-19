@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file BufferedFilteredLogsWriter.cpp
 /// @author Alexandru Delegeanu
@@ -14,10 +14,10 @@
 #include "BufferedFilteredLogsWriter.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedFilteredLogsWriter);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedFilteredLogsWriter);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedFilteredLogsWriter);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::BufferedFilteredLogsWriter);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite {
 
 BufferedFilteredLogsWriter::BufferedFilteredLogsWriter(DatabaseRef db, std::size_t const batch_size)
     : m_database{db}, m_batch_size{batch_size}
@@ -109,4 +109,4 @@ bool BufferedFilteredLogsWriter::ExecuteFlush()
     return true;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite

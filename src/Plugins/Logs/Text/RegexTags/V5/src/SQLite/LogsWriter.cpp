@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file LogsWriter.cpp
 /// @author Alexandru Delegeanu
@@ -13,10 +13,10 @@
 #include <string_view>
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite::LogsWriter);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite::LogsWriter);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite::LogsWriter);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite::LogsWriter);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite {
 
 LogsWriter::LogsWriter(DatabaseRef db, std::span<std::string const> const fields) : m_database{db}
 {
@@ -101,4 +101,4 @@ bool LogsWriter::WriteChunk(std::vector<std::vector<std::string_view>> const& ro
     return true;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite

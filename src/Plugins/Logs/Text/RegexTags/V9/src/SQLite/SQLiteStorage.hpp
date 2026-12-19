@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file SQLiteStorage.hpp
 /// @author Alexandru Delegeanu
@@ -20,9 +20,9 @@
 #include <string_view>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V9/Data.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V9/Data.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V9 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V9 {
 
 class SQLiteStorage
 {
@@ -250,10 +250,10 @@ private:
     mutable std::mutex m_mutex{};
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V9
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V9
 
 template <typename Callback>
-bool Fluxion::Plugins::Logs::Text::RegexTags::V9::SQLiteStorage::ReadRowsViews(Callback&& callback) const
+bool Beaver::Plugins::Logs::Text::RegexTags::V9::SQLiteStorage::ReadRowsViews(Callback&& callback) const
 {
     if (!IsOpen())
     {

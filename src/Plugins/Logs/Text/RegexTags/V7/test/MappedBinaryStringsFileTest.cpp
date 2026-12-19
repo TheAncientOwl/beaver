@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file ScrollsTest.cpp
 /// @author Alexandru Delegeanu
@@ -16,7 +16,7 @@
 #include "Graphite/Logger.hpp"
 #include "Scrolls/MappedBinaryStringsFile.hpp"
 
-using namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls;
+using namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls;
 
 namespace {
 struct LoggerAutoShutdown

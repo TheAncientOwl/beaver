@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Scribe.hpp
 /// @author Alexandru Delegeanu
@@ -18,7 +18,7 @@
 
 #include "Papyrus.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls {
 
 template <typename Fn>
 concept LineBufferGetter = requires(Fn&& getter, std::size_t index) {
@@ -129,4 +129,4 @@ void Scribe::ReadRanges(std::vector<Range> const& ranges, TLineBufferGetter&& li
     }
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls

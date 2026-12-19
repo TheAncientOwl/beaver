@@ -1,0 +1,16 @@
+@startuml BaseView State Diagram
+
+!theme crt-amber
+
+title BaseView - State and Structure
+
+package "Beaver::Application::Views" {
+    struct BaseView {
+        + application : Ptr
+        + render_priority : RenderPriority
+        + view_id : UniqueID
+    }
+    BaseView --|> "TView<AppState, EBeaverAction>" : inherits
+}
+
+@enduml

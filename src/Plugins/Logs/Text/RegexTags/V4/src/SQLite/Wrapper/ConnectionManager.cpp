@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file ConnectionManager.cpp
 /// @author Alexandru Delegeanu
@@ -15,10 +15,10 @@
 
 #include <sqlite3.h>
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::ConnectionManager);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::ConnectionManager);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::ConnectionManager);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::ConnectionManager);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite {
 
 namespace Utility {
 
@@ -90,4 +90,4 @@ bool ConnectionManager::IsOpen() const
     return m_db != nullptr;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite

@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
@@ -39,29 +39,29 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V7/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V7/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::ImportLogs);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::ImportLogs);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::ImportLogs);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::ImportLogs);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7 {
 
 namespace Utility {
 
 class LogsOperationUnitResetter
 {
 public:
-    LogsOperationUnitResetter(Fluxion::API::LogsPlugin::ELogsOperationUnit& target)
+    LogsOperationUnitResetter(Beaver::API::LogsPlugin::ELogsOperationUnit& target)
         : m_target{target}
     {
     }
 
-    ~LogsOperationUnitResetter() { m_target = Fluxion::API::LogsPlugin::ELogsOperationUnit::Logs; };
+    ~LogsOperationUnitResetter() { m_target = Beaver::API::LogsPlugin::ELogsOperationUnit::Logs; };
 
 private:
-    Fluxion::API::LogsPlugin::ELogsOperationUnit& m_target;
+    Beaver::API::LogsPlugin::ELogsOperationUnit& m_target;
 };
 
 struct MappedFile
@@ -602,7 +602,7 @@ void RegexTags::ImportLogs(std::filesystem::path const& path)
     m_last_imported_logs_path = path;
     m_logs_operation_progress = 0;
     Utility::LogsOperationUnitResetter logs_operation_unit_resetter{m_logs_operation_unit};
-    m_logs_operation_unit = Fluxion::API::LogsPlugin::ELogsOperationUnit::Bytes;
+    m_logs_operation_unit = Beaver::API::LogsPlugin::ELogsOperationUnit::Bytes;
     m_logs_operation_target = mapped_file.size;
 
     // TODO: Move to settings
@@ -686,4 +686,4 @@ void RegexTags::ImportLogs(std::filesystem::path const& path)
     m_logs_operation_progress = 0;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7

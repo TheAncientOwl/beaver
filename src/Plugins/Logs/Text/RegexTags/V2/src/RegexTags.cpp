@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file RegexTags.cpp
 /// @author Alexandru Delegeanu
@@ -11,16 +11,16 @@
 
 #include <string>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V2/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V2/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V2);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V2);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V2);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V2);
 
-FLUXION_REGISTER_LOGS_PLUGIN(Fluxion::Plugins::Logs::Text::RegexTags::V2::RegexTags);
+BEAVER_REGISTER_LOGS_PLUGIN(Beaver::Plugins::Logs::Text::RegexTags::V2::RegexTags);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V2 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V2 {
 
 RegexTags::RegexTags() = default;
 RegexTags::~RegexTags() = default;
@@ -92,7 +92,7 @@ std::vector<std::shared_ptr<Data::RegexTag>> RegexTags::LoadRegexTags() const
         try
         {
             auto tag = std::make_shared<Data::RegexTag>();
-            tag->id = Fluxion::API::LogsPlugin::UniqueID(tag_obj.at("id").get<std::string>());
+            tag->id = Beaver::API::LogsPlugin::UniqueID(tag_obj.at("id").get<std::string>());
             tag->display_name = tag_obj.at("display_name").get<std::string>();
             tag->regex_data = tag_obj.at("regex_data").get<std::string>();
             tag->visible = tag_obj.at("visible").get<bool>();
@@ -124,9 +124,9 @@ void RegexTags::UpdateImportedLogsHeader(std::vector<std::shared_ptr<Data::Regex
     }
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V2
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V2
 
-extern "C" GRAPHITE_EXPORT Fluxion::API::LogsPlugin::IFluxionLogsPlugin* CreateFluxionLogsPlugin()
+extern "C" GRAPHITE_EXPORT Beaver::API::LogsPlugin::IBeaverLogsPlugin* CreateBeaverLogsPlugin()
 {
-    return new Fluxion::Plugins::Logs::Text::RegexTags::V2::RegexTags();
+    return new Beaver::Plugins::Logs::Text::RegexTags::V2::RegexTags();
 }

@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
@@ -38,19 +38,19 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V9/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V9/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V9::ImportLogs);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V9::ImportLogs);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V9::ImportLogs);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V9::ImportLogs);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V9 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V9 {
 
 namespace Utility {
 
 std::string MakeLineRegexPattern(
-    std::vector<std::shared_ptr<Fluxion::Plugins::Logs::Text::RegexTags::V9::Data::RegexTag>> const& tags)
+    std::vector<std::shared_ptr<Beaver::Plugins::Logs::Text::RegexTags::V9::Data::RegexTag>> const& tags)
 {
     LOG_SCOPE("::LineRegexPatternMaker()");
     std::string out{};
@@ -70,7 +70,7 @@ std::string MakeLineRegexPattern(
     return out;
 }
 
-std::vector<std::string> MakeFields(std::vector<Fluxion::API::LogsPlugin::ColumnDetails> const& header)
+std::vector<std::string> MakeFields(std::vector<Beaver::API::LogsPlugin::ColumnDetails> const& header)
 {
     LOG_SCOPE("::MakeFields()");
     std::vector<std::string> out{};
@@ -85,15 +85,15 @@ std::vector<std::string> MakeFields(std::vector<Fluxion::API::LogsPlugin::Column
 class LogsOperationUnitResetter
 {
 public:
-    LogsOperationUnitResetter(Fluxion::API::LogsPlugin::ELogsOperationUnit& target)
+    LogsOperationUnitResetter(Beaver::API::LogsPlugin::ELogsOperationUnit& target)
         : m_target{target}
     {
     }
 
-    ~LogsOperationUnitResetter() { m_target = Fluxion::API::LogsPlugin::ELogsOperationUnit::Logs; };
+    ~LogsOperationUnitResetter() { m_target = Beaver::API::LogsPlugin::ELogsOperationUnit::Logs; };
 
 private:
-    Fluxion::API::LogsPlugin::ELogsOperationUnit& m_target;
+    Beaver::API::LogsPlugin::ELogsOperationUnit& m_target;
 };
 
 struct MappedFile
@@ -632,7 +632,7 @@ void RegexTags::ImportLogs(std::filesystem::path const& path)
     auto const _{Utility::LogsOperationUnitResetter{m_logs_operation_unit}};
     m_last_imported_logs_path = path;
     m_logs_operation_progress = 0;
-    m_logs_operation_unit = Fluxion::API::LogsPlugin::ELogsOperationUnit::Bytes;
+    m_logs_operation_unit = Beaver::API::LogsPlugin::ELogsOperationUnit::Bytes;
     m_logs_operation_target = mapped_file.size;
 
     auto const mapped_file_slices{Utility::Multithreading::SplitFileSlice(
@@ -741,4 +741,4 @@ void RegexTags::ImportLogs(std::filesystem::path const& path)
     m_logs_operation_progress = 0;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V9
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V9

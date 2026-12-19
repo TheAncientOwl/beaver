@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 ///
 /// @file DummyLogsPlugin.cpp
@@ -20,24 +20,24 @@
 #include <variant>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/DummyPlugin/DummyLogsPlugin.hpp"
+#include "Beaver/Plugins/Logs/DummyPlugin/DummyLogsPlugin.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Common/Utility/TWithFlags.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::DummyLogsPlugin);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::DummyLogsPlugin);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::DummyLogsPlugin);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::DummyLogsPlugin);
 
-FLUXION_REGISTER_LOGS_PLUGIN(Fluxion::LogsPlugin::DummyLogsPlugin::DummyLogsPlugin);
+BEAVER_REGISTER_LOGS_PLUGIN(Beaver::LogsPlugin::DummyLogsPlugin::DummyLogsPlugin);
 
-namespace Fluxion::LogsPlugin::DummyLogsPlugin {
+namespace Beaver::LogsPlugin::DummyLogsPlugin {
 
 namespace DummyImpl {
 
 struct ComputedCondition
-    : Graphite::Common::Utility::TWithFlags<ComputedCondition, Fluxion::API::LogsPlugin::EConditionFlag>
+    : Graphite::Common::Utility::TWithFlags<ComputedCondition, Beaver::API::LogsPlugin::EConditionFlag>
 {
-    using TWithFlags<ComputedCondition, Fluxion::API::LogsPlugin::EConditionFlag>::operator[];
+    using TWithFlags<ComputedCondition, Beaver::API::LogsPlugin::EConditionFlag>::operator[];
 
     std::size_t column_index{};
     std::variant<std::regex, std::string> condition{};
@@ -45,19 +45,19 @@ struct ComputedCondition
 
 struct ActiveFilter
 {
-    Fluxion::API::LogsPlugin::UniqueID id;
+    Beaver::API::LogsPlugin::UniqueID id;
     std::uint8_t priority{};
     std::vector<ComputedCondition> conditions{};
 };
 
 ///
 /// @note Conversion has to be done because of plugin specific regex implementation
-/// TODO: Consider moving this on Fluxion side with a callback / template type for regex handling.
+/// TODO: Consider moving this on Beaver side with a callback / template type for regex handling.
 ///
 
-inline std::vector<ActiveFilter> Convert(std::span<Fluxion::API::LogsPlugin::Filter const> filters)
+inline std::vector<ActiveFilter> Convert(std::span<Beaver::API::LogsPlugin::Filter const> filters)
 {
-    using EConditionFlag = Fluxion::API::LogsPlugin::EConditionFlag;
+    using EConditionFlag = Beaver::API::LogsPlugin::EConditionFlag;
 
     LOG_INFO("::DummyImpl::Convert(): SIZE: {}", filters.size());
 
@@ -137,12 +137,12 @@ DummyLogsPlugin::DummyLogsPlugin()
     }
 }
 
-void DummyLogsPlugin::OnEnable(Fluxion::API::LogsPlugin::OnEnableData const& /*data*/)
+void DummyLogsPlugin::OnEnable(Beaver::API::LogsPlugin::OnEnableData const& /*data*/)
 {
     // No action needed for dummy plugin
 }
 
-void DummyLogsPlugin::OnDisable(Fluxion::API::LogsPlugin::OnDisableData const& /*data*/)
+void DummyLogsPlugin::OnDisable(Beaver::API::LogsPlugin::OnDisableData const& /*data*/)
 {
     // No action needed for dummy plugin
 }
@@ -170,8 +170,8 @@ void DummyLogsPlugin::ImportLogs(std::filesystem::path const& path)
 }
 
 void DummyLogsPlugin::ApplyFilters(
-    std::span<Fluxion::API::LogsPlugin::Filter const> const filters,
-    std::span<Fluxion::API::LogsPlugin::Filter const> const highlight_only)
+    std::span<Beaver::API::LogsPlugin::Filter const> const filters,
+    std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only)
 {
     LOG_SCOPE("::ApplyFilters()");
 
@@ -197,11 +197,11 @@ void DummyLogsPlugin::ApplyFilters(
                 auto const& target{log[condition.column_index]};
 
                 bool const equals{
-                    condition[Fluxion::API::LogsPlugin::EConditionFlag::IsRegex]
+                    condition[Beaver::API::LogsPlugin::EConditionFlag::IsRegex]
                         ? std::regex_match(target, std::get<std::regex>(condition.condition))
                         : target == std::get<std::string>(condition.condition)};
 
-                if (condition[Fluxion::API::LogsPlugin::EConditionFlag::IsEquals] != equals)
+                if (condition[Beaver::API::LogsPlugin::EConditionFlag::IsEquals] != equals)
                 {
                     matches = false;
                     break;
@@ -212,7 +212,7 @@ void DummyLogsPlugin::ApplyFilters(
             {
                 m_filtered_logs.emplace_back(
                     log,
-                    Fluxion::API::LogsPlugin::OwningLogRowMetadata{
+                    Beaver::API::LogsPlugin::OwningLogRowMetadata{
                         .filter_id = filter.id, .highlight_id = filter.id});
 
                 priorities.push_back(filter.priority);
@@ -249,11 +249,11 @@ void DummyLogsPlugin::ApplyFilters(
                 auto const& target{filtered_log.data[condition.column_index]};
 
                 bool const equals{
-                    condition[Fluxion::API::LogsPlugin::EConditionFlag::IsRegex]
+                    condition[Beaver::API::LogsPlugin::EConditionFlag::IsRegex]
                         ? std::regex_match(target, std::get<std::regex>(condition.condition))
                         : target == std::get<std::string>(condition.condition)};
 
-                if (condition[Fluxion::API::LogsPlugin::EConditionFlag::IsEquals] != equals)
+                if (condition[Beaver::API::LogsPlugin::EConditionFlag::IsEquals] != equals)
                 {
                     matches = false;
                     break;
@@ -281,13 +281,13 @@ void DummyLogsPlugin::DisableFilters()
     }
 }
 
-std::span<Fluxion::API::LogsPlugin::ColumnDetails const> DummyLogsPlugin::GetTableHeader() const
+std::span<Beaver::API::LogsPlugin::ColumnDetails const> DummyLogsPlugin::GetTableHeader() const
 {
-    static std::vector<Fluxion::API::LogsPlugin::ColumnDetails> s_table_header{
-        {Fluxion::API::LogsPlugin::UniqueID::Generate(), "Timestamp"},
-        {Fluxion::API::LogsPlugin::UniqueID::Generate(), "Channel"},
-        {Fluxion::API::LogsPlugin::UniqueID::Generate(), "Level"},
-        {Fluxion::API::LogsPlugin::UniqueID::Generate(), "Payload"}};
+    static std::vector<Beaver::API::LogsPlugin::ColumnDetails> s_table_header{
+        {Beaver::API::LogsPlugin::UniqueID::Generate(), "Timestamp"},
+        {Beaver::API::LogsPlugin::UniqueID::Generate(), "Channel"},
+        {Beaver::API::LogsPlugin::UniqueID::Generate(), "Level"},
+        {Beaver::API::LogsPlugin::UniqueID::Generate(), "Payload"}};
 
     return s_table_header;
 }
@@ -298,9 +298,9 @@ std::size_t DummyLogsPlugin::GetTotalLogs() const
 }
 
 void DummyLogsPlugin::GetLogs(
-    std::span<Fluxion::API::LogsPlugin::Range const> const ranges,
-    Fluxion::API::LogsPlugin::WriteLogRowDataFn write_data,
-    Fluxion::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
+    std::span<Beaver::API::LogsPlugin::Range const> const ranges,
+    Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
+    Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
     void* user_data)
 {
     LOG_SCOPE("::GetLogs()");
@@ -325,7 +325,7 @@ void DummyLogsPlugin::GetLogs(
         {
             auto const& source_row = m_filtered_logs[idx];
 
-            std::vector<Fluxion::API::LogsPlugin::LogRowItem> row_data{};
+            std::vector<Beaver::API::LogsPlugin::LogRowItem> row_data{};
             row_data.reserve(source_row.data.size());
 
             for (auto const& value : source_row.data)
@@ -333,12 +333,12 @@ void DummyLogsPlugin::GetLogs(
                 row_data.push_back({.data = value.data(), .size = value.size()});
             }
 
-            Fluxion::API::LogsPlugin::LogRowData const safe_data{
+            Beaver::API::LogsPlugin::LogRowData const safe_data{
                 .data = row_data.data(), .size = row_data.size()};
             GRAPHITE_ASSERT(write_data != nullptr, "Received nullptr write_data function pointer");
             write_data(user_data, idx, &safe_data);
 
-            auto const metadata{Fluxion::API::LogsPlugin::Adapter::MakeMetadata(
+            auto const metadata{Beaver::API::LogsPlugin::Adapter::MakeMetadata(
                 source_row.metadata.filter_id, source_row.metadata.highlight_id)};
             GRAPHITE_ASSERT(
                 write_metadata != nullptr, "Received nullptr write_metadata function pointer");
@@ -348,7 +348,7 @@ void DummyLogsPlugin::GetLogs(
 }
 
 std::optional<std::size_t> DummyLogsPlugin::GetNextLog(
-    Fluxion::API::LogsPlugin::UniqueID const& filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& filter_id,
     std::size_t const current_index)
 {
     LOG_SCOPE("::GetNextLog()");
@@ -389,7 +389,7 @@ std::optional<std::size_t> DummyLogsPlugin::GetNextLog(
 }
 
 std::optional<std::size_t> DummyLogsPlugin::GetPrevLog(
-    Fluxion::API::LogsPlugin::UniqueID const& filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& filter_id,
     std::size_t const current_index)
 {
     LOG_SCOPE("::GetPrevLog()");
@@ -447,9 +447,9 @@ std::size_t DummyLogsPlugin::GetLogsOperationProgress() const
     return 0;
 }
 
-Fluxion::API::LogsPlugin::ELogsOperationUnit DummyLogsPlugin::GetLogsOperationUnit() const
+Beaver::API::LogsPlugin::ELogsOperationUnit DummyLogsPlugin::GetLogsOperationUnit() const
 {
-    return Fluxion::API::LogsPlugin::ELogsOperationUnit::Logs;
+    return Beaver::API::LogsPlugin::ELogsOperationUnit::Logs;
 }
 
-} // namespace Fluxion::LogsPlugin::DummyLogsPlugin
+} // namespace Beaver::LogsPlugin::DummyLogsPlugin

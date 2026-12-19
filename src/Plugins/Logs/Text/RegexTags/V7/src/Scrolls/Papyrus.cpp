@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Papyrus.cpp
 /// @author Alexandru Delegeanu
@@ -12,10 +12,10 @@
 #include "Papyrus.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls::Papyrus);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls::Papyrus);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls::Papyrus);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls::Papyrus);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls {
 
 MappedBinaryStringsFile::EWriteStatus Papyrus::OpenWrite(
     std::filesystem::path const& path,
@@ -177,4 +177,4 @@ bool Papyrus::BuildLineIndex()
     return true;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls

@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file DatabaseRef.cpp
 /// @author Alexandru Delegeanu
@@ -14,7 +14,7 @@
 #include <sqlite3.h>
 #include <tuple>
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite {
 
 DatabaseRef::DatabaseRef(sqlite3* db) : m_db{db}
 {
@@ -93,4 +93,4 @@ void DatabaseRef::ClearProgressHandler() const
     sqlite3_progress_handler(m_db, 0, nullptr, nullptr);
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite

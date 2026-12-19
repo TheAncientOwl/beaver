@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file GetLogs.cpp
 /// @author Alexandru Delegeanu
@@ -13,18 +13,18 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V7/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V7/RegexTags.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::GetLogs);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::GetLogs);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::GetLogs);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::GetLogs);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7 {
 
 void RegexTags::GetLogs(
-    std::span<Fluxion::API::LogsPlugin::Range const> const ranges,
-    Fluxion::API::LogsPlugin::WriteLogRowDataFn write_data,
-    Fluxion::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
+    std::span<Beaver::API::LogsPlugin::Range const> const ranges,
+    Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
+    Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
     void* user_data)
 {
     LOG_SCOPE("::GetLogs()");
@@ -47,7 +47,7 @@ void RegexTags::GetLogs(
 
             GRAPHITE_ASSERT(
                 write_metadata != nullptr, "Received nullptr write_metadata function pointer");
-            auto const metadata{Fluxion::API::LogsPlugin::Adapter::MakeMetadata(
+            auto const metadata{Beaver::API::LogsPlugin::Adapter::MakeMetadata(
                 filtered_item.filter_id, filtered_item.highlight_filter_id)};
             write_metadata(user_data, view_idx, &metadata);
 
@@ -92,7 +92,7 @@ void RegexTags::GetLogs(
         {
             auto const& line = it->second;
 
-            std::vector<Fluxion::API::LogsPlugin::LogRowItem> row_data{};
+            std::vector<Beaver::API::LogsPlugin::LogRowItem> row_data{};
             row_data.reserve(line.size());
 
             for (auto const& field : line)
@@ -100,7 +100,7 @@ void RegexTags::GetLogs(
                 row_data.push_back({.data = field.data(), .size = field.size()});
             }
 
-            Fluxion::API::LogsPlugin::LogRowData const safe_data{
+            Beaver::API::LogsPlugin::LogRowData const safe_data{
                 .data = row_data.data(), .size = row_data.size()};
             for (std::size_t const view_idx : view_indices)
             {
@@ -112,4 +112,4 @@ void RegexTags::GetLogs(
     }
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7

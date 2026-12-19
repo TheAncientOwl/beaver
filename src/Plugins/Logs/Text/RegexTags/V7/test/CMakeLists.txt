@@ -1,15 +1,15 @@
 # --- Plugin Tests ---
-add_executable(test__fluxion_logs_plugin__text__regex_tags__v7
+add_executable(test__beaver_logs_plugin__text__regex_tags__v7
     PluginTest.cpp
 )
 
-target_link_libraries(test__fluxion_logs_plugin__text__regex_tags__v7 PUBLIC
+target_link_libraries(test__beaver_logs_plugin__text__regex_tags__v7 PUBLIC
     external_imgui
 
-    fluxion_api_testing_interface
+    beaver_api_testing_interface
 
-    fluxion_logs_plugin__text__regex_tags__v7_interface
-    fluxion_logs_plugin__text__regex_tags__v7
+    beaver_logs_plugin__text__regex_tags__v7_interface
+    beaver_logs_plugin__text__regex_tags__v7
 )
 
 # --- Unit Tests ---
@@ -25,7 +25,7 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-add_executable(unit_tests__fluxion_logs_plugin__text__regex_tags__v7
+add_executable(unit_tests__beaver_logs_plugin__text__regex_tags__v7
     MappedBinaryStringsFileTest.cpp
     PapyrusTest.cpp
     ScribeTest.cpp
@@ -35,32 +35,32 @@ add_executable(unit_tests__fluxion_logs_plugin__text__regex_tags__v7
     ../src/Scrolls/Scribe.cpp
 )
 
-target_include_directories(unit_tests__fluxion_logs_plugin__text__regex_tags__v7 PUBLIC
+target_include_directories(unit_tests__beaver_logs_plugin__text__regex_tags__v7 PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../include
     ${CMAKE_CURRENT_SOURCE_DIR}/../src
     ${PROJECT_SOURCE_DIR}/src/Graphite/Logger/include
     ${PROJECT_SOURCE_DIR}/external/imgui
 )
 
-target_link_libraries(unit_tests__fluxion_logs_plugin__text__regex_tags__v7 PRIVATE
+target_link_libraries(unit_tests__beaver_logs_plugin__text__regex_tags__v7 PRIVATE
     gtest_main
-    fluxion_logs_plugin__text__regex_tags__v7
+    beaver_logs_plugin__text__regex_tags__v7
 )
 
 # Fix: Apply the bin directory to BOTH executables
 set_target_properties(
-    test__fluxion_logs_plugin__text__regex_tags__v7 
-    unit_tests__fluxion_logs_plugin__text__regex_tags__v7
+    test__beaver_logs_plugin__text__regex_tags__v7 
+    unit_tests__beaver_logs_plugin__text__regex_tags__v7
     PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
 if(WIN32)
-    add_custom_command(TARGET test__fluxion_logs_plugin__text__regex_tags__v7 POST_BUILD
+    add_custom_command(TARGET test__beaver_logs_plugin__text__regex_tags__v7 POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_BINARY_DIR}/bin/plugins/logs/$<TARGET_FILE_NAME:fluxion_logs_plugin__text__regex_tags__v7>"
-            $<TARGET_FILE_DIR:test__fluxion_logs_plugin__text__regex_tags__v7>
+            "${CMAKE_BINARY_DIR}/bin/plugins/logs/$<TARGET_FILE_NAME:beaver_logs_plugin__text__regex_tags__v7>"
+            $<TARGET_FILE_DIR:test__beaver_logs_plugin__text__regex_tags__v7>
         COMMENT "Copying V7 plugin DLL from plugins/logs to test binary directory"
     )
     # Note: Since we pushed both executables to the exact same 'bin' directory, 
@@ -68,9 +68,9 @@ if(WIN32)
 endif()
 
 include(GoogleTest)
-gtest_discover_tests(test__fluxion_logs_plugin__text__regex_tags__v7
+gtest_discover_tests(test__beaver_logs_plugin__text__regex_tags__v7
     DISCOVERY_MODE PRE_TEST
 )
-gtest_discover_tests(unit_tests__fluxion_logs_plugin__text__regex_tags__v7
+gtest_discover_tests(unit_tests__beaver_logs_plugin__text__regex_tags__v7
     DISCOVERY_MODE PRE_TEST
 )

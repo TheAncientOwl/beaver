@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Statement.hpp
 /// @author Alexandru Delegeanu
@@ -16,7 +16,7 @@
 
 struct sqlite3_stmt;
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite {
 
 enum class EStepResult
 {
@@ -54,4 +54,4 @@ private:
     sqlite3_stmt* m_stmt{nullptr};
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite

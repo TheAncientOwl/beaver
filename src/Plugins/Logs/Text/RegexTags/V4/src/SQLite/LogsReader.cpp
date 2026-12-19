@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file LogsReader.cpp
 /// @author Alexandru Delegeanu
@@ -12,10 +12,10 @@
 #include "LogsReader.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::LogsReader);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite::LogsReader);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::LogsReader);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite::LogsReader);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite {
 
 LogsReader::LogsReader(DatabaseRef db) : m_database{db}
 {
@@ -97,4 +97,4 @@ bool LogsReader::NextRow(Statement& statement, std::size_t& out_log_id, std::vec
     }
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite

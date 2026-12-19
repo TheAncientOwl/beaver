@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Papyrus.hpp
 /// @author Alexandru Delegeanu
@@ -21,7 +21,7 @@
 
 #include "MappedBinaryStringsFile.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls {
 
 class Papyrus final : public MappedBinaryStringsFile
 {
@@ -81,4 +81,4 @@ private:
     std::size_t m_elements_per_line{0};
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls

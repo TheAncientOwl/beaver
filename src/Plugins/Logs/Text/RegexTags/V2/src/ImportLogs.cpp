@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
@@ -18,16 +18,16 @@
 #include <string>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V2/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V2/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
 #include "CSV/Wrapper/Wrapper.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V2);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V2);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V2);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V2);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V2 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V2 {
 
 namespace Utility {
 
@@ -107,7 +107,7 @@ void RegexTags::ImportLogs(std::filesystem::path const& path)
     auto const output_filtered_path{MakeFilteredLogsPath(path)};
     auto filtered_writer = CSV::Writer{output_filtered_path};
     LOG_INFO("Output filtered CSV file {}", output_filtered_path);
-    auto const default_filter_id{Fluxion::API::LogsPlugin::UniqueID::GetDefault().ToString()};
+    auto const default_filter_id{Beaver::API::LogsPlugin::UniqueID::GetDefault().ToString()};
 
     std::string line{};
     line.reserve(1024);
@@ -180,4 +180,4 @@ void RegexTags::ImportLogs(std::filesystem::path const& path)
     m_logs_operation_progress = 0;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V2
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V2

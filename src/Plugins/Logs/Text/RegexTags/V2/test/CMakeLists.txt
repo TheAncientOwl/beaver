@@ -1,31 +1,31 @@
-add_executable(test__fluxion_logs_plugin__text__regex_tags__v2
+add_executable(test__beaver_logs_plugin__text__regex_tags__v2
     PluginTest.cpp
 )
 
-target_link_libraries(test__fluxion_logs_plugin__text__regex_tags__v2 PUBLIC
+target_link_libraries(test__beaver_logs_plugin__text__regex_tags__v2 PUBLIC
     external_imgui
 
-    fluxion_api_testing_interface
+    beaver_api_testing_interface
 
-    fluxion_logs_plugin__text__regex_tags__v2_interface
-    fluxion_logs_plugin__text__regex_tags__v2
+    beaver_logs_plugin__text__regex_tags__v2_interface
+    beaver_logs_plugin__text__regex_tags__v2
 )
 
-set_target_properties(test__fluxion_logs_plugin__text__regex_tags__v2 PROPERTIES
+set_target_properties(test__beaver_logs_plugin__text__regex_tags__v2 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
 if(WIN32)
-    add_custom_command(TARGET test__fluxion_logs_plugin__text__regex_tags__v2 POST_BUILD
+    add_custom_command(TARGET test__beaver_logs_plugin__text__regex_tags__v2 POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_BINARY_DIR}/bin/plugins/logs/$<TARGET_FILE_NAME:fluxion_logs_plugin__text__regex_tags__v2>"
-            $<TARGET_FILE_DIR:test__fluxion_logs_plugin__text__regex_tags__v2>
+            "${CMAKE_BINARY_DIR}/bin/plugins/logs/$<TARGET_FILE_NAME:beaver_logs_plugin__text__regex_tags__v2>"
+            $<TARGET_FILE_DIR:test__beaver_logs_plugin__text__regex_tags__v2>
         COMMENT "Copying V2 plugin DLL from plugins/logs to test binary directory"
     )
 endif()
 
 include(GoogleTest)
-gtest_discover_tests(test__fluxion_logs_plugin__text__regex_tags__v2
+gtest_discover_tests(test__beaver_logs_plugin__text__regex_tags__v2
     DISCOVERY_MODE PRE_TEST
 )

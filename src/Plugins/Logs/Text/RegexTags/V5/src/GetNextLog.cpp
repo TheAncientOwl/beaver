@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file GetNextLog.cpp
 /// @author Alexandru Delegeanu
@@ -9,18 +9,18 @@
 /// @brief Implementation @see RegexTags.hpp
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V5/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V5/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 #include "SQLite/FilteredLogsReader.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V5::GetNextLog);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V5::GetNextLog);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V5::GetNextLog);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V5::GetNextLog);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V5 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V5 {
 
 std::optional<std::size_t> RegexTags::GetNextLog(
-    Fluxion::API::LogsPlugin::UniqueID const& filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& filter_id,
     std::size_t const current_index)
 {
     LOG_SCOPE("::GetNextLog()");
@@ -36,4 +36,4 @@ std::optional<std::size_t> RegexTags::GetNextLog(
         filter_id.ToString(), current_index);
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V5
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V5

@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file FilteredLogsReader.cpp
 /// @author Alexandru Delegeanu
@@ -12,10 +12,10 @@
 #include "FilteredLogsReader.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite::FilteredLogsReader);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite::FilteredLogsReader);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite::FilteredLogsReader);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite::FilteredLogsReader);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite {
 
 FilteredLogsReader::FilteredLogsReader(DatabaseRef db) : m_database{db}
 {
@@ -66,7 +66,7 @@ Statement FilteredLogsReader::PrepareGetLogsByIDsQuery(
 
 std::optional<std::size_t> FilteredLogsReader::GetNextFilteredIndex(
     std::vector<Data::FilteredLog> const& filtered_logs,
-    Fluxion::API::LogsPlugin::UniqueID const& target_filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& target_filter_id,
     std::size_t current_index)
 {
     LOG_SCOPE("::GetNextFilteredIndex()");
@@ -97,7 +97,7 @@ std::optional<std::size_t> FilteredLogsReader::GetNextFilteredIndex(
 
 std::optional<std::size_t> FilteredLogsReader::GetPrevFilteredIndex(
     std::vector<Data::FilteredLog> const& filtered_logs,
-    Fluxion::API::LogsPlugin::UniqueID const& target_filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& target_filter_id,
     std::size_t current_index)
 {
     LOG_SCOPE("::GetPrevFilteredIndex()");
@@ -133,4 +133,4 @@ std::optional<std::size_t> FilteredLogsReader::GetPrevFilteredIndex(
     return std::nullopt;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite

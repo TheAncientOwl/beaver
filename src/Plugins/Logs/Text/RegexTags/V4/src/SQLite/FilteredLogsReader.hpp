@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file FilteredLogsReader.hpp
 /// @author Alexandru Delegeanu
@@ -18,11 +18,11 @@
 #include <string_view>
 #include <vector>
 
-#include "Fluxion/API/LogsPlugin/IFluxionLogsPlugin.hpp"
+#include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
 #include "Wrapper/DatabaseRef.hpp"
 #include "Wrapper/Statement.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite {
 
 class FilteredLogsReader
 {
@@ -43,7 +43,7 @@ public: // Public API
      * @return Statement managing the prepared statement lifetime.
      */
     Statement PrepareGetRangesQuery(
-        std::span<Fluxion::API::LogsPlugin::Range const> const ranges,
+        std::span<Beaver::API::LogsPlugin::Range const> const ranges,
         std::span<std::string const> const fields);
 
     /**
@@ -86,4 +86,4 @@ private:
     DatabaseRef m_database;
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V4::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V4::SQLite

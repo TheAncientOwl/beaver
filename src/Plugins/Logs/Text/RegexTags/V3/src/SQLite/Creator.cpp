@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Creator.cpp
 /// @author Alexandru Delegeanu
@@ -13,10 +13,10 @@
 #include "Graphite/Logger.hpp"
 #include "Wrapper/Transaction.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite::Creator);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite::Creator);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite::Creator);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite::Creator);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite {
 
 Creator::Creator(DatabaseRef db) : m_database{db}
 {
@@ -102,4 +102,4 @@ bool Creator::CreateTables(std::span<std::string const> const fields_ids)
     return true;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite

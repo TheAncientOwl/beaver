@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Wrapper.cpp
 /// @author Alexandru Delegeanu
@@ -16,7 +16,7 @@
 
 #include "miocsv.h"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V2::CSV {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V2::CSV {
 
 // ============================================================================
 // Reader Implementation
@@ -188,4 +188,4 @@ void Writer::write_row(const std::vector<std::string>& row)
     m_impl->write_row(row);
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V2::CSV
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V2::CSV

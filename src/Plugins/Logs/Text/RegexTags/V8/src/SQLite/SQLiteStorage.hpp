@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file SQLiteStorage.hpp
 /// @author Alexandru Delegeanu
@@ -23,9 +23,9 @@
 #include <utility>
 #include <vector>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V8/Data.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V8/Data.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V8 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V8 {
 
 class SQLiteStorage
 {
@@ -232,4 +232,4 @@ private:
     mutable std::mutex m_mutex{};
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V8
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V8

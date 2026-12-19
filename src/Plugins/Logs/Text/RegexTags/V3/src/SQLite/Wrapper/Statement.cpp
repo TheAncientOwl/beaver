@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Statement.cpp
 /// @author Alexandru Delegeanu
@@ -13,7 +13,7 @@
 
 #include <sqlite3.h>
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite {
 
 Statement::Statement(sqlite3_stmt* stmt) : m_stmt{stmt}
 {
@@ -97,4 +97,4 @@ char const* Statement::GetColumnText(int col) const
     return reinterpret_cast<char const*>(sqlite3_column_text(m_stmt, col));
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite

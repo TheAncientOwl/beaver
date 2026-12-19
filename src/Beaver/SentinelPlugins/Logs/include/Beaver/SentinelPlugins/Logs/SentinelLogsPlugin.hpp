@@ -1,0 +1,69 @@
+/// --------------------------------------------------------------------------
+///                     Copyright (c) by Beaver 2026
+/// --------------------------------------------------------------------------
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
+///
+/// @file SentinelLogsPlugin.hpp
+/// @author Alexandru Delegeanu
+/// @version 0.6
+/// @brief Do nothing...
+///
+
+#include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
+#include "Beaver/API/LogsPlugin/Private/LogsPluginAPI.hpp"
+
+namespace Beaver::SentinelLogsPlugin {
+
+class SentinelLogsPlugin final : public Beaver::API::LogsPlugin::IBeaverLogsPlugin
+{
+public:
+    SentinelLogsPlugin();
+
+public:
+    std::string_view GetDisplayName() const override;
+    std::string_view GetDirectoryName() const override;
+
+    void OnEnable(Beaver::API::LogsPlugin::OnEnableData const& data) override;
+    void OnDisable(Beaver::API::LogsPlugin::OnDisableData const& data) override;
+
+    void RenderMenu() override;
+
+    void ImportLogs(std::filesystem::path const& path) override;
+
+    std::optional<std::size_t> GetNextLog(
+        Graphite::Common::Utility::UniqueID const& filter_id,
+        std::size_t const current_index = 0) override;
+    std::optional<std::size_t> GetPrevLog(
+        Graphite::Common::Utility::UniqueID const& filter_id,
+        std::size_t const current_index = 0) override;
+
+    void ApplyFilters(
+        std::span<Beaver::API::LogsPlugin::Filter const> const filters,
+        std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only) override;
+    void DisableFilters() override;
+
+    std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const override;
+
+    std::size_t GetTotalLogs() const override;
+
+    void GetLogs(
+        std::span<Beaver::API::LogsPlugin::Range const> const ranges,
+        Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
+        Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
+        void* user_data) override;
+
+    std::size_t GetLogsOperationTarget() const override;
+    std::size_t GetLogsOperationProgress() const override;
+    Beaver::API::LogsPlugin::ELogsOperationUnit GetLogsOperationUnit() const override;
+
+private:
+    std::vector<std::vector<std::string>> m_logs;
+    std::vector<Beaver::API::LogsPlugin::Private::ABI::Unsafe::LogRow> m_filtered_logs;
+
+    std::unordered_map<Graphite::Common::Utility::UniqueID, std::optional<std::size_t>>
+        m_filter_to_search_log_index{};
+};
+
+Beaver::API::LogsPlugin::Private::LogsPluginAPI Create();
+
+} // namespace Beaver::SentinelLogsPlugin

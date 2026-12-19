@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file GetTableHeader.cpp
 /// @author Alexandru Delegeanu
@@ -9,18 +9,18 @@
 /// @brief Implementation @see RegexTags.hpp
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V9/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V9/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V9::GetTableHeader);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V9::GetTableHeader);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V9::GetTableHeader);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V9::GetTableHeader);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V9 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V9 {
 
-std::span<Fluxion::API::LogsPlugin::ColumnDetails const> RegexTags::GetTableHeader() const
+std::span<Beaver::API::LogsPlugin::ColumnDetails const> RegexTags::GetTableHeader() const
 {
     return m_imported_logs_header;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V9
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V9

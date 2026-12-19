@@ -40,20 +40,20 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(sqlite3)
 
 # --- 1. Interface ---
-add_library(fluxion_logs_plugin__text__regex_tags__v8_interface INTERFACE)
+add_library(beaver_logs_plugin__text__regex_tags__v8_interface INTERFACE)
 
-target_include_directories(fluxion_logs_plugin__text__regex_tags__v8_interface INTERFACE
+target_include_directories(beaver_logs_plugin__text__regex_tags__v8_interface INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-target_link_libraries(fluxion_logs_plugin__text__regex_tags__v8_interface INTERFACE
+target_link_libraries(beaver_logs_plugin__text__regex_tags__v8_interface INTERFACE
     re2::re2
     SQLite::SQLite3
 )
 
 # --- 2. Implementation ---
-add_library(fluxion_logs_plugin__text__regex_tags__v8 SHARED
+add_library(beaver_logs_plugin__text__regex_tags__v8 SHARED
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Data.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SQLite/SQLiteStorage.cpp
 
@@ -73,7 +73,7 @@ add_library(fluxion_logs_plugin__text__regex_tags__v8 SHARED
 )
 
 if(WIN32 AND MINGW)
-    target_link_options(fluxion_logs_plugin__text__regex_tags__v6 PRIVATE
+    target_link_options(beaver_logs_plugin__text__regex_tags__v6 PRIVATE
         -static-libstdc++
         -static-libgcc
         -Wl,--gc-sections
@@ -81,50 +81,50 @@ if(WIN32 AND MINGW)
 )
 endif()
 
-target_compile_definitions(fluxion_logs_plugin__text__regex_tags__v8 PRIVATE
+target_compile_definitions(beaver_logs_plugin__text__regex_tags__v8 PRIVATE
     GRAPHITE_EXPORTS
 )
 
-set_target_properties(fluxion_logs_plugin__text__regex_tags__v8 PROPERTIES
+set_target_properties(beaver_logs_plugin__text__regex_tags__v8 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/logs"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/logs"
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/logs"
 )
 
-target_link_libraries(fluxion_logs_plugin__text__regex_tags__v8 PUBLIC
+target_link_libraries(beaver_logs_plugin__text__regex_tags__v8 PUBLIC
     external_imgui
     project_compile_options
     external_icons_codicons
     graphite_interface
     graphite_impl
-    fluxion_api_interface
-    fluxion_api_impl
-    fluxion_logs_plugin__text__regex_tags__v8_interface
+    beaver_api_interface
+    beaver_api_impl
+    beaver_logs_plugin__text__regex_tags__v8_interface
     re2::re2
     SQLite::SQLite3
 )
 
-target_compile_options(fluxion_logs_plugin__text__regex_tags__v8 PRIVATE -Wno-nullability-extension)
+target_compile_options(beaver_logs_plugin__text__regex_tags__v8 PRIVATE -Wno-nullability-extension)
 
-target_include_directories(fluxion_logs_plugin__text__regex_tags__v8 PRIVATE
+target_include_directories(beaver_logs_plugin__text__regex_tags__v8 PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/src/Graphite/Logger/include
     ${PROJECT_SOURCE_DIR}/external/imgui
 )
 
-# --- 3. Install to ~/.fluxion/plugins/logs ---
-add_custom_command(TARGET fluxion_logs_plugin__text__regex_tags__v8 POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${FLUXION_PLUGIN_INSTALL_DIR}"
-    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:fluxion_logs_plugin__text__regex_tags__v8> "${FLUXION_PLUGIN_INSTALL_DIR}"
-    COMMENT "Copying logs plugin to ${FLUXION_PLUGIN_INSTALL_DIR}"
+# --- 3. Install to ~/.beaver/plugins/logs ---
+add_custom_command(TARGET beaver_logs_plugin__text__regex_tags__v8 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${BEAVER_PLUGIN_INSTALL_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:beaver_logs_plugin__text__regex_tags__v8> "${BEAVER_PLUGIN_INSTALL_DIR}"
+    COMMENT "Copying logs plugin to ${BEAVER_PLUGIN_INSTALL_DIR}"
 )
 
 # Also install on every cmake configure to ensure plugin is available even if not rebuilt
 add_custom_target(install_regextags_v8_plugin ALL
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${FLUXION_PLUGIN_INSTALL_DIR}"
-    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:fluxion_logs_plugin__text__regex_tags__v8> "${FLUXION_PLUGIN_INSTALL_DIR}"
-    DEPENDS fluxion_logs_plugin__text__regex_tags__v8
-    COMMENT "Installing logs plugin to ${FLUXION_PLUGIN_INSTALL_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${BEAVER_PLUGIN_INSTALL_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:beaver_logs_plugin__text__regex_tags__v8> "${BEAVER_PLUGIN_INSTALL_DIR}"
+    DEPENDS beaver_logs_plugin__text__regex_tags__v8
+    COMMENT "Installing logs plugin to ${BEAVER_PLUGIN_INSTALL_DIR}"
 )
 
 add_subdirectory(test)

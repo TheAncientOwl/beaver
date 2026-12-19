@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file SQLiteStorage.cpp
 /// @author Alexandru Delegeanu
@@ -13,7 +13,7 @@
 
 #include "SQLiteStorage.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V9 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V9 {
 
 void SQLiteStorage::DatabaseDeleter::operator()(sqlite3* const database) const
 {
@@ -301,4 +301,4 @@ bool SQLiteStorage::ReadRowsByIDsInto(
     return true;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V9
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V9

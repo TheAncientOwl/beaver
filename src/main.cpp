@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file main.cpp
 /// @author Alexandru Delegeanu
@@ -13,14 +13,14 @@
 #include <print>
 #include <stdlib.h>
 
-#include "Fluxion/Fluxion.hpp"
+#include "Beaver/Beaver.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Main);
+DEFINE_LOG_SCOPE(Beaver::Main);
 
 int main()
 {
-    USE_LOG_SCOPE(Fluxion::Main);
+    USE_LOG_SCOPE(Beaver::Main);
     Graphite::Logger::GetLogger().LoadConfig();
 
     LOG_SCOPE("");
@@ -28,14 +28,14 @@ int main()
     Graphite::Application::WindowConfiguration window_configuration{};
     window_configuration.width = 950;
     window_configuration.height = 750;
-    window_configuration.title = "Fluxion";
+    window_configuration.title = "» Beaver 🦫";
 
     try
     {
-        auto app = Graphite::Application::
-            TGraphiteApplication<Fluxion::Application::AppState, Fluxion::Application::EFluxionAction>::
-                CreateApplication<Fluxion::Application::FluxionApplication>(
-                    std::move(window_configuration), Fluxion::Application::DefaultState::Make());
+        auto app =
+            Graphite::Application::TGraphiteApplication<Beaver::Application::AppState, Beaver::Application::EBeaverAction>::
+                CreateApplication<Beaver::Application::BeaverApplication>(
+                    std::move(window_configuration), Beaver::Application::DefaultState::Make());
 
         app->Run();
     }

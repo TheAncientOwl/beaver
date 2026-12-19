@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Transaction.cpp
 /// @author Alexandru Delegeanu
@@ -11,7 +11,7 @@
 
 #include "Transaction.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite {
 
 Transaction::Transaction(DatabaseRef db) : m_db{db}, m_active{m_db.Execute("BEGIN TRANSACTION;")}
 {
@@ -69,4 +69,4 @@ bool Transaction::IsActive() const
     return m_active;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite

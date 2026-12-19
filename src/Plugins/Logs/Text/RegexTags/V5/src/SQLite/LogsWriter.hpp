@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file LogsWriter.hpp
 /// @author Alexandru Delegeanu
@@ -18,7 +18,7 @@
 
 #include "Wrapper/DatabaseRef.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite {
 
 class LogsWriter
 {
@@ -42,4 +42,4 @@ private:
     Statement m_filtered_logs_statement{};
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V5::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V5::SQLite

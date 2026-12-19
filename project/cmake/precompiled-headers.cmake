@@ -1,29 +1,29 @@
 if (APPLE)
-    add_library(fluxion_pch OBJECT 
+    add_library(beaver_pch OBJECT 
         ${CMAKE_CURRENT_LIST_DIR}/pch_dummy.cpp
         ${CMAKE_CURRENT_LIST_DIR}/pch_dummy.mm
     )
 else()
-    add_library(fluxion_pch OBJECT 
+    add_library(beaver_pch OBJECT 
         ${CMAKE_CURRENT_LIST_DIR}/pch_dummy.cpp
     )
 endif()
 
-target_compile_features(fluxion_pch PUBLIC cxx_std_23)
+target_compile_features(beaver_pch PUBLIC cxx_std_23)
 
 if (APPLE)
-    set_target_properties(fluxion_pch PROPERTIES
+    set_target_properties(beaver_pch PROPERTIES
         CXX_EXTENSIONS OFF
         OBJCXX_STANDARD 23
         OBJCXX_STANDARD_REQUIRED ON
     )
 else()
-    set_target_properties(fluxion_pch PROPERTIES
+    set_target_properties(beaver_pch PROPERTIES
         CXX_EXTENSIONS OFF
     )
 endif()
 
-target_precompile_headers(fluxion_pch PRIVATE
+target_precompile_headers(beaver_pch PRIVATE
     <algorithm>
     <iterator>
     <memory>
@@ -61,4 +61,4 @@ target_precompile_headers(fluxion_pch PRIVATE
     <stdlib.h>
 )
 
-target_link_libraries(fluxion_pch PUBLIC project_compile_options)
+target_link_libraries(beaver_pch PUBLIC project_compile_options)

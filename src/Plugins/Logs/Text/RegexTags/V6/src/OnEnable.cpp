@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file OnEnable.cpp
 /// @author Alexandru Delegeanu
@@ -11,15 +11,15 @@
 
 #include <string>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V6/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V6/RegexTags.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V6);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V6);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V6);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V6);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V6 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V6 {
 
-void RegexTags::OnEnable(Fluxion::API::LogsPlugin::OnEnableData const& data)
+void RegexTags::OnEnable(Beaver::API::LogsPlugin::OnEnableData const& data)
 {
     using RegexTags = std::vector<std::shared_ptr<Data::RegexTag>>;
 
@@ -37,49 +37,49 @@ void RegexTags::OnEnable(Fluxion::API::LogsPlugin::OnEnableData const& data)
             auto& new_tag = tags.emplace_back(std::make_shared<Data::RegexTag>());
             new_tag->display_name = "Timestamp";
             new_tag->regex_data = R"(\d+)";
-            new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag->visible = true;
         }
         {
             auto& new_tag = tags.emplace_back(std::make_shared<Data::RegexTag>());
             new_tag->display_name = "-";
             new_tag->regex_data = R"(\s+)";
-            new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag->visible = false;
         }
         {
             auto& new_tag = tags.emplace_back(std::make_shared<Data::RegexTag>());
             new_tag->display_name = "Channel";
             new_tag->regex_data = R"(Channel[1-4])";
-            new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag->visible = true;
         }
         {
             auto& new_tag = tags.emplace_back(std::make_shared<Data::RegexTag>());
             new_tag->display_name = "-";
             new_tag->regex_data = R"(\s+)";
-            new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag->visible = false;
         }
         {
             auto& new_tag = tags.emplace_back(std::make_shared<Data::RegexTag>());
             new_tag->display_name = "Level";
             new_tag->regex_data = R"(trace|info|error|debug|warn)";
-            new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag->visible = true;
         }
         {
             auto& new_tag = tags.emplace_back(std::make_shared<Data::RegexTag>());
             new_tag->display_name = "-";
             new_tag->regex_data = R"(\s+)";
-            new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag->visible = false;
         }
         {
             auto& new_tag = tags.emplace_back(std::make_shared<Data::RegexTag>());
             new_tag->display_name = "Payload";
             new_tag->regex_data = R"(.*)";
-            new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+            new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
             new_tag->visible = true;
         }
     }
@@ -91,4 +91,4 @@ void RegexTags::OnEnable(Fluxion::API::LogsPlugin::OnEnableData const& data)
     });
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V6
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V6

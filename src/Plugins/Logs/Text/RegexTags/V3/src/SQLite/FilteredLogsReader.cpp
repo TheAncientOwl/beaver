@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file FilteredLogsReader.cpp
 /// @author Alexandru Delegeanu
@@ -11,13 +11,13 @@
 
 #include "FilteredLogsReader.hpp"
 
-#include "Fluxion/API/LogsPlugin/IFluxionLogsPlugin.hpp"
+#include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite::FilteredLogsReader);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite::FilteredLogsReader);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite::FilteredLogsReader);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite::FilteredLogsReader);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite {
 
 FilteredLogsReader::FilteredLogsReader(DatabaseRef db) : m_database{db}
 {
@@ -25,7 +25,7 @@ FilteredLogsReader::FilteredLogsReader(DatabaseRef db) : m_database{db}
 }
 
 Statement FilteredLogsReader::PrepareGetRangesQuery(
-    std::span<Fluxion::API::LogsPlugin::Range const> const ranges,
+    std::span<Beaver::API::LogsPlugin::Range const> const ranges,
     std::span<std::string const> const fields)
 {
     LOG_SCOPE("::PrepareGetRangesQuery()");
@@ -116,7 +116,7 @@ bool FilteredLogsReader::NextFilteredRow(
         int const highlight_col_idx = static_cast<int>(col_count - 2);
         int const view_index_col_idx = static_cast<int>(col_count - 1);
 
-        auto const default_filter_id{Fluxion::API::LogsPlugin::UniqueID::GetDefault().ToString()};
+        auto const default_filter_id{Beaver::API::LogsPlugin::UniqueID::GetDefault().ToString()};
 
         // If filter_id is NULL in DB, fallback to default Graphite ID
         const char* filter_text = statement.GetColumnText(filter_col_idx);
@@ -147,7 +147,7 @@ std::optional<std::size_t> FilteredLogsReader::GetNextFilteredIndex(
 {
     LOG_SCOPE("::GetNextFilteredIndex()");
 
-    auto const default_filter_id{Fluxion::API::LogsPlugin::UniqueID::GetDefault().ToString()};
+    auto const default_filter_id{Beaver::API::LogsPlugin::UniqueID::GetDefault().ToString()};
     bool const is_default_filter = (filter_id_str == default_filter_id || filter_id_str.empty());
 
     auto execute_query = [this, &filter_id_str, is_default_filter](
@@ -234,7 +234,7 @@ std::optional<std::size_t> FilteredLogsReader::GetPrevFilteredIndex(
 {
     LOG_SCOPE("::GetPrevFilteredIndex()");
 
-    auto const default_filter_id{Fluxion::API::LogsPlugin::UniqueID::GetDefault().ToString()};
+    auto const default_filter_id{Beaver::API::LogsPlugin::UniqueID::GetDefault().ToString()};
     bool const is_default_filter = (filter_id_str == default_filter_id || filter_id_str.empty());
 
     auto execute_query = [this, &filter_id_str, is_default_filter](
@@ -314,4 +314,4 @@ std::optional<std::size_t> FilteredLogsReader::GetPrevFilteredIndex(
     return execute_query(backward_sql, wrap_sql, current_index, false);
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V3::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V3::SQLite

@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file RegexTags.cpp
 /// @author Alexandru Delegeanu
@@ -11,22 +11,22 @@
 
 #include <string>
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V7/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V7/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::RegexTags);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::RegexTags);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::RegexTags);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::RegexTags);
 
-FLUXION_REGISTER_LOGS_PLUGIN(Fluxion::Plugins::Logs::Text::RegexTags::V7::RegexTags);
+BEAVER_REGISTER_LOGS_PLUGIN(Beaver::Plugins::Logs::Text::RegexTags::V7::RegexTags);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7 {
 
 Data::FilteredLog::FilteredLog(std::size_t const log_id) : log_id{log_id} {};
 Data::FilteredLog::FilteredLog(
     std::size_t const log_id,
-    Fluxion::API::LogsPlugin::UniqueID const& filter_id,
-    Fluxion::API::LogsPlugin::UniqueID const& highlight_filter_id)
+    Beaver::API::LogsPlugin::UniqueID const& filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& highlight_filter_id)
     : log_id{log_id}, filter_id{filter_id}, highlight_filter_id{highlight_filter_id}
 {
 }
@@ -95,7 +95,7 @@ std::vector<std::shared_ptr<Data::RegexTag>> RegexTags::LoadRegexTags() const
         try
         {
             auto tag = std::make_shared<Data::RegexTag>();
-            tag->id = Fluxion::API::LogsPlugin::UniqueID(tag_obj.at("id").get<std::string>());
+            tag->id = Beaver::API::LogsPlugin::UniqueID(tag_obj.at("id").get<std::string>());
             tag->display_name = tag_obj.at("display_name").get<std::string>();
             tag->regex_data = tag_obj.at("regex_data").get<std::string>();
             tag->visible = tag_obj.at("visible").get<bool>();
@@ -158,9 +158,9 @@ void RegexTags::UpdateImportedLogsHeader(std::vector<std::shared_ptr<Data::Regex
     }
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7
 
-extern "C" GRAPHITE_EXPORT Fluxion::API::LogsPlugin::IFluxionLogsPlugin* CreateFluxionLogsPlugin()
+extern "C" GRAPHITE_EXPORT Beaver::API::LogsPlugin::IBeaverLogsPlugin* CreateBeaverLogsPlugin()
 {
-    return new Fluxion::Plugins::Logs::Text::RegexTags::V7::RegexTags();
+    return new Beaver::Plugins::Logs::Text::RegexTags::V7::RegexTags();
 }

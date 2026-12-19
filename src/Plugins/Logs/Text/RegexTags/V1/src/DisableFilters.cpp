@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file DisableFilters.cpp
 /// @author Alexandru Delegeanu
@@ -9,14 +9,14 @@
 /// @brief Implementation @see RegexTags.hpp
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V1/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V1/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V1);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V1);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V1);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V1);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V1 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V1 {
 
 void RegexTags::DisableFilters()
 {
@@ -38,4 +38,4 @@ void RegexTags::DisableFilters()
     m_logs_operation_progress = 0;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V1
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V1

@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file MappedBinaryStringsFile.hpp
 /// @author Alexandru Delegeanu
@@ -18,7 +18,7 @@
 #include <memory>
 #include <string_view>
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls {
 
 using Bytes = std::size_t;
 
@@ -107,4 +107,4 @@ private:
     bool m_is_empty{false};
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls

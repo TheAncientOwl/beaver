@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Progress.cpp
 /// @author Alexandru Delegeanu
@@ -9,14 +9,14 @@
 /// @brief Implementation @see RegexTags.hpp
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V9/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V9/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V9);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V9);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V9);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V9);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V9 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V9 {
 
 std::size_t RegexTags::GetLogsOperationTarget() const
 {
@@ -28,9 +28,9 @@ std::size_t RegexTags::GetLogsOperationProgress() const
     return m_logs_operation_progress;
 }
 
-Fluxion::API::LogsPlugin::ELogsOperationUnit RegexTags::GetLogsOperationUnit() const
+Beaver::API::LogsPlugin::ELogsOperationUnit RegexTags::GetLogsOperationUnit() const
 {
     return m_logs_operation_unit;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V9
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V9

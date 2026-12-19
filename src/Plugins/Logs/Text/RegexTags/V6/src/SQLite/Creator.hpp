@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Creator.hpp
 /// @author Alexandru Delegeanu
@@ -16,7 +16,7 @@
 #include <span>
 #include <string>
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite {
 
 // --------------------------------------------------
 // Tables schemas
@@ -47,4 +47,4 @@ private:
     DatabaseRef m_database;
 };
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V6::SQLite
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V6::SQLite

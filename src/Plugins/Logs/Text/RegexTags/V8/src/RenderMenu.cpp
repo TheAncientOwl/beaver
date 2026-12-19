@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file RenderMenu.cpp
 /// @author Alexandru Delegeanu
@@ -13,14 +13,14 @@
 
 #include "IconsCodicons.h"
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V8/RegexTags.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V8/RegexTags.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V8::RenderMenu);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V8::RenderMenu);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V8::RenderMenu);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V8::RenderMenu);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V8 {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V8 {
 
 namespace Utility {
 
@@ -137,7 +137,7 @@ void RegexTags::RenderMenu()
                 LOG_INFO("::RenderMenu(): Add Tag.");
                 tags_dirty = true;
                 auto& new_tag = back_tags.emplace_back(std::make_shared<Data::RegexTag>());
-                new_tag->id = Fluxion::API::LogsPlugin::UniqueID::Generate();
+                new_tag->id = Beaver::API::LogsPlugin::UniqueID::Generate();
                 LOG_INFO("::RenderMenu(): New Tag ID {}.", new_tag->id);
 
                 new_tag->display_name = "New Tag";
@@ -339,4 +339,4 @@ void RegexTags::RenderMenu()
     ImGui::EndDisabled();
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V8
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V8

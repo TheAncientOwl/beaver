@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file Data.cpp
 /// @author Alexandru Delegeanu
@@ -9,9 +9,9 @@
 /// @brief Data implementation
 ///
 
-#include "Fluxion/Plugins/Logs/Text/RegexTags/V9/Data.hpp"
+#include "Beaver/Plugins/Logs/Text/RegexTags/V9/Data.hpp"
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V9::Data {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V9::Data {
 
 FilteredLog::FilteredLog(std::size_t const log_id) : log_id{log_id}
 {
@@ -19,10 +19,10 @@ FilteredLog::FilteredLog(std::size_t const log_id) : log_id{log_id}
 
 FilteredLog::FilteredLog(
     std::size_t const log_id,
-    Fluxion::API::LogsPlugin::UniqueID const& filter_id,
-    Fluxion::API::LogsPlugin::UniqueID const& highlight_filter_id)
+    Beaver::API::LogsPlugin::UniqueID const& filter_id,
+    Beaver::API::LogsPlugin::UniqueID const& highlight_filter_id)
     : log_id{log_id}, filter_id{filter_id}, highlight_filter_id{highlight_filter_id}
 {
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V9::Data
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V9::Data

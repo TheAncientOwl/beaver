@@ -1,7 +1,7 @@
 /// --------------------------------------------------------------------------
-///                     Copyright (c) by Fluxion 2026
+///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
-/// @license https://github.com/TheAncientOwl/fluxion/blob/main/LICENSE
+/// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
 ///
 /// @file MappedBinaryStringsFile.cpp
 /// @author Alexandru Delegeanu
@@ -28,10 +28,10 @@
 #include "Graphite/Logger.hpp"
 #include "MappedBinaryStringsFile.hpp"
 
-DEFINE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls::MappedBinaryStringsFile);
-USE_LOG_SCOPE(Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls::MappedBinaryStringsFile);
+DEFINE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls::MappedBinaryStringsFile);
+USE_LOG_SCOPE(Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls::MappedBinaryStringsFile);
 
-namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls {
+namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls {
 
 using StringLengthType = std::uint32_t;
 constexpr Bytes HEADER_SIZE = sizeof(StringLengthType);
@@ -478,4 +478,4 @@ MappedBinaryStringsFile::ReadResult MappedBinaryStringsFile::ReadNext() noexcept
     return m_is_read_only;
 }
 
-} // namespace Fluxion::Plugins::Logs::Text::RegexTags::V7::Scrolls
+} // namespace Beaver::Plugins::Logs::Text::RegexTags::V7::Scrolls

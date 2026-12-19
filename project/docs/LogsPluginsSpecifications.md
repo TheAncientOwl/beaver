@@ -1,8 +1,8 @@
-# [@] Fluxion LogsPlugins Specifications
+# [@] Beaver LogsPlugins Specifications
 
 ## 1. `Plugins/Logs/Text/RegexTags/V1`
 
-- Base plugin to make sure fluxion works.
+- Base plugin to make sure beaver works.
 - Regex engine: std::regex
 - Storage: CSV via MIOCSV
 
