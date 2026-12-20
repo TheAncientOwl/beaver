@@ -5,11 +5,14 @@
 ///
 /// @file Theme.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.6
+/// @version 0.7
 /// @brief Implementation of @see Theme.hpp.
 ///
 
+#include "Graphite/Common/Utility/ThemeSerializer.hpp"
 #include "Graphite/Logger.hpp"
+
+#include <filesystem>
 
 DEFINE_LOG_SCOPE(Beaver::Application::Views::Modules::SettingsView::Themes);
 USE_LOG_SCOPE(Beaver::Application::Views::Modules::SettingsView::Themes);
@@ -667,10 +670,11 @@ enum class ETheme : std::uint8_t
     RoseQuartz,
 };
 
-void RenderTheme()
+void RenderTheme(std::filesystem::path const& theme_path)
 {
     LOG_SCOPE("::RenderTheme()");
     static auto currentTheme{ETheme::Dark};
+    static bool initializedFromDisk{false};
 
     static std::size_t constexpr c_themes_count{11};
     const char* themeNames[c_themes_count] = {
@@ -685,6 +689,22 @@ void RenderTheme()
         "GruvboxHard",
         "CrimsonVesuvius",
         "RoseQuartz"};
+
+    if (!initializedFromDisk)
+    {
+        initializedFromDisk = true;
+        if (auto const saved_name = Graphite::Common::Utility::Theme::LoadThemeNameFromJson(theme_path))
+        {
+            for (std::size_t i = 0; i < c_themes_count; ++i)
+            {
+                if (*saved_name == themeNames[i])
+                {
+                    currentTheme = static_cast<ETheme>(i);
+                    break;
+                }
+            }
+        }
+    }
 
     int currentIndex = static_cast<int>(currentTheme);
     if (ImGui::Combo("Select Theme", &currentIndex, themeNames, c_themes_count))
@@ -727,6 +747,8 @@ void RenderTheme()
             SetupImGuiDarkStyle();
             break;
         }
+
+        Graphite::Common::Utility::Theme::SaveThemeToJson(theme_path, themeNames[currentIndex]);
     }
 }
 

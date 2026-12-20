@@ -5,7 +5,7 @@
 ///
 /// @file SettingsView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.9
+/// @version 0.10
 /// @brief Implementation of @see SettingsView.hpp.
 ///
 
@@ -87,7 +87,9 @@ void SettingsView::OnRender()
 
         if (ImGui::BeginTabItem(ICON_CI_SYMBOL_COLOR " Theme"))
         {
-            Modules::SettingsView::RenderTheme();
+            Modules::SettingsView::RenderTheme(
+                m_application->As<Beaver::Application::BeaverApplication>()->GetHomePath() /
+                "theme.json");
             ImGui::EndTabItem();
         }
 
