@@ -5,7 +5,7 @@
 ///
 /// @file ImGuiHelpers.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.8
+/// @version 1.0
 /// @brief Wrappers for ImGui UI elements.
 ///
 
@@ -51,6 +51,8 @@ template <typename TAction>
 inline bool TabItemIconButton(const char* icon, const char* tooltip, TAction&& action)
 {
     bool clicked{false};
+    auto const& style = ImGui::GetStyle();
+    ImGui::SetNextItemWidth(ImGui::CalcTextSize(icon).x + 2.0f * style.FramePadding.x);
     if (ImGui::TabItemButton(icon))
     {
         clicked = true;
