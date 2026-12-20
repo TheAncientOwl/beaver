@@ -5,7 +5,7 @@
 ///
 /// @file RegexTaggedTextFile.hpp
 /// @author Alexandru Delegeanu
-/// @version 9.0
+/// @version 9.1
 /// @brief Use regex to split log txt line to columns. Store data to flat files
 ///
 
@@ -47,6 +47,18 @@ public:
     std::optional<std::size_t> GetPrevLog(
         Beaver::API::LogsPlugin::UniqueID const& filter_id,
         std::size_t const current_index) override final;
+    std::optional<std::size_t> SearchNextLog(
+        Beaver::API::LogsPlugin::UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index,
+        bool const ignore_case,
+        bool const regex) override final;
+    std::optional<std::size_t> SearchPrevLog(
+        Beaver::API::LogsPlugin::UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index,
+        bool const ignore_case,
+        bool const regex) override final;
 
     void ApplyFilters(
         std::span<Beaver::API::LogsPlugin::Filter const> const filters,
@@ -70,6 +82,13 @@ public:
 private:
     std::filesystem::path MakeDatabasePath(std::filesystem::path const& raw_logs_path) const;
     Graphite::Settings::PersistentSettings GetConfig() const;
+    std::optional<std::size_t> SearchLog(
+        Beaver::API::LogsPlugin::UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index,
+        bool const forward,
+        bool const ignore_case,
+        bool const regex);
 
     void SaveRegexTags(std::vector<std::shared_ptr<Data::RegexTag>> const& tags) const;
     std::vector<std::shared_ptr<Data::RegexTag>> LoadRegexTags() const;

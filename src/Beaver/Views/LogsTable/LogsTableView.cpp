@@ -5,13 +5,14 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.29
+/// @version 0.30
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
 #include "LogsTableView.hpp"
 #include "Beaver/Common/Utility/Math.hpp"
 #include "Beaver/Data/Formatters.hpp" // IWYU pragma: keep
+#include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
 #include "IconsCodicons.h"
@@ -34,6 +35,24 @@ void PushFoundRowStyles()
 void PopFoundRowStyles()
 {
     ImGui::PopStyleColor(1);
+}
+
+void PushToggleButtonStyle(bool const enabled)
+{
+    if (!enabled)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Button, {0.5f, 0.5f, 0.5f, 0.6f});
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, {0.6f, 0.6f, 0.6f, 0.9f});
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, {0.4f, 0.4f, 0.4f, 0.3f});
+    }
+}
+
+void PopToggleButtonStyle(bool const enabled)
+{
+    if (!enabled)
+    {
+        ImGui::PopStyleColor(3);
+    }
 }
 
 }; // namespace UIHelpers
@@ -80,6 +99,7 @@ void LogsTableView::OnRender()
     auto& app_state{m_application->GetApplicationState()};
 
     ImGui::Begin(ICON_CI_OUTPUT " Logs", &app_state.views_active.logs_view);
+    RenderSearchToolbar(app_state.logs_plugin.GetTableHeader());
 
     if (app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None)
     {
@@ -175,9 +195,8 @@ void LogsTableView::RenderLogsTable()
             app_state.app_options.show_logs_table_idx ? "LogsTable_+index" : "LogsTable_-index",
             static_cast<int>(table_header.size()),
             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX |
-                ImGuiTableFlags_ScrollY |
-                ImGuiTableFlags_Resizable | ImGuiTableFlags_Hideable | ImGuiTableFlags_Reorderable |
-                ImGuiTableFlags_SizingFixedFit,
+                ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_Hideable |
+                ImGuiTableFlags_Reorderable | ImGuiTableFlags_SizingFixedFit,
             outer_size))
     {
         // 1. Render Table Header
@@ -186,6 +205,7 @@ void LogsTableView::RenderLogsTable()
             ImGui::TableSetupColumn(header.display_name.c_str());
         }
         ImGui::TableSetupScrollFreeze(0, 1);
+
         ImGui::TableHeadersRow();
 
         // 2. Search Jump Pre-pass (Before Clipper init)
@@ -319,6 +339,121 @@ void LogsTableView::RenderLogsTable()
         ImGui::EndTable();
     }
     ImGui::PopStyleVar();
+}
+
+void LogsTableView::RenderSearchToolbar(
+    std::span<Beaver::API::LogsPlugin::ColumnDetails const> const table_header)
+{
+    auto const selected_column =
+        std::find_if(table_header.begin(), table_header.end(), [&](auto const& column) {
+            return column.id == m_search_column_id;
+        });
+    if (selected_column == table_header.end() && !table_header.empty())
+    {
+        m_search_column_id = table_header.front().id;
+    }
+
+    auto const selected =
+        std::find_if(table_header.begin(), table_header.end(), [&](auto const& column) {
+            return column.id == m_search_column_id;
+        });
+
+    auto const operation_in_progress = m_application->GetApplicationState().logs_progress.operation !=
+                                       Beaver::Application::ELogsOperation::None;
+    bool const no_columns = selected == table_header.end();
+    auto dispatch_search = [this](auto const type) {
+        Dispatch(
+            Actions::LogsTableView::LogsTableViewActionPayload{
+                .type = type,
+                .search_column_id = m_search_column_id,
+                .search_text = m_search_text,
+                .search_ignore_case = m_search_ignore_case,
+                .search_regex = m_search_regex});
+    };
+
+    ImGui::BeginDisabled(no_columns || operation_in_progress);
+    ImGui::PushItemWidth(160.0f);
+    if (ImGui::BeginCombo("##search_column", no_columns ? "Tag" : selected->display_name.c_str()))
+    {
+        for (auto const& column : table_header)
+        {
+            if (ImGui::Selectable(column.display_name.c_str(), column.id == m_search_column_id))
+            {
+                m_search_column_id = column.id;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::PopItemWidth();
+    ImGui::EndDisabled();
+
+    ImGui::SameLine();
+    Graphite::Common::UI::VerticalSeparator();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(operation_in_progress);
+    bool const search_ignore_case = m_search_ignore_case;
+    UIHelpers::PushToggleButtonStyle(search_ignore_case);
+    Graphite::Common::UI::IconButton(
+        ICON_CI_CASE_SENSITIVE, search_ignore_case ? "Ignore Case: On" : "Ignore Case: Off", [this] {
+            m_search_ignore_case = !m_search_ignore_case;
+        });
+    UIHelpers::PopToggleButtonStyle(search_ignore_case);
+    ImGui::SameLine();
+    bool const search_regex = m_search_regex;
+    UIHelpers::PushToggleButtonStyle(search_regex);
+    Graphite::Common::UI::IconButton(ICON_CI_REGEX, search_regex ? "Regex: On" : "Regex: Off", [this] {
+        m_search_regex = !m_search_regex;
+    });
+    UIHelpers::PopToggleButtonStyle(search_regex);
+    ImGui::EndDisabled();
+
+    ImGui::SameLine();
+    Graphite::Common::UI::VerticalSeparator();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(operation_in_progress);
+    ImGui::BeginDisabled(no_columns || m_search_text.empty());
+    bool const search_clicked =
+        Graphite::Common::UI::IconButton(ICON_CI_SEARCH, "Search from beginning", [&] {
+            dispatch_search(Actions::LogsTableView::ELogsViewActionViewType::SearchLog);
+        });
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    Graphite::Common::UI::IconButton(ICON_CI_CLOSE, "Clear search", [&] {
+        m_search_text.clear();
+        Dispatch(
+            Actions::LogsTableView::LogsTableViewActionPayload{
+                .type = Actions::LogsTableView::ELogsViewActionViewType::ClearSearch});
+    });
+    ImGui::EndDisabled();
+
+    ImGui::SameLine();
+    Graphite::Common::UI::VerticalSeparator();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(no_columns || m_search_text.empty() || operation_in_progress);
+    Graphite::Common::UI::IconButton(ICON_CI_CHEVRON_LEFT, "Previous match", [&] {
+        dispatch_search(Actions::LogsTableView::ELogsViewActionViewType::SearchPrevLog);
+    });
+    ImGui::SameLine();
+    Graphite::Common::UI::IconButton(ICON_CI_CHEVRON_RIGHT, "Next match", [&] {
+        dispatch_search(Actions::LogsTableView::ELogsViewActionViewType::SearchNextLog);
+    });
+    ImGui::EndDisabled();
+
+    ImGui::SameLine();
+    ImGui::BeginDisabled(operation_in_progress);
+    ImGui::SetNextItemWidth(std::max(80.0f, ImGui::GetContentRegionAvail().x));
+    bool const enter_pressed = ImGui::InputTextWithHint(
+        "##log_search_pattern",
+        m_search_regex ? "Regex..." : "Text...",
+        &m_search_text,
+        ImGuiInputTextFlags_EnterReturnsTrue);
+    ImGui::EndDisabled();
+
+    if (enter_pressed && !no_columns && !m_search_text.empty() && !operation_in_progress &&
+        !search_clicked)
+    {
+        dispatch_search(Actions::LogsTableView::ELogsViewActionViewType::SearchLog);
+    }
 }
 
 void LogsTableView::OnRemove()

@@ -5,12 +5,13 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.3
+/// @version 2.4
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <chrono>
@@ -463,6 +464,77 @@ protected:
         EXPECT_EQ(out_of_bounds_prev, logs_plugin.GetTotalLogs() - 1);
     }
 
+    void RunTestColumnSearchNavigation()
+    {
+        auto& logs_plugin = m_wrapper->GetLogsPlugin();
+        auto const table_header = logs_plugin.GetTableHeader();
+        if (m_generated_logs.empty() || table_header.size() < 3)
+        {
+            GTEST_SKIP() << "Column search requires generated logs and parsed columns";
+        }
+
+        std::string query{LogEntry::GetLevel(m_generated_logs.front())};
+        std::transform(query.begin(), query.end(), query.begin(), [](unsigned char character) {
+            return static_cast<char>(std::toupper(character));
+        });
+
+        auto const level_column =
+            std::find_if(table_header.begin(), table_header.end(), [](auto const& column) {
+                return column.display_name == "Level";
+            });
+        ASSERT_NE(level_column, table_header.end());
+
+        auto const expected_index =
+            std::find_if(m_generated_logs.begin(), m_generated_logs.end(), [&](auto const& entry) {
+                auto const level = LogEntry::GetLevel(entry);
+                return std::equal(
+                    level.begin(), level.end(), query.begin(), query.end(), [](char lhs, char rhs) {
+                        return std::tolower(static_cast<unsigned char>(lhs)) ==
+                               std::tolower(static_cast<unsigned char>(rhs));
+                    });
+            });
+        ASSERT_NE(expected_index, m_generated_logs.end());
+
+        auto const found =
+            logs_plugin.SearchNextLog(level_column->id, query, logs_plugin.GetTotalLogs() - 1);
+        ASSERT_TRUE(found.has_value());
+        EXPECT_EQ(*found, static_cast<std::size_t>(expected_index - m_generated_logs.begin()));
+        auto const previous = logs_plugin.SearchPrevLog(level_column->id, query, *found);
+        ASSERT_TRUE(previous.has_value());
+        EXPECT_TRUE(
+            std::equal(
+                LogEntry::GetLevel(m_generated_logs[*previous]).begin(),
+                LogEntry::GetLevel(m_generated_logs[*previous]).end(),
+                query.begin(),
+                query.end(),
+                [](char lhs, char rhs) {
+                    return std::tolower(static_cast<unsigned char>(lhs)) ==
+                           std::tolower(static_cast<unsigned char>(rhs));
+                }))
+            << "Backward search should ignore case";
+        auto const expected_regex_index =
+            std::find_if(m_generated_logs.begin(), m_generated_logs.end(), [](auto const& entry) {
+                return LogEntry::GetLevel(entry) == "error";
+            });
+        ASSERT_NE(expected_regex_index, m_generated_logs.end());
+        auto const regex_match =
+            logs_plugin.SearchNextLog(level_column->id, "^e[r]?ror$", logs_plugin.GetTotalLogs() - 1);
+        ASSERT_TRUE(regex_match.has_value());
+        EXPECT_EQ(
+            *regex_match, static_cast<std::size_t>(expected_regex_index - m_generated_logs.begin()));
+        EXPECT_FALSE(logs_plugin.SearchNextLog(level_column->id, "[", 0).has_value());
+        EXPECT_FALSE(logs_plugin
+                         .SearchNextLog(
+                             level_column->id, "ERROR", logs_plugin.GetTotalLogs() - 1, false, true)
+                         .has_value());
+        EXPECT_FALSE(logs_plugin
+                         .SearchNextLog(
+                             level_column->id, "e.*or", logs_plugin.GetTotalLogs() - 1, true, false)
+                         .has_value());
+        EXPECT_FALSE(logs_plugin.SearchNextLog(level_column->id, "not-present", 0).has_value());
+        EXPECT_FALSE(logs_plugin.SearchNextLog(level_column->id, "", 0).has_value());
+    }
+
     void RunTestFilterLifecycle()
     {
         auto& logs_plugin = m_wrapper->GetLogsPlugin();
@@ -556,6 +628,10 @@ protected:
     TEST_F(TWrapper##_LogsPluginTest, TestNavigationAPI)                                       \
     {                                                                                          \
         this->RunTestNavigationAPI();                                                          \
+    }                                                                                          \
+    TEST_F(TWrapper##_LogsPluginTest, TestColumnSearchNavigation)                              \
+    {                                                                                          \
+        this->RunTestColumnSearchNavigation();                                                 \
     }                                                                                          \
     TEST_F(TWrapper##_LogsPluginTest, TestFilterLifecycle)                                     \
     {                                                                                          \

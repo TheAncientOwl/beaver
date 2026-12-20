@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAdapter.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief Implementation of @see LogsPluginAdapter.hpp
 ///
 
@@ -117,6 +117,58 @@ std::optional<std::size_t> LogsPluginAdapter::GetPrevLog(
     std::size_t index{};
 
     if (!m_api.GetPrevLog(m_api.instance, safe_filter_id, current_index, &index))
+    {
+        return std::nullopt;
+    }
+
+    return index;
+}
+
+std::optional<std::size_t> LogsPluginAdapter::SearchNextLog(
+    Graphite::Common::Utility::UniqueID const& column_id,
+    std::string_view const text,
+    std::size_t const current_index,
+    bool const ignore_case,
+    bool const regex)
+{
+    std::size_t index{};
+    auto const safe_column_id = ABI::Adapter::ToSafe(column_id);
+    ABI::Safe::StringView const safe_text{.data = text.data(), .size = text.size()};
+
+    if (!m_api.SearchNextLog(
+            m_api.instance,
+            safe_column_id,
+            safe_text,
+            current_index,
+            static_cast<std::uint8_t>(ignore_case),
+            static_cast<std::uint8_t>(regex),
+            &index))
+    {
+        return std::nullopt;
+    }
+
+    return index;
+}
+
+std::optional<std::size_t> LogsPluginAdapter::SearchPrevLog(
+    Graphite::Common::Utility::UniqueID const& column_id,
+    std::string_view const text,
+    std::size_t const current_index,
+    bool const ignore_case,
+    bool const regex)
+{
+    std::size_t index{};
+    auto const safe_column_id = ABI::Adapter::ToSafe(column_id);
+    ABI::Safe::StringView const safe_text{.data = text.data(), .size = text.size()};
+
+    if (!m_api.SearchPrevLog(
+            m_api.instance,
+            safe_column_id,
+            safe_text,
+            current_index,
+            static_cast<std::uint8_t>(ignore_case),
+            static_cast<std::uint8_t>(regex),
+            &index))
     {
         return std::nullopt;
     }

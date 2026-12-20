@@ -5,7 +5,7 @@
 ///
 /// @file IBeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -86,6 +86,27 @@ public:
     virtual std::optional<std::size_t> GetPrevLog(
         UniqueID const& filter_id,
         std::size_t const current_index = 0) = 0;
+
+    ///
+    /// @brief Find the next row matching text or a regex in a parsed column.
+    ///
+    /// @param column_id identifier of the parsed column to search.
+    /// @param text RE2-compatible regex to find.
+    /// @param current_index current selected row index.
+    ///
+    virtual std::optional<std::size_t> SearchNextLog(
+        UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) = 0;
+
+    virtual std::optional<std::size_t> SearchPrevLog(
+        UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) = 0;
 
     ///
     /// @brief Apply given filters.
@@ -237,6 +258,48 @@ public:
                     auto* plugin = static_cast<Plugin*>(instance);                                         \
                     auto const result =                                                                    \
                         plugin->GetPrevLog(Adapter::ToNative(filter_id), current_index);                   \
+                    if (!result)                                                                           \
+                        return false;                                                                      \
+                    *out_index = *result;                                                                  \
+                    return true;                                                                           \
+                },                                                                                         \
+                                                                                                           \
+            .SearchNextLog =                                                                               \
+                +[](void* instance,                                                                        \
+                    Safe::UniqueID const column_id,                                                        \
+                    Safe::StringView const text,                                                           \
+                    std::size_t const current_index,                                                       \
+                    std::uint8_t const ignore_case,                                                        \
+                    std::uint8_t const regex,                                                              \
+                    std::size_t* const out_index) {                                                        \
+                    auto* plugin = static_cast<Plugin*>(instance);                                         \
+                    auto const result = plugin->SearchNextLog(                                             \
+                        Adapter::ToNative(column_id),                                                      \
+                        Adapter::ToNative(text),                                                           \
+                        current_index,                                                                     \
+                        ignore_case != 0,                                                                  \
+                        regex != 0);                                                                       \
+                    if (!result)                                                                           \
+                        return false;                                                                      \
+                    *out_index = *result;                                                                  \
+                    return true;                                                                           \
+                },                                                                                         \
+                                                                                                           \
+            .SearchPrevLog =                                                                               \
+                +[](void* instance,                                                                        \
+                    Safe::UniqueID const column_id,                                                        \
+                    Safe::StringView const text,                                                           \
+                    std::size_t const current_index,                                                       \
+                    std::uint8_t const ignore_case,                                                        \
+                    std::uint8_t const regex,                                                              \
+                    std::size_t* const out_index) {                                                        \
+                    auto* plugin = static_cast<Plugin*>(instance);                                         \
+                    auto const result = plugin->SearchPrevLog(                                             \
+                        Adapter::ToNative(column_id),                                                      \
+                        Adapter::ToNative(text),                                                           \
+                        current_index,                                                                     \
+                        ignore_case != 0,                                                                  \
+                        regex != 0);                                                                       \
                     if (!result)                                                                           \
                         return false;                                                                      \
                     *out_index = *result;                                                                  \

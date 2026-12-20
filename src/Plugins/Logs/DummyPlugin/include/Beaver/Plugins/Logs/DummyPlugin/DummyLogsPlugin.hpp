@@ -5,7 +5,7 @@
 ///
 /// @file DummyLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Dummy implementation of a LogsPlugin
 ///
 
@@ -37,6 +37,18 @@ public:
     std::optional<std::size_t> GetPrevLog(
         Beaver::API::LogsPlugin::UniqueID const& filter_id,
         std::size_t const current_index = 0) override;
+    std::optional<std::size_t> SearchNextLog(
+        Beaver::API::LogsPlugin::UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) override;
+    std::optional<std::size_t> SearchPrevLog(
+        Beaver::API::LogsPlugin::UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) override;
 
     void ApplyFilters(
         std::span<Beaver::API::LogsPlugin::Filter const> const filters,

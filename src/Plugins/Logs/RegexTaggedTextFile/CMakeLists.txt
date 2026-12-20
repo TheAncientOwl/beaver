@@ -62,6 +62,7 @@ add_library(beaver_logs_plugin__regex_tagged_text_file SHARED
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GetLogs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GetNextLog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GetPrevLog.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SearchNextLog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GetTableHeader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GetTotalLogs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ImportLogs.cpp

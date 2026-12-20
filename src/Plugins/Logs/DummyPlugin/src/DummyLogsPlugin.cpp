@@ -6,7 +6,7 @@
 ///
 /// @file DummyLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.13
+/// @version 0.14
 /// @brief Implementation of @see DummyLogsPlugin.hpp
 ///
 /// --------------------------------------------------------------------------
@@ -434,6 +434,113 @@ std::optional<std::size_t> DummyLogsPlugin::GetPrevLog(
         }
     }
 
+    return std::nullopt;
+}
+
+std::optional<std::size_t> DummyLogsPlugin::SearchNextLog(
+    Beaver::API::LogsPlugin::UniqueID const& column_id,
+    std::string_view const text,
+    std::size_t const current_index,
+    bool const ignore_case,
+    bool const use_regex)
+{
+    auto const header = GetTableHeader();
+    auto const column_it = std::find_if(
+        header.begin(), header.end(), [&](auto const& column) { return column.id == column_id; });
+    if (column_it == header.end() || text.empty() || m_filtered_logs.empty())
+    {
+        return std::nullopt;
+    }
+
+    auto const column_index = static_cast<std::size_t>(std::distance(header.begin(), column_it));
+    std::regex regex;
+    try
+    {
+        std::string pattern =
+            use_regex ? std::string{text}
+                      : std::regex_replace(
+                            std::string{text}, std::regex(R"([.^$|()\\[\]{}*+?])"), R"(\$&)");
+        auto flags = std::regex_constants::ECMAScript;
+        if (ignore_case)
+            flags |= std::regex_constants::icase;
+        regex = std::regex{pattern, flags};
+    }
+    catch (std::regex_error const&)
+    {
+        return std::nullopt;
+    }
+
+    auto matches = [&](std::size_t const index) {
+        if (column_index >= m_filtered_logs[index].data.size())
+        {
+            return false;
+        }
+        return std::regex_search(m_filtered_logs[index].data[column_index], regex);
+    };
+
+    std::size_t const start = current_index >= m_filtered_logs.size() ? 0 : current_index + 1;
+    for (std::size_t index = start; index < m_filtered_logs.size(); ++index)
+    {
+        if (matches(index))
+            return index;
+    }
+    for (std::size_t index = 0; index < start; ++index)
+    {
+        if (matches(index))
+            return index;
+    }
+    return std::nullopt;
+}
+
+std::optional<std::size_t> DummyLogsPlugin::SearchPrevLog(
+    Beaver::API::LogsPlugin::UniqueID const& column_id,
+    std::string_view const text,
+    std::size_t const current_index,
+    bool const ignore_case,
+    bool const use_regex)
+{
+    auto const header = GetTableHeader();
+    auto const column_it = std::find_if(
+        header.begin(), header.end(), [&](auto const& column) { return column.id == column_id; });
+    if (column_it == header.end() || text.empty() || m_filtered_logs.empty())
+    {
+        return std::nullopt;
+    }
+
+    auto const column_index = static_cast<std::size_t>(std::distance(header.begin(), column_it));
+    std::regex regex;
+    try
+    {
+        std::string pattern =
+            use_regex ? std::string{text}
+                      : std::regex_replace(
+                            std::string{text}, std::regex(R"([.^$|()\\[\]{}*+?])"), R"(\$&)");
+        auto flags = std::regex_constants::ECMAScript;
+        if (ignore_case)
+            flags |= std::regex_constants::icase;
+        regex = std::regex{pattern, flags};
+    }
+    catch (std::regex_error const&)
+    {
+        return std::nullopt;
+    }
+
+    auto matches = [&](std::size_t const index) {
+        return column_index < m_filtered_logs[index].data.size() &&
+               std::regex_search(m_filtered_logs[index].data[column_index], regex);
+    };
+
+    auto const end = std::min(current_index, m_filtered_logs.size());
+    for (std::size_t index = end; index > 0; --index)
+    {
+        if (matches(index - 1))
+            return index - 1;
+    }
+    for (std::size_t index = m_filtered_logs.size(); index > end; --index)
+    {
+        if (matches(index - 1))
+            return index - 1;
+    }
     return std::nullopt;
 }
 

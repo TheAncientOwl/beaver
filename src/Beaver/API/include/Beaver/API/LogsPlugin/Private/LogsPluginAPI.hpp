@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAPI.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -41,6 +41,24 @@ struct LogsPluginAPI
         void* instance,
         ABI::Safe::UniqueID const filter_id,
         std::size_t const current_index,
+        std::size_t* const out_index);
+
+    bool (*SearchNextLog)(
+        void* instance,
+        ABI::Safe::UniqueID const column_id,
+        ABI::Safe::StringView const text,
+        std::size_t const current_index,
+        std::uint8_t const ignore_case,
+        std::uint8_t const regex,
+        std::size_t* const out_index);
+
+    bool (*SearchPrevLog)(
+        void* instance,
+        ABI::Safe::UniqueID const column_id,
+        ABI::Safe::StringView const text,
+        std::size_t const current_index,
+        std::uint8_t const ignore_case,
+        std::uint8_t const regex,
         std::size_t* const out_index);
 
     void (*ApplyFilters)(

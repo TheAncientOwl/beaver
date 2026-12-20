@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.5
+/// @version 0.6
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -43,6 +43,13 @@ public:
 
 private:
     void RenderLogsTable();
+    void RenderSearchToolbar(std::span<Beaver::API::LogsPlugin::ColumnDetails const> const table_header);
+
+    Graphite::Common::Utility::UniqueID m_search_column_id{
+        Graphite::Common::Utility::UniqueID::GetDefault()};
+    std::string m_search_text{};
+    bool m_search_ignore_case{true};
+    bool m_search_regex{true};
 };
 
 } // namespace Beaver::Application::Views

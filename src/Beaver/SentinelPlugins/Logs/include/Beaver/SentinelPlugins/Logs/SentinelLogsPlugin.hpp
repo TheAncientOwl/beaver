@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.6
+/// @version 0.7
 /// @brief Do nothing...
 ///
 
@@ -36,6 +36,18 @@ public:
     std::optional<std::size_t> GetPrevLog(
         Graphite::Common::Utility::UniqueID const& filter_id,
         std::size_t const current_index = 0) override;
+    std::optional<std::size_t> SearchNextLog(
+        Graphite::Common::Utility::UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) override;
+    std::optional<std::size_t> SearchPrevLog(
+        Graphite::Common::Utility::UniqueID const& column_id,
+        std::string_view const text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) override;
 
     void ApplyFilters(
         std::span<Beaver::API::LogsPlugin::Filter const> const filters,

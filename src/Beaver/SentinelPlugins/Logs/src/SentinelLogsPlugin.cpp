@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.6
+/// @version 0.7
 /// @brief Do nothing...
 ///
 
@@ -106,6 +106,28 @@ std::optional<std::size_t> SentinelLogsPlugin::GetPrevLog(
     return std::nullopt;
 }
 
+std::optional<std::size_t> SentinelLogsPlugin::SearchNextLog(
+    Graphite::Common::Utility::UniqueID const& /*column_id*/,
+    std::string_view const /*text*/,
+    std::size_t const /*current_index*/,
+    bool const /*ignore_case*/,
+    bool const /*regex*/)
+{
+    LOG_SCOPE("::SearchNextLog()");
+    return std::nullopt;
+}
+
+std::optional<std::size_t> SentinelLogsPlugin::SearchPrevLog(
+    Graphite::Common::Utility::UniqueID const& /*column_id*/,
+    std::string_view const /*text*/,
+    std::size_t const /*current_index*/,
+    bool const /*ignore_case*/,
+    bool const /*regex*/)
+{
+    LOG_SCOPE("::SearchPrevLog()");
+    return std::nullopt;
+}
+
 std::size_t SentinelLogsPlugin::GetLogsOperationTarget() const
 {
     return 0;
@@ -195,6 +217,50 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
                 if (!result)
                     return false;
 
+                *out_index = *result;
+                return true;
+            },
+
+        .SearchNextLog =
+            +[](void* instance,
+                Safe::UniqueID const column_id,
+                Safe::StringView const text,
+                std::size_t const current_index,
+                std::uint8_t const ignore_case,
+                std::uint8_t const regex,
+                std::size_t* const out_index) {
+                auto* plugin = static_cast<Plugin*>(instance);
+                auto const result = plugin->SearchNextLog(
+                    Adapter::ToNative(column_id),
+                    Adapter::ToNative(text),
+                    current_index,
+                    ignore_case != 0,
+                    regex != 0);
+
+                if (!result)
+                    return false;
+
+                *out_index = *result;
+                return true;
+            },
+
+        .SearchPrevLog =
+            +[](void* instance,
+                Safe::UniqueID const column_id,
+                Safe::StringView const text,
+                std::size_t const current_index,
+                std::uint8_t const ignore_case,
+                std::uint8_t const regex,
+                std::size_t* const out_index) {
+                auto* plugin = static_cast<Plugin*>(instance);
+                auto const result = plugin->SearchPrevLog(
+                    Adapter::ToNative(column_id),
+                    Adapter::ToNative(text),
+                    current_index,
+                    ignore_case != 0,
+                    regex != 0);
+                if (!result)
+                    return false;
                 *out_index = *result;
                 return true;
             },

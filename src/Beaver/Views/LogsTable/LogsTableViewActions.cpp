@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableViewActions.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.10
+/// @version 0.11
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -154,6 +154,86 @@ void handle<ELogsViewActionViewType::UpdateVisibleLogs>(
         });
 }
 
+template <>
+void handle<ELogsViewActionViewType::SearchLog>(
+    AppState& application_state,
+    LogsTableViewActionPayload const& payload)
+{
+    LOG_SCOPE("::handle<SearchLog>()");
+    auto const total_logs = application_state.logs_plugin.GetTotalLogs();
+    if (total_logs == 0 || payload.search_text.empty())
+    {
+        return;
+    }
+
+    application_state.logs.searched_log.UpdateBackBufferCopyLocking(
+        [&](Data::Logs::SearchedLog& searched_log) {
+            searched_log.index = application_state.logs_plugin.SearchNextLog(
+                payload.search_column_id,
+                payload.search_text,
+                total_logs - 1,
+                payload.search_ignore_case,
+                payload.search_regex);
+        });
+}
+
+template <>
+void handle<ELogsViewActionViewType::SearchNextLog>(
+    AppState& application_state,
+    LogsTableViewActionPayload const& payload)
+{
+    LOG_SCOPE("::handle<SearchNextLog>()");
+    auto const total_logs = application_state.logs_plugin.GetTotalLogs();
+    if (total_logs == 0 || payload.search_text.empty())
+    {
+        return;
+    }
+
+    application_state.logs.searched_log.UpdateBackBufferCopyLocking(
+        [&](Data::Logs::SearchedLog& searched_log) {
+            auto const current_index = searched_log.index.value_or(total_logs - 1);
+            searched_log.index = application_state.logs_plugin.SearchNextLog(
+                payload.search_column_id,
+                payload.search_text,
+                current_index,
+                payload.search_ignore_case,
+                payload.search_regex);
+            LOG_INFO("::handle<SearchNextLog>(): log index == {}", searched_log.index);
+        });
+}
+
+template <>
+void handle<ELogsViewActionViewType::SearchPrevLog>(
+    AppState& application_state,
+    LogsTableViewActionPayload const& payload)
+{
+    LOG_SCOPE("::handle<SearchPrevLog>()");
+    auto const total_logs = application_state.logs_plugin.GetTotalLogs();
+    if (total_logs == 0 || payload.search_text.empty())
+    {
+        return;
+    }
+
+    application_state.logs.searched_log.UpdateBackBufferCopyLocking(
+        [&](Data::Logs::SearchedLog& searched_log) {
+            searched_log.index = application_state.logs_plugin.SearchPrevLog(
+                payload.search_column_id,
+                payload.search_text,
+                searched_log.index.value_or(0),
+                payload.search_ignore_case,
+                payload.search_regex);
+        });
+}
+
+template <>
+void handle<ELogsViewActionViewType::ClearSearch>(
+    AppState& application_state,
+    LogsTableViewActionPayload const& /*payload*/)
+{
+    application_state.logs.searched_log.UpdateBackBufferCopyLocking(
+        [](Data::Logs::SearchedLog& searched_log) { searched_log.index = std::nullopt; });
+}
+
 void HandleLogsTableViewsViewAction(AppState& application_state, LogsTableViewActionPayload const& action)
 {
     LOG_SCOPE("::HandleLogsTableViewsViewAction()");
@@ -167,6 +247,22 @@ void HandleLogsTableViewsViewAction(AppState& application_state, LogsTableViewAc
     {
     case ELogsViewActionViewType::UpdateVisibleLogs: {
         handle<ELogsViewActionViewType::UpdateVisibleLogs>(application_state, action);
+        break;
+    }
+    case ELogsViewActionViewType::SearchLog: {
+        handle<ELogsViewActionViewType::SearchLog>(application_state, action);
+        break;
+    }
+    case ELogsViewActionViewType::SearchNextLog: {
+        handle<ELogsViewActionViewType::SearchNextLog>(application_state, action);
+        break;
+    }
+    case ELogsViewActionViewType::SearchPrevLog: {
+        handle<ELogsViewActionViewType::SearchPrevLog>(application_state, action);
+        break;
+    }
+    case ELogsViewActionViewType::ClearSearch: {
+        handle<ELogsViewActionViewType::ClearSearch>(application_state, action);
         break;
     }
     default: {

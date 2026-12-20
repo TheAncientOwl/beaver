@@ -2,6 +2,12 @@
 ///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
 /// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
+///
+/// @file ApplicationTest.cpp
+/// @author Alexandru Delegeanu
+/// @version 0.2
+/// @brief Unit tests
+///
 
 #include <gtest/gtest.h>
 
@@ -150,6 +156,10 @@ TEST(BeaverSentinelPluginTest, NavigationAndImportDoNotProduceLogs)
 
     EXPECT_FALSE(plugin.GetNextLog(Graphite::Common::Utility::UniqueID::GetDefault(), 0).has_value());
     EXPECT_FALSE(plugin.GetPrevLog(Graphite::Common::Utility::UniqueID::GetDefault(), 0).has_value());
+    EXPECT_FALSE(
+        plugin.SearchNextLog(Graphite::Common::Utility::UniqueID::GetDefault(), "anything", 0).has_value());
+    EXPECT_FALSE(
+        plugin.SearchPrevLog(Graphite::Common::Utility::UniqueID::GetDefault(), "anything", 0).has_value());
 }
 
 TEST(BeaverAbiAdapterTest, ConvertsSafeStringViewToNativeStringView)

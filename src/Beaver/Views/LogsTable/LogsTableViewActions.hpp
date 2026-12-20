@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableViewActions.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.2
+/// @version 0.3
 /// @brief Actions of @see LogsTableView.hpp
 ///
 
@@ -19,12 +19,21 @@ enum class ELogsViewActionViewType : std::uint8_t
 {
     None = 0,
     UpdateVisibleLogs = 1,
+    SearchLog = 2,
+    SearchNextLog = 3,
+    SearchPrevLog = 4,
+    ClearSearch = 5,
 };
 
 struct LogsTableViewActionPayload
 {
     ELogsViewActionViewType type{ELogsViewActionViewType::None};
     std::vector<Beaver::API::LogsPlugin::Range> visible_logs_indices{};
+    Graphite::Common::Utility::UniqueID search_column_id{
+        Graphite::Common::Utility::UniqueID::GetDefault()};
+    std::string search_text{};
+    bool search_ignore_case{true};
+    bool search_regex{true};
 };
 
 namespace Utility {

@@ -111,6 +111,27 @@ public:
         std::size_t const current_index = 0) = 0;
 
     /**
+     * @brief Find the next row matching text or a regex in a parsed column.
+     *
+     * @param column_id identifier of the parsed column to search.
+     * @param text RE2-compatible regex to find.
+     * @param current_index current selected log index.
+     */
+    virtual std::optional<std::size_t> SearchNextLog(
+        Graphite::Common::Utility::UniqueID const& column_id,
+        std::string_view text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) = 0;
+
+    virtual std::optional<std::size_t> SearchPrevLog(
+        Graphite::Common::Utility::UniqueID const& column_id,
+        std::string_view text,
+        std::size_t const current_index = 0,
+        bool const ignore_case = true,
+        bool const regex = true) = 0;
+
+    /**
      * @brief Apply given filters.
      *
      * @param filters what logs are shown.
