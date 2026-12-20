@@ -49,6 +49,7 @@ target_link_libraries(beaver_application_data_interface INTERFACE
 add_library(beaver_application_data_impl STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AppState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Data.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/FiltersSerialization.cpp
 )
 
 set_target_properties(beaver_application_data_impl PROPERTIES

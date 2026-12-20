@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.3
+/// @version 0.4
 /// @brief Unit tests
 ///
 
@@ -14,6 +14,7 @@
 #include "Beaver/API/LogsPlugin/Private/ABI/Adapter.hpp"
 #include "Beaver/Common/Utility/Math.hpp"
 #include "Beaver/Data/AppState.hpp"
+#include "Beaver/Data/FiltersSerialization.hpp"
 #include "Beaver/SentinelPlugins/Logs/SentinelLogsPlugin.hpp"
 #include "FiltersViewActions.hpp"
 #include "Graphite/Logger.hpp"
@@ -118,6 +119,47 @@ TEST(BeaverApplicationDataTest, FlagsCanBeSetClearedAndCombined)
 
     filter.ClearFlags();
     EXPECT_FALSE(filter[EFilterFlag::IsHighlightOnly]);
+}
+
+TEST(BeaverApplicationFilterSerializationTest, RoundTripsTabWithNewIDs)
+{
+    auto state = Beaver::Application::DefaultState::Make();
+    auto original = state.filters.tabs.GetFront().front();
+    original->name = "Exported Tab";
+    auto filter = original->filters.GetFront().front();
+    filter->name = "Errors";
+    filter->priority = 42;
+    filter->colors.foreground = {0.1f, 0.2f, 0.3f, 0.4f};
+    filter->colors.background = {0.5f, 0.6f, 0.7f, 0.8f};
+    auto condition = filter->conditions.GetFront().front();
+    condition->data = "error.*";
+    condition->over_column_display_name = "Payload";
+    (*condition)[Beaver::Application::Data::Filters::EConditionFlag::IsRegex] = true;
+
+    auto const json = Beaver::Application::Data::Filters::SerializeTab(*original);
+    auto imported = Beaver::Application::Data::Filters::DeserializeTab(json);
+
+    EXPECT_NE(imported->id, original->id);
+    EXPECT_EQ(imported->name, original->name);
+    ASSERT_EQ(imported->filters.GetFront().size(), 1);
+    auto imported_filter = imported->filters.GetFront().front();
+    EXPECT_NE(imported_filter->id, filter->id);
+    EXPECT_EQ(imported_filter->name, filter->name);
+    EXPECT_EQ(imported_filter->priority, filter->priority);
+    EXPECT_FLOAT_EQ(imported_filter->colors.foreground.x, 0.1f);
+    EXPECT_FLOAT_EQ(imported_filter->colors.background.w, 0.8f);
+    ASSERT_EQ(imported_filter->conditions.GetFront().size(), 1);
+    auto imported_condition = imported_filter->conditions.GetFront().front();
+    EXPECT_NE(imported_condition->id, condition->id);
+    EXPECT_EQ(imported_condition->data, condition->data);
+    EXPECT_TRUE((*imported_condition)[Beaver::Application::Data::Filters::EConditionFlag::IsRegex]);
+}
+
+TEST(BeaverApplicationFilterSerializationTest, RejectsInvalidTab)
+{
+    EXPECT_THROW(
+        Beaver::Application::Data::Filters::DeserializeTab(nlohmann::json{{"name", "Invalid"}}),
+        nlohmann::json::exception);
 }
 
 TEST(BeaverApplicationStateTest, AppStateStartsWithExpectedDefaults)

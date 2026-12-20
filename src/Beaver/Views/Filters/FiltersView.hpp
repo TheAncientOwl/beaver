@@ -5,7 +5,7 @@
 ///
 /// @file FiltersView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.10
+/// @version 0.11
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -16,6 +16,7 @@
 #include "FiltersViewActions.hpp"
 #include "Graphite/Application/Views/TSoftCloseableView.hpp"
 #include "Graphite/Application/Views/Utility/TDispatcher.hpp"
+#include "Graphite/Common/UI/FileDialog.hpp"
 
 namespace Beaver::Application::Views {
 
@@ -44,6 +45,8 @@ public: // Public API
 private: // Private API
     void MarkFiltersMetadataDirty();
     void MarkFiltersMetadataNotSavedOnDisk();
+    void ImportTab(std::filesystem::path const& path);
+    void ExportTab(std::filesystem::path const& path);
 
 private: // Private Rendering API
     void RenderToolbar();
@@ -57,6 +60,13 @@ private: // Private Rendering API
         Graphite::Common::Utility::UniqueID const& owning_tab_id,
         Graphite::Common::Utility::UniqueID const& owning_filter_id,
         Beaver::Application::Data::Filters::Condition& condition);
+
+    Graphite::Common::UI::FileDialog m_import_tab_dialog{};
+    Graphite::Common::UI::FileDialog m_export_tab_dialog{};
+    Graphite::Common::Utility::UniqueID m_import_tab_id{
+        Graphite::Common::Utility::UniqueID::GetDefault()};
+    Graphite::Common::Utility::UniqueID m_export_tab_id{
+        Graphite::Common::Utility::UniqueID::GetDefault()};
 };
 
 } // namespace Beaver::Application::Views

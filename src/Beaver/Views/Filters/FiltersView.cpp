@@ -5,16 +5,18 @@
 ///
 /// @file FiltersView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.46
+/// @version 0.47
 /// @brief Implementation of @see FiltersView.hpp.
 ///
 
 #include <cstring>
+#include <fstream>
 #include <limits>
 
 #include "IconsCodicons.h"
 #include "imgui.h"
 
+#include "Beaver/Data/FiltersSerialization.hpp"
 #include "FiltersView.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 
@@ -345,6 +347,21 @@ FiltersView::FiltersView(
 void FiltersView::OnAdd()
 {
     LOG_SCOPE("::OnAdd()");
+
+    m_import_tab_dialog.SetSelectionCallback(
+        [this](Graphite::Common::UI::FileDialogResult const& result) {
+            if (result.was_selected)
+            {
+                ImportTab(result.path);
+            }
+        });
+    m_export_tab_dialog.SetSelectionCallback(
+        [this](Graphite::Common::UI::FileDialogResult const& result) {
+            if (result.was_selected)
+            {
+                ExportTab(result.path);
+            }
+        });
 }
 
 void FiltersView::OnIterate()
@@ -388,6 +405,9 @@ void FiltersView::OnRender()
         app_state.logs_progress.operation == Beaver::Application::ELogsOperation::Filter);
     RenderTabs();
     ImGui::EndDisabled();
+
+    m_import_tab_dialog.Render();
+    m_export_tab_dialog.Render();
 
     ImGui::End();
 }
@@ -557,6 +577,29 @@ void FiltersView::RenderTab(std::shared_ptr<Filters::Tab> tab_ptr)
     });
 
     ImGui::SameLine();
+    Graphite::Common::UI::IconButton(ICON_CI_REPO_PULL, "Import Tab", [&] {
+        m_import_tab_id = tab_ptr->id;
+        m_import_tab_dialog.Open(
+            "Import Filter Tab",
+            Graphite::Common::UI::EFileDialogMode::OpenFile,
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            {{"Filter Tab JSON", {".json"}}});
+    });
+
+    ImGui::SameLine();
+    Graphite::Common::UI::IconButton(ICON_CI_REPO_PUSH, "Export Tab", [&] {
+        m_export_tab_id = tab_ptr->id;
+        m_export_tab_dialog.Open(
+            "Export Filter Tab",
+            Graphite::Common::UI::EFileDialogMode::SaveFile,
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            {{"Filter Tab JSON", {".json"}}},
+            tab_ptr->name + ".json");
+    });
+
+    ImGui::SameLine();
     UIHelpers::Styles::PushRedButton();
     Graphite::Common::UI::IconButton(ICON_CI_TRASH, "Delete Tab", [&] {
         Dispatch(
@@ -592,6 +635,103 @@ void FiltersView::RenderTab(std::shared_ptr<Filters::Tab> tab_ptr)
         ImGui::Separator();
     }
     ImGui::EndChild();
+}
+
+void FiltersView::ImportTab(std::filesystem::path const& path)
+{
+    try
+    {
+        if (m_application->GetApplicationState().logs_progress.operation !=
+            Beaver::Application::ELogsOperation::None)
+        {
+            throw std::runtime_error("Cannot import a filter tab during a logs operation");
+        }
+
+        std::ifstream file{path, std::ios::binary};
+        if (!file.is_open())
+        {
+            throw std::runtime_error(std::format("Cannot open '{}'", path.string()));
+        }
+
+        nlohmann::json json{};
+        file >> json;
+        auto imported_tab = Filters::DeserializeTab(json);
+
+        bool replaced{false};
+        std::vector<Graphite::Common::Utility::UniqueID> replaced_filter_ids{};
+        auto& tabs = m_application->GetApplicationState().filters.tabs;
+        tabs.UpdateBackBufferCopy([&](auto& back_tabs) {
+            auto const target = std::ranges::find_if(
+                back_tabs, [this](auto const& tab) { return tab->id == m_import_tab_id; });
+            if (target != back_tabs.end())
+            {
+                for (auto const& filter : (*target)->filters.GetBack())
+                {
+                    replaced_filter_ids.push_back(filter->id);
+                }
+                *target = imported_tab;
+                replaced = true;
+            }
+        });
+
+        if (!replaced)
+        {
+            throw std::runtime_error("Target filter tab no longer exists");
+        }
+
+        for (auto const& filter_id : replaced_filter_ids)
+        {
+            m_application->GetApplicationState().filters.id_to_metadata.erase(filter_id);
+        }
+        for (auto const& filter : imported_tab->filters.GetFront())
+        {
+            m_application->GetApplicationState().filters.id_to_metadata[filter->id] =
+                Data::Logs::SharedFilterMetadata{.colors = filter->colors};
+        }
+        MarkFiltersMetadataDirty();
+        m_application->As<BeaverApplication>()->PushNotification(
+            std::format("Imported filter tab from {}", path.string()));
+    }
+    catch (std::exception const& error)
+    {
+        m_application->As<BeaverApplication>()->PushNotification(
+            std::format("Failed to import filter tab: {}", error.what()));
+        LOG_ERROR("::ImportTab(): {}", error.what());
+    }
+}
+
+void FiltersView::ExportTab(std::filesystem::path const& path)
+{
+    try
+    {
+        auto const& tabs = m_application->GetApplicationState().filters.tabs.GetFront();
+        auto const target = std::ranges::find_if(
+            tabs, [this](auto const& tab) { return tab->id == m_export_tab_id; });
+        if (target == tabs.end())
+        {
+            throw std::runtime_error("Target filter tab no longer exists");
+        }
+
+        std::ofstream file{path, std::ios::binary | std::ios::trunc};
+        if (!file.is_open())
+        {
+            throw std::runtime_error(std::format("Cannot open '{}'", path.string()));
+        }
+        file << Filters::SerializeTab(**target).dump(4) << '\n';
+        if (!file)
+        {
+            throw std::runtime_error(std::format("Cannot write '{}'", path.string()));
+        }
+
+        m_application->As<BeaverApplication>()->PushNotification(
+            std::format("Exported filter tab to {}", path.string()));
+    }
+    catch (std::exception const& error)
+    {
+        m_application->As<BeaverApplication>()->PushNotification(
+            std::format("Failed to export filter tab: {}", error.what()));
+        LOG_ERROR("::ExportTab(): {}", error.what());
+    }
 }
 
 void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning_tab_id, Filters::Filter& filter)
