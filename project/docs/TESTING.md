@@ -50,20 +50,10 @@ The application suite target is `unit_tests__beaver_application`.
 | MergeRangesHandlesEmptyInput | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverLogsTableActionTest.MergeRangesHandlesEmptyInput` |
 | MergeRangesHandlesNestedRanges | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverLogsTableActionTest.MergeRangesHandlesNestedRanges` |
 
-## All plugin suites available in the repository
+## V9 logs plugin suites
 
 | Suite | Build target(s) | Run command |
 |---|---|---|
-| V1 logs integration | `test__beaver_logs_plugin__text__regex_tags__v1` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v1` |
-| V2 logs integration | `test__beaver_logs_plugin__text__regex_tags__v2` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v2` |
-| V3 logs integration | `test__beaver_logs_plugin__text__regex_tags__v3` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v3` |
-| V4 logs integration | `test__beaver_logs_plugin__text__regex_tags__v4` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v4` |
-| V5 logs integration | `test__beaver_logs_plugin__text__regex_tags__v5` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v5` |
-| V6 logs integration | `test__beaver_logs_plugin__text__regex_tags__v6` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v6` |
-| V7 logs integration | `test__beaver_logs_plugin__text__regex_tags__v7` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v7` |
-| V7 unit tests | `unit_tests__beaver_logs_plugin__text__regex_tags__v7` | `project/tools/run-tests.sh -t unit_tests__beaver_logs_plugin__text__regex_tags__v7` |
-| V8 logs integration | `test__beaver_logs_plugin__text__regex_tags__v8` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v8` |
-| V8 SQLite unit tests | `unit_tests__beaver_logs_plugin__text__regex_tags__v8_sqlite_storage` | `project/tools/run-tests.sh -t unit_tests__beaver_logs_plugin__text__regex_tags__v8_sqlite_storage` |
 | V9 logs integration | `test__beaver_logs_plugin__text__regex_tags__v9` | `project/tools/run-tests.sh -t test__beaver_logs_plugin__text__regex_tags__v9` |
 | V9 SQLite unit tests | `unit_tests__beaver_logs_plugin__text__regex_tags__v9_sqlite_storage` | `project/tools/run-tests.sh -t unit_tests__beaver_logs_plugin__text__regex_tags__v9_sqlite_storage` |
 
@@ -82,6 +72,3 @@ the relevant build and verify the target with `cmake --build build --target-help
 | All Beaver tests | `ctest --test-dir build -R '^Beaver' --output-on-failure` |
 | V9 integration | `ctest --test-dir build -R 'Text_RegexTags_V9_LogsPluginWrapper' --output-on-failure` |
 | V9 SQLite unit tests | `ctest --test-dir build -R '^Text_RegexTags_V9_SQLiteStorageTest\\.' --output-on-failure` |
-| V1-V6 integration | `ctest --test-dir build -R 'Text_RegexTags_V[1-6]' --output-on-failure` |
-| V7 tests | `ctest --test-dir build -R 'RegexTags_V7|V7_' --output-on-failure` |
-| V8 integration/unit | `ctest --test-dir build -R 'RegexTags_V8|V8_' --output-on-failure` |
