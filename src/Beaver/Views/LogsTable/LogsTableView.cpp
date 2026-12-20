@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.30
+/// @version 0.33
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -99,6 +99,20 @@ void LogsTableView::OnRender()
     auto& app_state{m_application->GetApplicationState()};
 
     ImGui::Begin(ICON_CI_OUTPUT " Logs", &app_state.views_active.logs_view);
+    if (!m_selected_row_text.empty() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+        ImGui::IsKeyPressed(ImGuiKey_C) && (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeySuper))
+    {
+        std::string selected_text{};
+        for (auto const& [_, text] : m_selected_row_text)
+        {
+            if (!selected_text.empty())
+            {
+                selected_text += '\n';
+            }
+            selected_text += text;
+        }
+        ImGui::SetClipboardText(selected_text.c_str());
+    }
     RenderSearchToolbar(app_state.logs_plugin.GetTableHeader());
 
     if (app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None)
@@ -267,6 +281,7 @@ void LogsTableView::RenderLogsTable()
             for (auto row_idx = clipper.DisplayStart; row_idx < clipper.DisplayEnd; ++row_idx)
             {
                 ImGui::TableNextRow();
+                ImVec2 const row_min = ImGui::GetCursorScreenPos();
 
                 auto const it = front_buffer.logs.find(static_cast<std::size_t>(row_idx));
                 if (it != front_buffer.logs.cend())
@@ -277,7 +292,14 @@ void LogsTableView::RenderLogsTable()
                             ? app_state.filters.id_to_metadata[row.metadata.highlight_id]
                             : Data::Logs::SharedFilterMetadata{}};
 
-                    if (row_idx == searched_log_state.index)
+                    auto const row_index = static_cast<std::size_t>(row_idx);
+                    bool const is_selected = m_selected_row_indices.contains(row_index);
+                    if (is_selected)
+                    {
+                        ImGui::TableSetBgColor(
+                            ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_Header));
+                    }
+                    else if (row_idx == searched_log_state.index)
                     {
                         UIHelpers::PushFoundRowStyles();
                     }
@@ -305,11 +327,69 @@ void LogsTableView::RenderLogsTable()
                         ImGui::TextUnformatted(field.c_str());
                     }
 
-                    if (row_idx == searched_log_state.index)
+                    ImVec2 const row_max = {
+                        ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
+                        row_min.y + clipper_row_height};
+                    bool const row_hovered = ImGui::IsMouseHoveringRect(row_min, row_max);
+                    bool const toggle_selection = ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeySuper;
+                    if (row_hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                    {
+                        auto const row_text = Data::Logs::JoinLogRow(
+                            row_index, row.data, app_state.app_options.show_logs_table_idx);
+
+                        if (toggle_selection)
+                        {
+                            if (m_selected_row_indices.erase(row_index) == 0)
+                            {
+                                m_selected_row_indices.insert(row_index);
+                                m_selected_row_text[row_index] = row_text;
+                            }
+                            else
+                            {
+                                m_selected_row_text.erase(row_index);
+                            }
+                            m_drag_selection_anchor.reset();
+                        }
+                        else
+                        {
+                            m_selected_row_indices = {row_index};
+                            m_selected_row_text = {{row_index, row_text}};
+                            m_drag_selection_anchor = row_index;
+                            m_drag_selection_end = row_index;
+                        }
+                    }
+                    else if (row_hovered && m_drag_selection_anchor && ImGui::IsMouseDown(ImGuiMouseButton_Left) && !toggle_selection)
+                    {
+                        m_drag_selection_end = row_index;
+                    }
+
+                    if (m_drag_selection_anchor && m_drag_selection_end)
+                    {
+                        auto const drag_begin =
+                            std::min(*m_drag_selection_anchor, *m_drag_selection_end);
+                        auto const drag_end =
+                            std::max(*m_drag_selection_anchor, *m_drag_selection_end);
+                        m_selected_row_indices.clear();
+                        std::erase_if(m_selected_row_text, [&](auto const& item) {
+                            return item.first < drag_begin || item.first > drag_end;
+                        });
+                        for (auto selected_idx = drag_begin; selected_idx <= drag_end; ++selected_idx)
+                        {
+                            m_selected_row_indices.insert(selected_idx);
+                        }
+
+                        if (row_index >= drag_begin && row_index <= drag_end)
+                        {
+                            m_selected_row_text[row_index] = Data::Logs::JoinLogRow(
+                                row_index, row.data, app_state.app_options.show_logs_table_idx);
+                        }
+                    }
+
+                    if (!is_selected && row_idx == searched_log_state.index)
                     {
                         UIHelpers::PopFoundRowStyles();
                     }
-                    else
+                    else if (!is_selected)
                     {
                         ImGui::PopStyleColor();
                     }
@@ -337,6 +417,12 @@ void LogsTableView::RenderLogsTable()
                 .visible_logs_indices = std::move(ranges)});
 
         ImGui::EndTable();
+
+        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+        {
+            m_drag_selection_anchor.reset();
+            m_drag_selection_end.reset();
+        }
     }
     ImGui::PopStyleVar();
 }

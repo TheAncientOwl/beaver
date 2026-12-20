@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.4
+/// @version 0.5
 /// @brief Unit tests
 ///
 
@@ -206,6 +206,18 @@ TEST(BeaverApplicationDataTest, RemovesOnlyMatchingImportedLog)
     ASSERT_EQ(logs.size(), 1);
     EXPECT_EQ(logs.front().path, "/tmp/second.log");
     EXPECT_FALSE(Beaver::Application::Data::Logs::RemoveImportedLog(logs, "/tmp/missing.log"));
+}
+
+TEST(BeaverApplicationDataTest, JoinsLogRowFieldsWithSpaces)
+{
+    std::vector<std::string> fields{"1000000", "Channel3", "debug", "payload"};
+
+    EXPECT_EQ(
+        Beaver::Application::Data::Logs::JoinLogRow(12, fields, true),
+        "12 1000000 Channel3 debug payload");
+    EXPECT_EQ(
+        Beaver::Application::Data::Logs::JoinLogRow(12, fields, false),
+        "1000000 Channel3 debug payload");
 }
 
 TEST(BeaverSentinelPluginTest, ReportsSentinelIdentityAndEmptyData)

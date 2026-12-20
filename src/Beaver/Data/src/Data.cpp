@@ -5,7 +5,7 @@
 ///
 /// @file Data.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.2
+/// @version 0.3
 /// @brief Implementation of @see BeaverData/Data.hpp::Tabs.
 ///
 
@@ -25,6 +25,28 @@ void Tab::UpdateImGuiID()
 } // namespace Filters
 
 namespace Logs {
+
+std::string JoinLogRow(
+    std::size_t const row_index,
+    std::span<std::string const> const fields,
+    bool const include_index)
+{
+    std::string output{};
+    if (include_index)
+    {
+        output = std::to_string(row_index);
+    }
+
+    for (auto const& field : fields)
+    {
+        if (!output.empty())
+        {
+            output += ' ';
+        }
+        output += field;
+    }
+    return output;
+}
 
 void UpsertImportedLog(std::vector<ImportedLog>& logs, ImportedLog log)
 {

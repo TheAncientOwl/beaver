@@ -5,7 +5,7 @@
 ///
 /// @file Data.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.15
+/// @version 0.16
 /// @brief General data.
 ///
 
@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -103,6 +104,8 @@ struct FiltersGeneralMetadata
 } // namespace Filters
 
 namespace Logs {
+
+std::string JoinLogRow(std::size_t row_index, std::span<std::string const> fields, bool const include_index);
 
 struct VisibleLogs
 {

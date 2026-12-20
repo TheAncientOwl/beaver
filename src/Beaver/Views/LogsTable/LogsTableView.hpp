@@ -5,11 +5,14 @@
 ///
 /// @file LogsTableView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.6
+/// @version 0.8
 /// @brief Main view responsible for rendering logs table.
 ///
 
 #pragma once
+
+#include <map>
+#include <set>
 
 #include "Beaver.hpp"
 #include "Beaver/Data/AppState.hpp"
@@ -50,6 +53,10 @@ private:
     std::string m_search_text{};
     bool m_search_ignore_case{true};
     bool m_search_regex{true};
+    std::set<std::size_t> m_selected_row_indices{};
+    std::map<std::size_t, std::string> m_selected_row_text{};
+    std::optional<std::size_t> m_drag_selection_anchor{};
+    std::optional<std::size_t> m_drag_selection_end{};
 };
 
 } // namespace Beaver::Application::Views
