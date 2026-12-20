@@ -8,27 +8,40 @@ title IBeaverLogsPlugin Interface and Methods
 package "Beaver::API::LogsPlugin" {
     interface IBeaverLogsPlugin {
         + GetDisplayName(): string_view
+        + GetDirectoryName(): string_view
         + OnEnable(OnEnableData): void
         + OnDisable(OnDisableData): void
-        + RenderMenuView(): void
+        + RenderMenu(): void
 
         + ImportLogs(path): void
-        + GetTableHeader(): vector<ColumnDetails>
+        + LoadLogs(path): bool
+        + DeleteLogs(path): bool
+        + GetLogsStorageSize(path): uintmax_t
+        + GetLogsStoragePath(path): path
+        + GetConfiguration(): string
+        + SetConfiguration(configuration): bool
+        + GetTableHeader(): span<ColumnDetails>
         + GetTotalLogs(): size_t
     
         + ApplyFilters(filters, highlight_only): void
         + DisableFilters(): void
-        + GetLogs(ranges, out_logs): void
+        + GetLogs(ranges, write_data, write_metadata, user_data): void
 
         + GetNextLog(filter_id): optional<size_t>
         + GetPrevLog(filter_id): optional<size_t>
+        + SearchNextLog(column_id, text): optional<size_t>
+        + SearchPrevLog(column_id, text): optional<size_t>
+        + GetLogsOperationTarget(): size_t
+        + GetLogsOperationUnit(): ELogsOperationUnit
+        + GetLogsOperationProgress(): size_t
     }
 }
 
 note right of IBeaverLogsPlugin
-  Factory function: CreateBeaverLogsPlugin()
+  Registration macro: BEAVER_REGISTER_LOGS_PLUGIN
   Responsible for:
   - Log I/O operations
+  - Parsed storage lifecycle and configuration
   - Filtering and searching
   - Column-based rendering
   - Navigation through filtered logs

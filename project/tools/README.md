@@ -15,6 +15,9 @@ from another directory.
 | Run one Beaver test | `project/tools/run-tests.sh BeaverApplicationMathTest.CalculatesPercentage` |
 | Run several exact test names | `project/tools/run-tests.sh BeaverApplicationMathTest.CalculatesPercentage BeaverApplicationMathTest.ZeroTotalReturnsZero` |
 | Run a CTest label | `project/tools/run-tests.sh --label beaver-application` |
+| Use a different build directory | `project/tools/run-tests.sh -d build-local --configure --no-build --list` |
 
 The runner's `--build` flag builds the default target. `--target <target>` is
-repeatable and implies `--build`; test names remain exact CTest names.
+repeatable and implies `--build`; test names remain exact CTest names. With no
+test name or label, the runner executes every configured test. Configuration is
+automatic when the selected build directory has no `CMakeCache.txt`.

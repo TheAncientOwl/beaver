@@ -51,12 +51,12 @@ buffer --> state: Current chunk
 state --> app: Return VisibleLogsChunk
 
 == Plugin Integration ==
-app -> state: GetIBeaverLogsPlugin()
-state --> app: IBeaverLogsPlugin*
+app -> state: Get LogsPluginAdapter
+state --> app: adapter forwarding IBeaverLogsPlugin calls
 app -> state: Apply filters via plugin
 state -> filters: Get active filters
 filters --> state: Filter vector
-app -> state: Update visible chunk
-state -> logs: VisibleLogsChunk updated
+app -> state: Request ranges through plugin callbacks
+state -> logs: Write VisibleLogs back buffer
 
 @enduml

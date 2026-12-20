@@ -49,6 +49,11 @@ The application suite target is `unit_tests__beaver_application`.
 | MergeRangesOrdersOverlapsAndAdjacentRanges | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverLogsTableActionTest.MergeRangesOrdersOverlapsAndAdjacentRanges` |
 | MergeRangesHandlesEmptyInput | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverLogsTableActionTest.MergeRangesHandlesEmptyInput` |
 | MergeRangesHandlesNestedRanges | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverLogsTableActionTest.MergeRangesHandlesNestedRanges` |
+| UpsertsImportedLogsByPath | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverApplicationDataTest.UpsertsImportedLogsByPath` |
+| RemovesOnlyMatchingImportedLog | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverApplicationDataTest.RemovesOnlyMatchingImportedLog` |
+| JoinsLogRowFieldsWithSpaces | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverApplicationDataTest.JoinsLogRowFieldsWithSpaces` |
+| RoundTripsTabWithNewIDs | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverApplicationFilterSerializationTest.RoundTripsTabWithNewIDs` |
+| RejectsInvalidTab | `project/tools/run-tests.sh -t unit_tests__beaver_application BeaverApplicationFilterSerializationTest.RejectsInvalidTab` |
 
 ## RegexTaggedTextFile plugin suites
 
@@ -60,6 +65,11 @@ The application suite target is `unit_tests__beaver_application`.
 The `-t` form builds that target, then CTest runs test names associated with
 the target. If CMake's target is not configured in the active build, configure
 the relevant build and verify the target with `cmake --build build --target-help`.
+
+The integration target also covers cached storage reloads, deletion, configuration
+round-tripping, and the common logs-plugin wrapper contract. Use
+`project/tools/run-tests.sh --no-build --list` as the source of truth for the
+currently configured test names.
 
 ## Raw CMake/CTest commands
 

@@ -25,7 +25,8 @@ package "Beaver Application" {
         component [Base and menus] as ViewBase
         component [Dev and settings] as ViewDev
         component [Filters] as ViewFilters
-        component [Logs table and progress] as ViewLogs
+        component [Logs table] as ViewLogs
+        component [Storage and notifications] as ViewStorage
     }
 }
 
@@ -52,6 +53,7 @@ AppBeaver --> ViewBase
 AppBeaver --> ViewDev
 AppBeaver --> ViewFilters
 AppBeaver --> ViewLogs
+AppBeaver --> ViewStorage
 
 AppData --> GCommon
 AppData --> GLogger
@@ -78,6 +80,11 @@ ViewLogs --> APIData
 ViewLogs --> APIPlugin
 ViewLogs --> GCommon
 ViewLogs --> GLogger
+
+ViewStorage --> GApp
+ViewStorage --> AppBeaver
+ViewStorage --> AppData
+ViewStorage --> APIPlugin
 
 PluginRegex --> APIPlugin
 PluginRegex --> APIData

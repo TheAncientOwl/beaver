@@ -1,4 +1,10 @@
-# [@] Beaver LogsPlugins Specifications
+# [@] Beaver Logs Plugins Specifications
+
+This document preserves the numbered implementation history. Sections 1-8 are
+historical experiments and are not active CMake targets. The current active
+implementation is `Plugins/Logs/RegexTaggedTextFile`, documented at the end of
+this file. Public plugin contracts are defined by `IBeaverLogsPlugin` and the
+private safe/unsafe ABI adapters in `src/Beaver/API/`.
 
 ## 1. `Plugins/Logs/Text/RegexTags/V1`
 
@@ -195,6 +201,10 @@ struct FilteredLog
 - Storage: SQLite3
 - Better import architecture
 - Filtering done in parallel
+- Persistent manifests support cached reload without reading the source log
+- Import, load, delete, path, and size operations support the Storage view
+- Plugin configuration can be serialized and restored with an imported-log entry
+- Progress counters are polled concurrently and must remain thread-safe
 
 ```
 ==============================================================================

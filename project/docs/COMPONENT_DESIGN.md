@@ -1,779 +1,194 @@
-# Beaver Component Detailed Design (CDD)
+# Beaver Component Design
 
-## Component Architecture Overview
+## Component boundaries
 
-Beaver is organized into three primary component hierarchies:
+Beaver is organized around three active source trees:
 
-1. **Graphite Framework** - Foundation view providing core application infrastructure
-2. **API** - Plugin interface and shared data structures
-3. **Application** - Beaver-specific implementation built on Graphite and API
-
-### Component Dependency Hierarchy
-
-```
-Graphite (Framework)
-├── Logger: Logging system with worker thread
-├── Common: Utilities (TDoubleBuffer, TThreadSafeQueue, UniqueID, TWithFlags)
-├── Application: TGraphiteApplication template, TView, TSoftCloseableView
-└── Renderer: Graphics rendering backend (Vulkan/Metal)
-
-API (Plugin Interface)
-├── Data: Plugin interface (IBeaverLogsPlugin, PluginBridge)
-└── Logs: Common data structures (Highlight, Condition, Filter, LogRow)
-
-Application (Beaver)
-├── Beaver: Main application orchestrator
-├── Data: Central app state (AppState, filter management)
-└── Views: UI view system
-    ├── BaseView: Foundation for all views
-    ├── MainMenuView: Menu bar rendering
-    ├── DevView: Debug/logger configuration UI
-    ├── FiltersView: Filter management and querying
-    └── LogsTableView: Log table visualization
+```text
+src/Graphite/       Application framework and rendering infrastructure
+src/Beaver/         Desktop application, state, views, and logs-plugin host
+src/Plugins/Logs/   Loadable logs-plugin implementations
 ```
 
----
+Graphite does not depend on Beaver. Beaver depends on Graphite and on the
+plugin-facing API. Logs plugins implement the Beaver API without depending on
+the host application. The
+[component diagram](COMPONENT_DIAGRAM.puml) shows the target-level
+relationships.
 
-## 1. Graphite Framework Components
+## Graphite
 
-### 1.1 Logger Component
+### Common
 
-**Location:** `src/Graphite/Logger/`
+`src/Graphite/Common/` provides process-independent infrastructure:
 
-**Functionality:**
+- synchronization and double-buffered data structures;
+- dynamic-library loading;
+- unique IDs and thread-safe queues;
+- UI helpers, file dialogs, and formatting utilities;
+- settings and theme helpers.
 
-- Centralized logging system with asynchronous logging via worker thread
-- Hierarchical log scoping with RAII wrapper (ScopeLogger)
-- Log level filtering (Trace, Debug, Info, Warning, Error, Critical)
-- Thread-safe log message queueing
-- Formatted output with ANSI color codes
+### Application and renderer
 
-**Key Structures:**
+`src/Graphite/Application/` owns the application loop, window configuration,
+view lifecycle, action dispatch, and renderer abstraction. Views derive from
+`TView` or `TSoftCloseableView` and receive the host application and shared
+`AppState`.
 
-- `Logger`: Singleton manager with worker thread
-- `LogMessage`: Contains message, level, scope stack, timestamp
-- `LogScopeFlags`: Bit flags for scope properties (uses TWithFlags)
-- `ScopeLogger`: RAII wrapper for scope entry/exit
+`src/Graphite/Application/src/Renderer/` contains the platform rendering
+implementations used by the application framework.
 
-**Interface:**
+### Logger
 
-```
-Logger::GetInstance() -> Logger&
-Logger::Log(level, message)
-Logger::EnterScope(name)
-Logger::ExitScope()
-ScopeLogger(scope_name) // Auto enters/exits scope
-```
+`src/Graphite/Logger/` provides scoped, asynchronous logging used by the host,
+Graphite, and plugin implementations. Logging is disabled in the release
+application through the `GRAPHITE_NO_LOGGER` compile definition.
 
-**Dependencies:**
+## Beaver logs-plugin API
 
-- None (Foundation component)
+`src/Beaver/API/` owns the contract between the host and loadable logs plugins.
+The main interface is `IBeaverLogsPlugin`.
 
-**Used By:**
+The interface includes:
 
-- Everything (centralized logging)
+- identity, enable/disable, and plugin-menu lifecycle;
+- import and cached-storage operations (`ImportLogs`, `LoadLogs`, `DeleteLogs`);
+- storage size/path discovery;
+- plugin configuration serialization;
+- filtering, column search, and next/previous navigation;
+- range-based row and metadata retrieval;
+- thread-safe operation progress.
 
----
+`Private/LogsPluginAPI.hpp` defines the exported C-ABI function table.
+`BEAVER_REGISTER_LOGS_PLUGIN` populates that table for a plugin class, while
+`LogsPluginAdapter` presents it as `IBeaverLogsPlugin` to the application.
 
-### 1.2 Common Component
+ABI-safe structures contain pointers, spans, scalar values, and function
+callbacks rather than STL owning containers. Adapters convert those values to
+and from the native C++ types. Any ABI change must update the safe and unsafe
+types, C-ABI table, registration macro, host adapter, sentinel plugin, real
+plugin implementations, and tests together.
 
-**Location:** `src/Graphite/Common/`
+## Beaver application
 
-**Functionality:**
+`src/Beaver/Beaver.cpp` is the composition root. It:
 
-- Thread-safe double buffer for lock-free producer-consumer patterns
-- Thread-safe queue for action dispatching
-- Dynamic array with automatic growth
-- Unique ID generation with monotonic increasing values
-- Compile-time flag trait system (TWithFlags)
-- Lightweight reference counting (Ref, RefCounted)
-- Dynamic library loading (DynamicLibrary)
+- loads the selected plugin library or falls back to the sentinel plugin;
+- creates and registers all application views;
+- persists filters, swatches, options, plugin selection, and imported-log
+  history below `~/.beaver`;
+- schedules import operations on worker threads;
+- restores cached parsed storage or imports source files;
+- routes reload and delete operations from the Storage view.
 
-**Key Structures:**
+An import history entry records the source path, plugin path and display name,
+and plugin configuration. This allows the Storage view to reopen an imported
+log with the original plugin and settings.
 
-- `TDoubleBuffer<T>`: Front/back buffers with read/write locks
-  - `EDoubleBufferSyncPolicy`: Defines read/write synchronization
-- `TThreadSafeQueue<T>`: Lock-free MPMC queue
-- `DynArray<T>`: Dynamic storage with capacity management
-- `UniqueID`: Thread-safe monotonic ID generator
-- `TWithFlags<Derived, Enum>`: Trait for bit-packed enums
-- `Ref<T>` / `RefCounted<T>`: Reference counting
-- `DynamicLibrary`: Load .so/.dylib/.dll at runtime
+### Application data
 
-**Interface:**
+`src/Beaver/Data/` contains:
 
-```
-TDoubleBuffer<T>::Read() -> const T&
-TDoubleBuffer<T>::Write() -> T&
-TThreadSafeQueue<T>::Push(item)
-TThreadSafeQueue<T>::TryPop() -> optional<T>
-TWithFlags<T, Enum>::SetFlag(enum_value)
-TWithFlags<T, Enum>::HasFlag(enum_value) -> bool
-Ref<T>::Get() -> T*
-UniqueID::Generate() -> uint64_t
-```
+- `AppState`: plugin ownership, view visibility, filters, progress, visible
+  rows, search state, and imported-log history;
+- filter tabs, filters, conditions, metadata, and color swatches;
+- double-buffered state used to isolate UI work from asynchronous updates;
+- whole-filter persistence performed by `BeaverApplication`;
+- per-tab JSON serialization used by filter-tab import/export.
 
-**Dependencies:**
+Filter tab import creates new IDs, replaces an existing tab with the same name,
+and returns the imported tab as the active tab.
 
-- Logger (for debug output)
+## Views
 
-**Used By:**
+The active views are registered in `BeaverApplication::OnInit`:
 
-- All components (foundational utilities)
+| View | Responsibility |
+|---|---|
+| `BaseView` | Notifications and base rendering behavior |
+| `DevView` | Logger and development controls |
+| `MainMenuView` | Global menu and view visibility |
+| `SettingsView` | Plugin, theme, and application settings |
+| `AboutView` | Application information |
+| `StorageView` | Imported-log history, cached storage size, reload, and deletion |
+| `FiltersView` | Tabs, filters, conditions, search/navigation, apply/save, and tab JSON import/export |
+| `LogsTableView` | Virtualized table, search, range loading, row selection, and clipboard copy |
 
----
+`FiltersView` and `LogsTableView` use Graphite dispatchers for UI actions.
+Asynchronous operations return updated state on the application buffers; views
+consume the synchronized front buffers during rendering.
+The standalone `LogsProgressView` remains implemented in the source tree but is
+not currently registered; active operation progress is rendered by
+`LogsTableView`.
 
-### 1.3 Application Component
+## Logs table workflow
 
-**Location:** `src/Graphite/Application/`
-
-**Functionality:**
-
-- Template application framework orchestrating initialization, update loop, and cleanup
-- View management system for composable UI/game logic
-- Soft-closeable views with visibility toggle
-- Action dispatcher for view communication
-- Window configuration and lifecycle management
-- Renderer interface abstraction
-
-**Key Structures:**
-
-- `TGraphiteApplication<AppState>`: Main app orchestrator
-  - Manages view stack
-  - Runs update loop with OnIterate/OnRender callbacks
-  - Handles window events
-- `TView<AppState, ActionEnum>`: Base view template
-  - Lifecycle hooks: OnAdd, OnIterate, OnRender, OnRemove
-  - Access to global AppState
-- `TSoftCloseableView<AppState, ActionEnum>`: View with toggle
-  - `is_active` boolean flag
-  - `IsActive()`, `SetIsActive()`, `GetDisplayName()`
-- `TDispatcher<View, ActionEnum, PayloadType>`: Action queue
-  - Queue actions with payloads
-  - Process in OnIterate
-- `WindowConfiguration`: Display settings (resolution, vsync, etc.)
-- `IRenderer`: Abstract renderer interface
-- `IRenderable`: Interface for renderable objects
-
-**Interface:**
-
-```
-TGraphiteApplication<State>::Run()
-TGraphiteApplication<State>::AddView<ViewType>(args...)
-TGraphiteApplication<State>::GetAppState() -> State&
-TView<State, Action>::OnAdd() -> void
-TView<State, Action>::OnIterate() -> void
-TView<State, Action>::OnRender() -> void
-TView<State, Action>::OnRemove() -> void
-TDispatcher<View, Action, Payload>::Dispatch(action, payload)
-TSoftCloseableView<State, Action>::SetIsActive(bool)
+```text
+viewport changes
+    -> LogsTableView calculates visible ranges
+    -> host calls plugin.GetLogs(...)
+    -> plugin streams row data and metadata through callbacks
+    -> host builds VisibleLogs in the back buffer
+    -> buffer swap exposes the rows to rendering
 ```
 
-**Dependencies:**
+Only requested ranges are loaded. The ImGui list clipper limits visible
+rendering, while the plugin owns filtering and indexed retrieval.
 
-- Logger (logging)
-- Common (Ref, DynArray, UniqueID)
-- Renderer (IRenderer interface)
+Rows can be selected and copied as newline-delimited values. The displayed
+index column is a Beaver option and is not part of the plugin's column header.
 
-**Used By:**
+## Filter and search workflow
 
-- Beaver (Application inherits from TGraphiteApplication)
-
----
-
-### 1.4 Renderer Component
-
-**Location:** `src/Graphite/Application/src/Renderer/`
-
-**Functionality:**
-
-- Graphics API abstraction with Vulkan and Metal implementations
-- Command buffer management
-- Swap chain handling
-- Render pass coordination with ImGui
-- Device and queue management
-
-**Key Structures:**
-
-- `VulkanRenderer`: Vulkan backend implementation
-  - VkInstance, VkPhysicalDevice, VkDevice, VkQueue
-  - VkSwapchain, VkRenderPass, VkFramebuffer
-  - Command buffer management
-- `MetalRenderer`: Metal backend implementation (macOS)
-  - MTLDevice, MTLQueue, MTLCommandQueue
-  - CAMetalView for window integration
-
-**Interface:**
-
-```
-Renderer::Begin() -> void
-Renderer::End() -> void
-Renderer::Present() -> void
-Renderer::GetSwapchainExtent() -> Extent2D
+```text
+UI edits tab/filter/condition state
+    -> action handler mutates AppState
+    -> ApplyFilters sends active and highlight-only filters to the plugin
+    -> plugin rebuilds its filtered index
+    -> LogsTableView requests the visible ranges
 ```
 
-**Dependencies:**
+Next/previous filter navigation and column text/regex search are delegated to
+the plugin. The host stores the selected matching index so the table can scroll
+to it on a subsequent frame.
 
-- Logger (logging)
-- Common (UniqueID)
+## Storage workflow
 
-**Used By:**
+The host persists imported-log metadata in its home directory. A plugin owns the
+physical parsed storage and reports its path and size. For
+`RegexTaggedTextFile`, the storage consists of SQLite shards and a manifest.
 
-- TGraphiteApplication (rendering backend)
+- Normal import parses the source and creates or replaces parsed storage.
+- Reload opens existing plugin storage without reading the original source.
+- Delete calls the plugin's storage deletion method and removes the history
+  entry; the source log is not deleted.
 
----
+## Active logs plugins
 
-## 2. API Components
+### RegexTaggedTextFile
 
-### 2.1 Data Component
+`src/Plugins/Logs/RegexTaggedTextFile/` is the active production plugin. It:
 
-**Location:** `src/Beaver/API/include/Beaver/API/`
+- maps the input file and splits it into work ranges;
+- parses regex-tagged fields with RE2 in parallel;
+- writes ordered data to sharded SQLite databases;
+- supports parallel filtering, navigation, and column search;
+- persists a storage manifest and regex/import settings;
+- imports and exports plugin configuration as JSON.
 
-**Functionality:**
+### DummyPlugin
 
-- Defines common data structures shared between Beaver and plugins
-- Logging-related types (color, highlighting, filtering)
-- Filter composition structures
-- Log row and column metadata
+`src/Plugins/Logs/DummyPlugin/` is a development plugin that exercises loading
+and registration with minimal behavior. The host also has a sentinel plugin for
+the case where no plugin is available.
 
-**Key Structures:**
+## Change checklist
 
-- `Highlight`: Color pair (foreground/background)
-- `Condition`: Single filter condition
-  - `EConditionFlag`: IsRegex, IsEquals, IsCaseSensitive (TWithFlags)
-  - `target`, `pattern`, `regex_flags`
-- `Filter`: Collection of conditions
-  - `EFilterFlag`: IsActive, IsHighlightOnly, IsCollapsed (TWithFlags)
-  - `conditions`, `highlight`
-- `Range`: Start/end pairs for log row indices
-- `ColumnDetails`: Column definition (name, width, alignment)
-- `LogRow`: Single log entry
-  - `metadata`, `message`, `colored_message`
-- `LogRowMetadata`: Log attributes
-  - `level`, `timestamp`, `scope`, `thread_id`
+When a public component changes:
 
-**Interface:**
-
-```
-Highlight: color_fg, color_bg
-Condition: + flag handling (SetFlag, HasFlag, ClearFlag via TWithFlags)
-Filter: + flag handling + conditions management
-LogRow: Contains all log attributes
-AppState: Centralized state management
-```
-
-**Dependencies:**
-
-- Graphite::Common (TWithFlags, RefCounted)
-
-**Used By:**
-
-- API::LogsPlugin (implementing interface)
-- Application::Data (using data structures)
-- Application::Views (reading/filtering logs)
-
----
-
-### 2.2 LogsPlugin Component
-
-**Location:** `src/Beaver/API/include/Beaver/API/LogsPlugin/`
-
-**Functionality:**
-
-- Plugin interface definition for log providers
-- Dynamic plugin loading bridge
-- Two-way communication between Beaver and plugins
-
-**Key Structures:**
-
-- `IBeaverLogsPlugin`: Abstract plugin interface.
-- `LogsPluginAPI`: private ABI export populated by `BEAVER_REGISTER_LOGS_PLUGIN`.
-- ABI safe types and adapters: boundary conversion and ownership helpers.
-
-**Interface:**
-
-```
-IBeaverLogsPlugin::OnEnable(OnEnableData) -> void
-IBeaverLogsPlugin::OnDisable(OnDisableData) -> void
-IBeaverLogsPlugin::GetLogsByIndices(vector<Range>) -> vector<LogRow>
-IBeaverLogsPlugin::SupportsFilter(EFilterType) -> bool
-PluginBridge::LoadPlugin(path) -> unique_ptr<IBeaverLogsPlugin>
-```
-
-**Dependencies:**
-
-- API::Data (uses data structures)
-
-**Used By:**
-
-- Application::Data (loading plugins)
-- Application::Views::LogsTableView (getting logs)
-
----
-
-## 3. Application Components
-
-### 3.1 Beaver Component
-
-**Location:** `src/Beaver/` (application sources and headers)
-
-**Functionality:**
-
-- Main application class orchestrating the entire Beaver system
-- Extends TGraphiteApplication<AppState> from Graphite framework
-- Initializes all views and dependencies
-- Manages application lifecycle
-
-**Key Structures:**
-
-- `Beaver(WindowConfiguration)`: Constructor
-  - Loads plugin via PluginBridge
-  - Creates AppState with plugin
-  - Creates and registers all views
-  - Sets up event handlers
-- Application viewing:
-  - MainMenuView
-  - FiltersView
-  - LogsTableView
-  - DevView
-  - BaseView
-
-**Interface:**
-
-```
-Beaver::Beaver(window_config)
-Beaver::Run() // Inherited from TGraphiteApplication
-```
-
-**Dependencies:**
-
-- Graphite::Application (TGraphiteApplication, TView)
-- Graphite::Logger
-- API::LogsPlugin (IBeaverLogsPlugin, PluginBridge)
-- Application::Data (AppState)
-- Application::Views (all views)
-
-**Used By:**
-
-- main.cpp (entry point)
-
----
-
-### 3.2 Data Component
-
-**Location:** `src/Beaver/Data/`
-
-**Functionality:**
-
-- Central application state (AppState) holding all mutable data
-- Filter and tab management system
-- Plugin instance ownership
-- Visibility and search state tracking
-
-**Key Structures:**
-
-- `AppState`:
-  - `logs_plugin`: Unique pointer to loaded plugin
-  - `filters_tabs`: Vector of Tab definitions
-  - `visible_chunk`: Current visible logs (VisibleLogsChunk)
-  - `searched_log`: Search results state (SearchedLog)
-  - `views_active`: Boolean flags for view visibility
-  - `shared_filter_metadata`: FiltersGeneralMetadata
-- `Tab`: Filter tab container
-  - `ETabFlag`: IsActive (TWithFlags)
-  - `filters`: Vector of Filter objects
-- `FiltersGeneralMetadata`: Filter state flags
-  - `EFiltersMetadataFlag`: Applied, SavedToDisk (TWithFlags)
-- `VisibleLogsChunk`: Range+log data for rendered rows
-- `SearchedLog`: Current filtered log indices
-- `ViewsActive`: Boolean visibility state for DevView, FiltersView, LogsTableView
-
-**Interface:**
-
-```
-AppState: Public mutable state accessed by views
-Tab: + flag handling via TWithFlags
-Filter: + flag handling via TWithFlags
-FiltersGeneralMetadata: + flag handling via TWithFlags
-```
-
-**Dependencies:**
-
-- Graphite::Common (TDoubleBuffer, TWithFlags, Ref, unique_ptr)
-- Graphite::Logger
-- API::Data (Condition, Filter, LogRow, etc.)
-- API::LogsPlugin (IBeaverLogsPlugin)
-
-**Used By:**
-
-- Application::Beaver (created at initialization)
-- Application::Views::\* (reading/modifying state in OnIterate/OnRender)
-
----
-
-### 3.3 Views Component
-
-**Location:** `src/Beaver/Views/`
-
-**Functionality:**
-
-- UI view system decomposing application concerns
-- Each view handles specific UI and logic responsibilities
-- Structured as Graphite TView<AppState, EBeaverAction> subclasses
-
-#### 3.3.1 BaseView
-
-**Functionality:**
-
-- Foundation UI view for all other views
-- Provides basic view infrastructure
-- Sets up ImGui rendering context
-
-**Key Structures:**
-
-- `BaseView`: Inherits from `TView<AppState, EBeaverAction>`
-
-**Interface:**
-
-```
-BaseView::OnAdd() -> void
-BaseView::OnIterate() -> void
-BaseView::OnRender() -> void
-BaseView::OnRemove() -> void
-```
-
-**Dependencies:**
-
-- Graphite::Application (TView)
-- Application::Data (AppState)
-
-**Used By:**
-
-- Beaver (registered as view)
-
----
-
-#### 3.3.2 MainMenuView
-
-**Functionality:**
-
-- Renders application menu bar
-- Provides navigation and global controls
-
-**Key Structures:**
-
-- `MainMenuView`: Inherits from `TView<AppState, EBeaverAction>`
-
-**Interface:**
-
-```
-MainMenuView::RenderMenu() -> void
-MainMenuView::OnRender() -> void
-```
-
-**Dependencies:**
-
-- Graphite::Application (TView)
-- Application::Data (AppState)
-- ImGui
-
-**Used By:**
-
-- Beaver (registered as view)
-
----
-
-#### 3.3.3 DevView
-
-**Functionality:**
-
-- Debug and configuration panel
-- Logger display and level control
-- Toggleable visibility (TSoftCloseableView)
-
-**Key Structures:**
-
-- `DevView`: Inherits from `TSoftCloseableView<AppState, EBeaverAction>`
-  - `is_active`: Visibility flag
-- **Submodules:**
-  - `Logger`: Renders logger configuration and output
-  - `Theme`: Theme management and customization
-
-**Interface:**
-
-```
-DevView::IsActive() -> bool
-DevView::SetIsActive(bool) -> void
-DevView::GetDisplayName() -> string_view
-DevView::RenderLogger() -> void
-DevView::OnRender() -> void
-```
-
-**Dependencies:**
-
-- Graphite::Application (TSoftCloseableView)
-- Graphite::Logger
-- Application::Data (AppState)
-- ImGui
-
-**Used By:**
-
-- Beaver (registered as view)
-
----
-
-#### 3.3.4 FiltersView
-
-**Functionality:**
-
-- Filter management UI (add/remove/duplicate tabs and filters)
-- Condition management for each filter
-- Filter application and search execution
-- Drag & drop reordering of filters and conditions
-- Persistent storage: save/load filters to/from disk
-- Implements action dispatcher for UI interactions
-
-**Key Structures:**
-
-- `FiltersView`: Inherits from `TSoftCloseableView<AppState, EBeaverAction>` + implements `TDispatcher<FiltersView, FilterAction, FiltersViewActionPayload>`
-  - `is_active`: Visibility flag
-- **Actions** (17 total):
-  - Tab operations: AddTab, RemoveTab, DuplicateTab
-  - Filter operations: AddFilter, RemoveFilter, DuplicateFilter, MoveFilter
-  - Condition operations: AddCondition, RemoveCondition, MoveCondition
-  - Filter control: ApplyFilters, DisableFilters
-  - Search: NextLog, PrevLog
-  - Persistence: SaveFilters, LoadFilters
-- **Payloads:**
-  - `FiltersDataModify`: Optional IDs (tab_id, filter_id, condition_id)
-  - `SearchLog`: Target filter_id for searching
-  - `MoveFilter`: Source tab_id, filter_id, and target_filter_id for swapping
-  - `MoveCondition`: Source tab_id, filter_id, condition_id, and target_condition_id for swapping
-
-**Interface:**
-
-```
-FiltersView::RenderToolbar() -> void
-FiltersView::RenderTabs() -> void
-FiltersView::RenderTab(tab) -> void
-FiltersView::RenderFilter(tab_id, filter) -> void    // Drag & drop source/target
-FiltersView::RenderCondition(tab_id, filter_id, condition) -> void  // Drag & drop source/target
-FiltersView::MarkFiltersMetadataDirty() -> void
-FiltersView::OnIterate() -> void // Process action dispatcher
-FiltersView::OnRender() -> void
-FilterAction::HandleFiltersViewAction(state, action) -> void
-SaveFiltersToFile(state) -> void  // Serializes to data/filters/filters.txt
-LoadFiltersFromFile(state) -> void  // Deserializes from disk
-```
-
-**Dependencies:**
-
-- Graphite::Application (TSoftCloseableView, TDispatcher)
-- Graphite::Common (TDispatcher, UniqueID)
-- Application::Data (AppState, Tab, Filter, Condition)
-- API::Data (Filter, Condition structures)
-- ImGui (including drag & drop API)
-- C++ Standard Library (filesystem, fstream for persistence)
-
-**Used By:**
-
-- Beaver (registered as view)
-
-**Action Flow:**
-
-```
-User UI (RenderTab) → Dispatcher.Dispatch(action, payload)
-→ OnIterate processes queue
-→ HandleFiltersViewAction modifies AppState
-→ MarkFiltersMetadataDirty() flags state
-→ Next iteration updates UI
-```
-
-**Drag & Drop Workflow:**
-
-```
-User drags gripper on filter/condition
-→ ImGui::BeginDragDropSource() captures drag
-→ Payload contains source ID
-→ User hovers over target filter/condition
-→ ImGui::BeginDragDropTarget() accepts drop
-→ ImGui::AcceptDragDropPayload() processes
-→ Dispatcher.Dispatch(MoveFilter/MoveCondition)
-→ Handler swaps positions via std::iter_swap
-→ MarkFiltersMetadataDirty() flags state change
-```
-
-**Persistence Workflow:**
-
-```
-Application startup
-→ Beaver::AppInit()
-→ LoadFiltersFromFile(AppState)
-→ If file exists: Deserialize all tabs/filters/conditions
-→ If file missing: Use default filters
-→ Both cases mark SavedToDisk flag
-
-User modifies filters
-→ MarkFiltersMetadataDirty() clears SavedToDisk flag
-
-User triggers SaveFilters action
-→ SaveFiltersToFile(AppState)
-→ Serializes complete filter tree to data/filters/filters.txt
-→ Marks SavedToDisk flag true
-```
-
-**File Format:**
-
-- Location: `~/beaver/filters.flx`
-- Format: Plain text with format version (FILTERS_FILE_V1)
-- Structure: Header → Tab count → [Tab name, flags, filters...] → [Filter details, conditions...]
-- Preserves: All filter settings, colors, condition flags, priorities
-
----
-
-#### 3.3.5 LogsTableView
-
-**Functionality:**
-
-- Log table visualization with lazy-loading
-- Range-based log fetching from plugin
-- Pagination support via scrolling
-- Highlights and filters applied to display
-- Implements action dispatcher for visible range updates
-
-**Key Structures:**
-
-- `LogsTableView`: Inherits from `TSoftCloseableView<AppState, EBeaverAction>` + implements `TDispatcher<LogsTableView, LogsTableViewAction, LogsTableViewActionPayload>`
-  - `is_active`: Visibility flag
-- **Actions** (2 total):
-  - `UpdateVisibleLogs`: Push new visible ranges to display
-  - `None`: No-op
-- **Payloads:**
-  - `LogsTableViewActionPayload`: vector of Range indices for visible logs
-
-**Interface:**
-
-```
-LogsTableView::RenderLogsTable() -> void
-LogsTableView::OnIterate() -> void // Process action dispatcher
-LogsTableView::OnRender() -> void
-LogsTableViewAction::HandleLogsTableViewsViewAction(state, action) -> void
-```
-
-**Dependencies:**
-
-- Graphite::Application (TSoftCloseableView, TDispatcher)
-- Graphite::Common (TDispatcher)
-- Application::Data (AppState, VisibleLogsChunk)
-- API::Data (LogRow, Highlight, Filter)
-- API::LogsPlugin (IBeaverLogsPlugin)
-- ImGui
-
-**Used By:**
-
-- Beaver (registered as view)
-
-**Lazy-Loading Workflow:**
-
-```
-User scrolls table
-→ Visible range changes
-→ Dispatcher.Dispatch(UpdateVisibleLogs, {new_ranges})
-→ OnIterate calls plugin.GetLogsByIndices(ranges)
-→ Plugin returns LogRow data
-→ AppState.visible_chunk updated
-→ OnRender draws updated table with colors/highlights
-```
-
----
-
-## Component Interaction Patterns
-
-### Pattern 1: Plugin Architecture
-
-```
-Beaver
-  ├─> PluginBridge::LoadPlugin(path)
-  └─> Creates AppState with IBeaverLogsPlugin instance
-      └─> LogsTableView uses plugin for GetLogsByIndices
-```
-
-### Pattern 2: Dispatcher-Based Action Handling
-
-```
-UI View (Render methods)
-  └─> User interaction (ImGui button click)
-    └─> Dispatcher.Dispatch(action, payload)
-      └─> OnIterate processes queue
-        └─> HandleAction modifies AppState
-          └─> Next frame OnRender shows updated state
-```
-
-### Pattern 3: State-Driven Rendering
-
-```
-AppState (central mutable state)
-  ├─> FiltersView::OnRender reads filters_tabs
-  ├─> FiltersView::OnRender reads shared_filter_metadata
-  ├─> LogsTableView::OnRender reads visible_chunk
-  ├─> LogsTableView::OnRender reads views_active
-  └─> DevView::OnRender reads is_active + logger state
-```
-
-### Pattern 4: Lazy-Loading with Ranges
-
-```
-LogsTableView detects scroll
-  └─> Calculates new visible range
-    └─> Dispatches UpdateVisibleLogs action
-      └─> OnIterate requests logs from plugin
-        └─> Plugin returns only needed LogRows
-          └─> Updates AppState.visible_chunk
-            └─> OnRender displays with applied highlights/filters
-```
-
-### Pattern 5: Double-Buffered Concurrent Access
-
-```
-TDoubleBuffer<AppState>
-  ├─> UI threads (views) read from front buffer
-  ├─> Data modification writes to back buffer
-  └─> Synchronized swap on frame boundary
-      └─> Ensures consistency across views
-```
-
----
-
-## Dependency Summary Matrix
-
-| Component                 | Depends On                       | Used By                          |
-| ------------------------- | -------------------------------- | -------------------------------- |
-| **Graphite::Logger**      | None                             | Everything                       |
-| **Graphite::Common**      | Logger                           | Everything                       |
-| **Graphite::Application** | Logger, Common, Renderer         | Beaver, Views                    |
-| **Graphite::Renderer**    | Logger, Common                   | TGraphiteApplication             |
-| **API::Data**             | Common                           | Application::Data, Views         |
-| **API::LogsPlugin**       | API::Data                        | Application::Data, LogsTableView |
-| **Application::Beaver**   | All Graphite, API, Data, Views   | main.cpp                         |
-| **Application::Data**     | Graphite, API                    | Beaver, All Views                |
-| **Application::Views**    | Graphite::Application, Data, API | Beaver                           |
-
----
-
-## Component Responsibilities Summary
-
-| Component             | Primary Responsibility                      |
-| --------------------- | ------------------------------------------- |
-| **Logger**            | Asynchronous logging with scopes            |
-| **Common**            | Threading, memory, ID generation utilities  |
-| **Application**       | Framework (app lifecycle, views, rendering) |
-| **Renderer**          | Graphics API abstraction                    |
-| **API::Data**         | Shared data definitions                     |
-| **API::LogsPlugin**   | Plugin interface contract                   |
-| **Beaver**            | Application orchestration                   |
-| **Application::Data** | Central state management                    |
-| **BaseView**          | View foundation                             |
-| **MainMenuView**      | Menu bar rendering                          |
-| **DevView**           | Debug UI                                    |
-| **FiltersView**       | Filter management UI                        |
-| **LogsTableView**     | Log visualization and lazy-loading          |
+1. Trace its direct dependants and CMake target ownership.
+2. Update the declaration, adapters/implementation, registration, and tests.
+3. Update source-adjacent PlantUML diagrams for lifecycle or interface changes.
+4. Update [LogsPluginsSpecifications.md](LogsPluginsSpecifications.md) for
+   logs-plugin behavior and [TESTING.md](TESTING.md) for test workflow changes.
+5. Preserve current/archive boundaries; `project/archive/` is historical.

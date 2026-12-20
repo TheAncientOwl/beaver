@@ -30,6 +30,8 @@ source components:
 
 The checked-in diagram files use the `.puml` extension. They describe specific
 components and may require updating when interfaces or ownership change.
+The more detailed diagrams under `src/Beaver/Views/docs/` cover the
+base/menu layer, filters, logs view, and development layer.
 
 ## Architecture at a glance
 
@@ -41,6 +43,9 @@ components and may require updating when interfaces or ownership change.
 - `src/Plugins/Logs/` contains loadable logs plugins. The active CMake
   registrations are `RegexTaggedTextFile` and `DummyPlugin`.
 - `project/tools/` contains repository maintenance and test scripts.
+- `~/.beaver/` contains user filters, options, swatches, plugin selection,
+  imported-log history, and parsed plugin storage installed below
+  `plugins/logs/`.
 
 The Beaver application uses Graphite to run the UI and loads logs implementations
 through the logs-plugin ABI. Shared ABI types are adapted at the boundary;

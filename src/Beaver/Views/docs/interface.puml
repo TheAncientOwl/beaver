@@ -80,8 +80,33 @@ package "LogsView View" {
         + OnRender(): void override
         + OnRemove(): void override
         - RenderLogsTable(): void
+        - RenderSearchToolbar(headers): void
+        - Copy selected rows through the clipboard
     }
 }
+
+package "Storage and auxiliary views" {
+    class StorageView {
+        + GetName(): string_view override
+        + IsActive(): bool override
+        + SetIsActive(bool): void override
+        + GetDisplayName(): string_view override
+        + StorageView(application, render_priority)
+        + OnRender(): void override
+    }
+
+    class SettingsView {
+        + Plugin, theme, and application settings
+    }
+
+    class AboutView {
+        + Application information
+    }
+}
+
+note bottom of LogsTableView
+  Active operation progress is rendered by this view.
+end note
 
 package "Action Handlers" {
     class "Actions::FiltersView" {
@@ -92,6 +117,11 @@ package "Action Handlers" {
         {static} HandleLogsTableViewsViewAction(state, action): void
     }
 }
+
+note bottom of FiltersView
+  Filter tabs support JSON import and export.
+  Imported tabs receive new IDs.
+end note
 
 }
 

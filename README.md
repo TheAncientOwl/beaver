@@ -57,6 +57,9 @@ The GUI communicates with the backend entirely through a standardized plugin int
 - **Lightning-Fast Navigation:** Instant jump-to-next (`GetNextLog`) and jump-to-prev (`GetPrevLog`) matching across active filters and highlights.
 - **Dynamic Chunking:** On-demand range requests (`GetLogs`) for smooth virtualized table rendering.
 - **Import Storage:** Persistent log history with on-disk sizes, plugin metadata, and reload/remove actions.
+- **Configuration Portability:** Import and export filter tabs and regex-plugin configuration as JSON.
+- **Selection and Copy:** Select contiguous log rows and copy them with `Ctrl/Cmd+C`.
+- **Cached Reloads:** Reopen parsed SQLite storage without reparsing the source log.
 - **Cross-Platform Desktop App:** Built for native speeds across macOS, Windows, and Linux.
 
 ---
@@ -73,131 +76,56 @@ The GUI communicates with the backend entirely through a standardized plugin int
 
 ## 🧩 Plugin Interface Overview
 
-The core log logic revolves around the `IBeaverLogsPlugin` contract, which handles the lifecycle of log operations:
+The core log logic revolves around the `IBeaverLogsPlugin` contract. The host owns
+the interface, while plugins cross a C-ABI boundary through the
+`BEAVER_REGISTER_LOGS_PLUGIN` registration macro. The contract is organized
+around four responsibilities:
 
 ```cpp
-namespace Beaver::API::LogsPlugin {
-
 class IBeaverLogsPlugin
 {
 public:
+    virtual ~IBeaverLogsPlugin() = default;
+
+    // Identity and lifecycle
     virtual std::string_view GetDisplayName() const = 0;
     virtual std::string_view GetDirectoryName() const = 0;
-
-    virtual void OnEnable(Beaver::API::LogsPlugin::Data::OnEnableData const& data) = 0;
-    virtual void OnDisable(Beaver::API::LogsPlugin::Data::OnDisableData const& data) = 0;
-
+    virtual void OnEnable(OnEnableData const& data) = 0;
+    virtual void OnDisable(OnDisableData const& data) = 0;
     virtual void RenderMenu() = 0;
 
+    // Import, cached storage, and configuration
     virtual void ImportLogs(std::filesystem::path const& path) = 0;
+    virtual bool LoadLogs(std::filesystem::path const& path) = 0;
+    virtual bool DeleteLogs(std::filesystem::path const& path) = 0;
+    virtual std::uintmax_t GetLogsStorageSize(std::filesystem::path const& path) const = 0;
+    virtual std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const = 0;
+    virtual std::string GetConfiguration() const = 0;
+    virtual bool SetConfiguration(std::string_view configuration) = 0;
 
-    /**
-     * @brief Get the next log index relative to current item.
-     *
-     * @param filter_id the filter to search within.
-     * @param current_index current selected log index (0 if no item selected).
-     */
-    virtual std::optional<std::size_t> GetNextLog(
-        Graphite::Common::Utility::UniqueID const& filter_id,
-        std::size_t const current_index = 0) = 0;
-
-    /**
-     * @brief Get the previous log index relative to current item.
-     *
-     * @param filter_id the filter to search within.
-     * @param current_index current selected log index (0 if no item selected).
-     */
-    virtual std::optional<std::size_t> GetPrevLog(
-        Graphite::Common::Utility::UniqueID const& filter_id,
-        std::size_t const current_index = 0) = 0;
-
-    /**
-     * @brief Find the next row matching text or a regex in a parsed column.
-     *
-     * @param column_id identifier of the parsed column to search.
-     * @param text RE2-compatible regex to find.
-     * @param current_index current selected log index.
-     */
-    virtual std::optional<std::size_t> SearchNextLog(
-        Graphite::Common::Utility::UniqueID const& column_id,
-        std::string_view text,
-        std::size_t const current_index = 0,
-        bool const ignore_case = true,
-        bool const regex = true) = 0;
-
-    virtual std::optional<std::size_t> SearchPrevLog(
-        Graphite::Common::Utility::UniqueID const& column_id,
-        std::string_view text,
-        std::size_t const current_index = 0,
-        bool const ignore_case = true,
-        bool const regex = true) = 0;
-
-    /**
-     * @brief Apply given filters.
-     *
-     * @param filters what logs are shown.
-     * @param highlight_only override of @param filters for the colors.
-     */
-    virtual void ApplyFilters(
-        std::span<Beaver::API::LogsPlugin::Filter const> const filters,
-        std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only) = 0;
-
-    /**
-     * @brief This should mark the filters as disabled.
-     */
+    // Filtering, searching, navigation, and range-based row retrieval
+    virtual void ApplyFilters(std::span<Filter const> filters,
+                              std::span<Filter const> highlight_only) = 0;
     virtual void DisableFilters() = 0;
-
-    /**
-     * @brief Get the Table Header.
-     */
-    virtual std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const = 0;
-
-    /**
-     * @brief Get the Total Filtered Logs.
-     */
+    virtual std::span<ColumnDetails const> GetTableHeader() const = 0;
     virtual std::size_t GetTotalLogs() const = 0;
+    virtual void GetLogs(std::span<Range const> ranges,
+                         WriteLogRowDataFn write_data,
+                         WriteLogRowMetadataFn write_metadata,
+                         void* user_data) = 0;
 
-    /**
-     * @brief Request logs.
-     *
-     * @param ranges list of reequested chunks {begin inclusive, end exclusive}.
-     * @param out_logs map<index, row> to be updated.
-     *
-     */
-    virtual void GetLogs(
-        std::span<Beaver::API::LogsPlugin::Range const> const ranges,
-        Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
-        Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
-        void* user_data) = 0;
-
-    /**
-     * @brief Helper function to tell the total of logs in import file
-     * @note Should be thread safe
-     */
+    // Thread-safe operation progress
     virtual std::size_t GetLogsOperationTarget() const = 0;
-
-    /**
-     * @brief Helper function to tell the unit in wwhich logs operation progress is measured
-     * @note Should be thread safe
-     */
-    virtual Beaver::API::LogsPlugin::Data::ELogsOperationUnit GetLogsOperationUnit() const = 0;
-
-    /**
-     * @brief Helper function to track how many logs were processed at call time
-     * @note Should be thread safe
-     */
+    virtual ELogsOperationUnit GetLogsOperationUnit() const = 0;
     virtual std::size_t GetLogsOperationProgress() const = 0;
-
-    virtual ~IBeaverLogsPlugin() = default;
 };
 
-} // namespace Beaver::API::LogsPlugin
-
 BEAVER_REGISTER_LOGS_PLUGIN(MyLogsPlugin);
-
-extern "C" GRAPHITE_EXPORT void CreateBeaverLogsPluginAPI(
-    Beaver::API::LogsPlugin::Private::LogsPluginAPI* out_api);
 ```
+
+See the authoritative
+[`IBeaverLogsPlugin`](src/Beaver/API/include/Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp)
+declaration for navigation/search methods and exact types.
 
 ## 🚀 Building & Development
 
@@ -208,7 +136,8 @@ extern "C" GRAPHITE_EXPORT void CreateBeaverLogsPluginAPI(
 
 ### Setup & Build
 
-Clone the repository and build using CMake:
+Clone the repository and build using CMake. The first configure needs network
+access because CMake fetches Abseil, RE2, SQLite, and GoogleTest:
 
 ```bash
 # Clone the project
@@ -220,6 +149,21 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 
 # Build the application
 cmake --build build --config Release
+```
+
+The build:
+
+- writes application binaries and plugins under `build/bin/`;
+- installs the logs plugin into `~/.beaver/plugins/logs`;
+- stores user data under `~/.beaver`;
+- registers tests with CTest.
+
+Use the repository runner for focused development:
+
+```bash
+project/tools/run-tests.sh --configure --no-build --list
+project/tools/run-tests.sh -t unit_tests__beaver_application
+project/tools/run-tests.sh -t test__beaver_logs_plugin__regex_tagged_text_file
 ```
 
 ## 📚 Documentation
