@@ -5,7 +5,7 @@
 ///
 /// @file AboutView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.4
+/// @version 0.5
 /// @brief Debug menus.
 ///
 

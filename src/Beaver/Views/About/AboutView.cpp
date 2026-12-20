@@ -5,7 +5,7 @@
 ///
 /// @file AboutView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.12
+/// @version 0.13
 /// @brief Implementation of @see AboutView.hpp.
 ///
 
@@ -53,7 +53,8 @@ void AboutView::OnRender()
 {
     LOG_SCOPE("::OnRender()");
 
-    if (ImGui::Begin(ICON_CI_TELESCOPE " About"))
+    auto& is_active = m_application->GetApplicationState().views_active.about;
+    if (ImGui::Begin(ICON_CI_TELESCOPE " About", &is_active))
     {
         // App Title & Version Header
         ImGui::Text("Version");
