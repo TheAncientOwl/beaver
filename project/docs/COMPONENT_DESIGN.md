@@ -38,7 +38,7 @@ Application (Beaver)
 
 ### 1.1 Logger Component
 
-**Location:** `/src/Graphite/Logger/`
+**Location:** `src/Graphite/Logger/`
 
 **Functionality:**
 
@@ -77,7 +77,7 @@ ScopeLogger(scope_name) // Auto enters/exits scope
 
 ### 1.2 Common Component
 
-**Location:** `/src/Graphite/Common/`
+**Location:** `src/Graphite/Common/`
 
 **Functionality:**
 
@@ -125,7 +125,7 @@ UniqueID::Generate() -> uint64_t
 
 ### 1.3 Application Component
 
-**Location:** `/src/Graphite/Application/`
+**Location:** `src/Graphite/Application/`
 
 **Functionality:**
 
@@ -183,7 +183,7 @@ TSoftCloseableView<State, Action>::SetIsActive(bool)
 
 ### 1.4 Renderer Component
 
-**Location:** `/src/Graphite/Application/Renderer/`
+**Location:** `src/Graphite/Application/src/Renderer/`
 
 **Functionality:**
 
@@ -227,7 +227,7 @@ Renderer::GetSwapchainExtent() -> Extent2D
 
 ### 2.1 Data Component
 
-**Location:** `/src/API/include/Beaver/API/Data/`
+**Location:** `src/Beaver/API/include/Beaver/API/`
 
 **Functionality:**
 
@@ -276,7 +276,7 @@ AppState: Centralized state management
 
 ### 2.2 LogsPlugin Component
 
-**Location:** `/src/API/include/Beaver/API/LogsPlugin/`
+**Location:** `src/Beaver/API/include/Beaver/API/LogsPlugin/`
 
 **Functionality:**
 
@@ -286,12 +286,9 @@ AppState: Centralized state management
 
 **Key Structures:**
 
-- `IBeaverLogsPlugin`: Abstract interface
-  - `OnEnable(context)`: Initialize plugin
-  - `OnDisable()`: Cleanup
-  - `GetLogsByIndices(ranges)`: Fetch logs for visible rows
-  - `SupportsFilter(filter_type)`: Feature detection
-- `PluginBridge`: Factory and instance management
+- `IBeaverLogsPlugin`: Abstract plugin interface.
+- `LogsPluginAPI`: private ABI export populated by `BEAVER_REGISTER_LOGS_PLUGIN`.
+- ABI safe types and adapters: boundary conversion and ownership helpers.
 
 **Interface:**
 
@@ -318,7 +315,7 @@ PluginBridge::LoadPlugin(path) -> unique_ptr<IBeaverLogsPlugin>
 
 ### 3.1 Beaver Component
 
-**Location:** `/src/Application/Beaver.hpp/cpp`
+**Location:** `src/Beaver/` (application sources and headers)
 
 **Functionality:**
 
@@ -364,7 +361,7 @@ Beaver::Run() // Inherited from TGraphiteApplication
 
 ### 3.2 Data Component
 
-**Location:** `/src/Application/Data/`
+**Location:** `src/Beaver/Data/`
 
 **Functionality:**
 
@@ -416,7 +413,7 @@ FiltersGeneralMetadata: + flag handling via TWithFlags
 
 ### 3.3 Views Component
 
-**Location:** `/src/Application/Views/`
+**Location:** `src/Beaver/Views/`
 
 **Functionality:**
 

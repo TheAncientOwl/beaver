@@ -12,22 +12,26 @@ package "Graphite Framework" {
     component [Renderer\n(VulkanRenderer, MetalRenderer)] as GRenderer
 }
 
-package "API" {
-    component [Data\n(Highlight, Condition, Filter,\nLogRow, ColumnDetails)] as APIData
-    component [LogsPlugin\n(IBeaverLogsPlugin,\nPluginBridge)] as APIPlugin
+package "Beaver API" {
+    component [Data\n(filters, conditions,\nlogs and columns)] as APIData
+    component [LogsPlugin\n(IBeaverLogsPlugin,\nABI and adapters)] as APIPlugin
 }
 
-package "Application" {
-    component [Beaver\n(Main Orchestrator)] as AppBeaver
-    component [Data\n(AppState, Tab,\nFiltersGeneralMetadata)] as AppData
+package "Beaver Application" {
+    component [Beaver\n(main orchestrator)] as AppBeaver
+    component [Data\n(AppState and\nfilter metadata)] as AppData
     
     package "Views" {
-        component [BaseView] as ViewBase
-        component [MainMenuView] as ViewMenu
-        component [DevView] as ViewDev
-        component [FiltersView] as ViewFilters
-        component [LogsTableView] as ViewLogs
+        component [Base and menus] as ViewBase
+        component [Dev and settings] as ViewDev
+        component [Filters] as ViewFilters
+        component [Logs table and progress] as ViewLogs
     }
+}
+
+package "Logs Plugins" {
+    component [RegexTaggedTextFile] as PluginRegex
+    component [DummyPlugin] as PluginDummy
 }
 
 GCommon --> GLogger
@@ -39,12 +43,12 @@ GRenderer --> GCommon
 
 APIData --> GCommon
 APIPlugin --> APIData
+APIPlugin --> GCommon
 
 AppBeaver --> GApp
 AppBeaver --> APIPlugin
 AppBeaver --> AppData
 AppBeaver --> ViewBase
-AppBeaver --> ViewMenu
 AppBeaver --> ViewDev
 AppBeaver --> ViewFilters
 AppBeaver --> ViewLogs
@@ -57,10 +61,6 @@ AppData --> APIPlugin
 ViewBase --> GApp
 ViewBase --> AppData
 ViewBase --> GLogger
-
-ViewMenu --> GApp
-ViewMenu --> AppData
-ViewMenu --> GLogger
 
 ViewDev --> GApp
 ViewDev --> AppData
@@ -78,5 +78,10 @@ ViewLogs --> APIData
 ViewLogs --> APIPlugin
 ViewLogs --> GCommon
 ViewLogs --> GLogger
+
+PluginRegex --> APIPlugin
+PluginRegex --> APIData
+PluginDummy --> APIPlugin
+PluginDummy --> APIData
 
 @enduml

@@ -21,6 +21,7 @@ Designed with a modular architecture, Beaver separates its rendering interface f
 - [Tech Stack](#️-tech-stack)
 - [Plugin Interface Overview](#-plugin-interface-overview)
 - [Building & Development](#-building--development)
+- [Documentation](#-documentation)
 - [License](#-license)
 - [Gallery](#-gallery)
 
@@ -116,8 +117,8 @@ public:
      * @param highlight_only override of @param filters for the colors.
      */
     virtual void ApplyFilters(
-        std::vector<Beaver::API::LogsPlugin::Data::Filter> filters,
-        std::vector<Beaver::API::LogsPlugin::Data::Filter> highlight_only) = 0;
+        std::span<Beaver::API::LogsPlugin::Filter const> const filters,
+        std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only) = 0;
 
     /**
      * @brief This should mark the filters as disabled.
@@ -127,7 +128,7 @@ public:
     /**
      * @brief Get the Table Header.
      */
-    virtual std::vector<Beaver::API::LogsPlugin::Data::ColumnDetails> GetTableHeader() const = 0;
+    virtual std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const = 0;
 
     /**
      * @brief Get the Total Filtered Logs.
@@ -142,8 +143,10 @@ public:
      *
      */
     virtual void GetLogs(
-        std::vector<Beaver::API::LogsPlugin::Data::Range> const& ranges,
-        Beaver::API::LogsPlugin::Data::IndexToLogRowMapWriter out_logs) = 0;
+        std::span<Beaver::API::LogsPlugin::Range const> const ranges,
+        Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
+        Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
+        void* user_data) = 0;
 
     /**
      * @brief Helper function to tell the total of logs in import file
@@ -168,8 +171,10 @@ public:
 
 } // namespace Beaver::API::LogsPlugin
 
-extern "C" GRAPHITE_EXPORT Beaver::API::LogsPlugin::IBeaverLogsPlugin* CreateBeaverLogsPlugin();
-typedef Beaver::API::LogsPlugin::IBeaverLogsPlugin* (*CreateBeaverLogsPluginFactory)();
+BEAVER_REGISTER_LOGS_PLUGIN(MyLogsPlugin);
+
+extern "C" GRAPHITE_EXPORT void CreateBeaverLogsPluginAPI(
+    Beaver::API::LogsPlugin::Private::LogsPluginAPI* out_api);
 ```
 
 ## 🚀 Building & Development
@@ -194,6 +199,15 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 # Build the application
 cmake --build build --config Release
 ```
+
+## 📚 Documentation
+
+- [Project documentation index](project/docs/README.md)
+- [Architecture and component design](project/docs/COMPONENT_DESIGN.md)
+- [Component dependency diagram](project/docs/COMPONENT_DIAGRAM.puml)
+- [Logs-plugin specifications](project/docs/LogsPluginsSpecifications.md)
+- [Testing guide](project/docs/TESTING.md)
+- [Project tools](project/tools/README.md)
 
 ## 📄 License
 
