@@ -5,14 +5,20 @@
 ///
 /// @file Theme.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.7
+/// @version 0.8
 /// @brief Implementation of @see Theme.hpp.
 ///
 
 #include "Graphite/Common/Utility/ThemeSerializer.hpp"
 #include "Graphite/Logger.hpp"
 
+#include <algorithm>
+#include <cstdio>
 #include <filesystem>
+#include <limits>
+#include <ranges>
+#include <string>
+#include <vector>
 
 DEFINE_LOG_SCOPE(Beaver::Application::Views::Modules::SettingsView::Themes);
 USE_LOG_SCOPE(Beaver::Application::Views::Modules::SettingsView::Themes);
@@ -655,100 +661,661 @@ void SetupImGuiCyberpunkStyle()
 #endif
 }
 
-enum class ETheme : std::uint8_t
+void SetupMidnightOceanStyle()
 {
-    Dark,
-    ForestGreen,
-    Cyberpunk,
-    Amethyst,
-    Sapphire,
-    AmberYellow,
-    Dracula,
-    CatppuccinMocha,
-    GruvboxHard,
-    CrimsonVesuvius,
-    RoseQuartz,
-};
+    LOG_SCOPE("::SetupMidnightOceanStyle()");
+    LOG_INFO("::SetupMidnightOceanStyle(): setting theme");
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImVec4* colors = style.Colors;
+    ImGui::StyleColorsDark();
+    ApplyCompactModernSizing(style, 5.0f, false);
+
+    colors[ImGuiCol_Text] = ImVec4(0.82f, 0.92f, 0.96f, 1.00f);
+    colors[ImGuiCol_TextDisabled] = ImVec4(0.39f, 0.50f, 0.57f, 1.00f);
+    colors[ImGuiCol_WindowBg] = ImVec4(0.025f, 0.055f, 0.085f, 1.00f);
+    colors[ImGuiCol_ChildBg] = ImVec4(0.035f, 0.075f, 0.115f, 1.00f);
+    colors[ImGuiCol_PopupBg] = ImVec4(0.035f, 0.075f, 0.115f, 0.96f);
+    colors[ImGuiCol_Border] = ImVec4(0.12f, 0.32f, 0.42f, 1.00f);
+    colors[ImGuiCol_FrameBg] = ImVec4(0.055f, 0.13f, 0.18f, 1.00f);
+    colors[ImGuiCol_FrameBgHovered] = ImVec4(0.08f, 0.24f, 0.31f, 1.00f);
+    colors[ImGuiCol_FrameBgActive] = ImVec4(0.10f, 0.32f, 0.40f, 1.00f);
+    colors[ImGuiCol_TitleBg] = ImVec4(0.02f, 0.045f, 0.075f, 1.00f);
+    colors[ImGuiCol_TitleBgActive] = ImVec4(0.045f, 0.13f, 0.18f, 1.00f);
+    colors[ImGuiCol_MenuBarBg] = ImVec4(0.035f, 0.075f, 0.115f, 1.00f);
+    colors[ImGuiCol_CheckMark] = ImVec4(0.20f, 0.78f, 0.78f, 1.00f);
+    colors[ImGuiCol_SliderGrab] = ImVec4(0.20f, 0.78f, 0.78f, 1.00f);
+    colors[ImGuiCol_SliderGrabActive] = ImVec4(0.35f, 0.92f, 0.88f, 1.00f);
+    colors[ImGuiCol_Button] = ImVec4(0.055f, 0.13f, 0.18f, 1.00f);
+    colors[ImGuiCol_ButtonHovered] = ImVec4(0.10f, 0.32f, 0.40f, 1.00f);
+    colors[ImGuiCol_ButtonActive] = ImVec4(0.08f, 0.24f, 0.31f, 1.00f);
+    colors[ImGuiCol_Header] = ImVec4(0.055f, 0.13f, 0.18f, 1.00f);
+    colors[ImGuiCol_HeaderHovered] = ImVec4(0.10f, 0.32f, 0.40f, 1.00f);
+    colors[ImGuiCol_HeaderActive] = ImVec4(0.08f, 0.24f, 0.31f, 1.00f);
+    colors[ImGuiCol_Tab] = ImVec4(0.035f, 0.075f, 0.115f, 1.00f);
+    colors[ImGuiCol_TabHovered] = ImVec4(0.10f, 0.32f, 0.40f, 1.00f);
+    colors[ImGuiCol_TabActive] = ImVec4(0.055f, 0.13f, 0.18f, 1.00f);
+    colors[ImGuiCol_PlotLines] = ImVec4(0.20f, 0.78f, 0.78f, 1.00f);
+    colors[ImGuiCol_NavHighlight] = ImVec4(0.20f, 0.78f, 0.78f, 1.00f);
+}
+
+void SetupSolarFlareStyle()
+{
+    LOG_SCOPE("::SetupSolarFlareStyle()");
+    LOG_INFO("::SetupSolarFlareStyle(): setting theme");
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImVec4* colors = style.Colors;
+    ImGui::StyleColorsDark();
+    ApplyCompactModernSizing(style, 4.0f, true);
+
+    colors[ImGuiCol_Text] = ImVec4(1.00f, 0.96f, 0.88f, 1.00f);
+    colors[ImGuiCol_TextDisabled] = ImVec4(0.55f, 0.47f, 0.39f, 1.00f);
+    colors[ImGuiCol_WindowBg] = ImVec4(0.075f, 0.055f, 0.045f, 1.00f);
+    colors[ImGuiCol_ChildBg] = ImVec4(0.10f, 0.065f, 0.04f, 1.00f);
+    colors[ImGuiCol_PopupBg] = ImVec4(0.12f, 0.08f, 0.055f, 0.96f);
+    colors[ImGuiCol_Border] = ImVec4(0.43f, 0.25f, 0.12f, 1.00f);
+    colors[ImGuiCol_FrameBg] = ImVec4(0.18f, 0.11f, 0.065f, 1.00f);
+    colors[ImGuiCol_FrameBgHovered] = ImVec4(0.36f, 0.19f, 0.075f, 1.00f);
+    colors[ImGuiCol_FrameBgActive] = ImVec4(0.50f, 0.25f, 0.075f, 1.00f);
+    colors[ImGuiCol_TitleBg] = ImVec4(0.06f, 0.04f, 0.035f, 1.00f);
+    colors[ImGuiCol_TitleBgActive] = ImVec4(0.20f, 0.09f, 0.035f, 1.00f);
+    colors[ImGuiCol_MenuBarBg] = ImVec4(0.10f, 0.065f, 0.04f, 1.00f);
+    colors[ImGuiCol_CheckMark] = ImVec4(1.00f, 0.62f, 0.12f, 1.00f);
+    colors[ImGuiCol_SliderGrab] = ImVec4(1.00f, 0.62f, 0.12f, 1.00f);
+    colors[ImGuiCol_SliderGrabActive] = ImVec4(1.00f, 0.82f, 0.25f, 1.00f);
+    colors[ImGuiCol_Button] = ImVec4(0.18f, 0.11f, 0.065f, 1.00f);
+    colors[ImGuiCol_ButtonHovered] = ImVec4(0.78f, 0.32f, 0.08f, 1.00f);
+    colors[ImGuiCol_ButtonActive] = ImVec4(0.55f, 0.20f, 0.055f, 1.00f);
+    colors[ImGuiCol_Header] = ImVec4(0.18f, 0.11f, 0.065f, 1.00f);
+    colors[ImGuiCol_HeaderHovered] = ImVec4(0.50f, 0.25f, 0.075f, 1.00f);
+    colors[ImGuiCol_HeaderActive] = ImVec4(0.36f, 0.19f, 0.075f, 1.00f);
+    colors[ImGuiCol_Tab] = ImVec4(0.10f, 0.065f, 0.04f, 1.00f);
+    colors[ImGuiCol_TabHovered] = ImVec4(0.78f, 0.32f, 0.08f, 1.00f);
+    colors[ImGuiCol_TabActive] = ImVec4(0.18f, 0.11f, 0.065f, 1.00f);
+    colors[ImGuiCol_PlotLines] = ImVec4(1.00f, 0.62f, 0.12f, 1.00f);
+    colors[ImGuiCol_NavHighlight] = ImVec4(1.00f, 0.62f, 0.12f, 1.00f);
+}
+
+void SetupBeaverStyle()
+{
+    LOG_SCOPE("::SetupBeaverStyle()");
+    LOG_INFO("::SetupBeaverStyle(): setting theme");
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImVec4* colors = style.Colors;
+    ImGui::StyleColorsDark();
+    ApplyCompactModernSizing(style, 5.0f, false);
+
+    colors[ImGuiCol_Text] = ImVec4(0.96f, 0.93f, 0.86f, 1.00f);
+    colors[ImGuiCol_TextDisabled] = ImVec4(0.52f, 0.45f, 0.38f, 1.00f);
+    colors[ImGuiCol_WindowBg] = ImVec4(0.105f, 0.085f, 0.065f, 1.00f);
+    colors[ImGuiCol_ChildBg] = ImVec4(0.13f, 0.105f, 0.080f, 1.00f);
+    colors[ImGuiCol_PopupBg] = ImVec4(0.16f, 0.125f, 0.095f, 0.96f);
+    colors[ImGuiCol_Border] = ImVec4(0.29f, 0.22f, 0.16f, 1.00f);
+    colors[ImGuiCol_FrameBg] = ImVec4(0.20f, 0.155f, 0.115f, 1.00f);
+    colors[ImGuiCol_FrameBgHovered] = ImVec4(0.31f, 0.215f, 0.145f, 1.00f);
+    colors[ImGuiCol_FrameBgActive] = ImVec4(0.40f, 0.275f, 0.18f, 1.00f);
+    colors[ImGuiCol_TitleBg] = ImVec4(0.085f, 0.065f, 0.050f, 1.00f);
+    colors[ImGuiCol_TitleBgActive] = ImVec4(0.18f, 0.105f, 0.060f, 1.00f);
+    colors[ImGuiCol_MenuBarBg] = ImVec4(0.13f, 0.105f, 0.080f, 1.00f);
+    colors[ImGuiCol_CheckMark] = ImVec4(0.72f, 0.42f, 0.16f, 1.00f);
+    colors[ImGuiCol_SliderGrab] = ImVec4(0.72f, 0.42f, 0.16f, 1.00f);
+    colors[ImGuiCol_SliderGrabActive] = ImVec4(0.90f, 0.58f, 0.24f, 1.00f);
+    colors[ImGuiCol_Button] = ImVec4(0.20f, 0.155f, 0.115f, 1.00f);
+    colors[ImGuiCol_ButtonHovered] = ImVec4(0.58f, 0.32f, 0.13f, 1.00f);
+    colors[ImGuiCol_ButtonActive] = ImVec4(0.72f, 0.42f, 0.16f, 1.00f);
+    colors[ImGuiCol_Header] = ImVec4(0.20f, 0.155f, 0.115f, 1.00f);
+    colors[ImGuiCol_HeaderHovered] = ImVec4(0.31f, 0.215f, 0.145f, 1.00f);
+    colors[ImGuiCol_HeaderActive] = ImVec4(0.40f, 0.275f, 0.18f, 1.00f);
+    colors[ImGuiCol_Tab] = ImVec4(0.13f, 0.105f, 0.080f, 1.00f);
+    colors[ImGuiCol_TabHovered] = ImVec4(0.58f, 0.32f, 0.13f, 1.00f);
+    colors[ImGuiCol_TabActive] = ImVec4(0.20f, 0.155f, 0.115f, 1.00f);
+    colors[ImGuiCol_PlotLines] = ImVec4(0.90f, 0.58f, 0.24f, 1.00f);
+    colors[ImGuiCol_NavHighlight] = ImVec4(0.72f, 0.42f, 0.16f, 1.00f);
+}
+
+namespace {
+
+constexpr char const* c_builtin_theme_names[] = {
+    "Dark",
+    "Forest Green",
+    "Cyberpunk",
+    "Amethyst",
+    "Sapphire",
+    "AmberYellow",
+    "Dracula",
+    "CatppuccinMocha",
+    "GruvboxHard",
+    "CrimsonVesuvius",
+    "RoseQuartz",
+    "Midnight Ocean",
+    "Solar Flare",
+    "Beaver"};
+constexpr std::size_t c_builtin_theme_count =
+    sizeof(c_builtin_theme_names) / sizeof(c_builtin_theme_names[0]);
+
+void ApplyBuiltinTheme(std::string_view name)
+{
+    if (name == "Forest Green")
+        SetupForestGreenStyle();
+    else if (name == "Cyberpunk")
+        SetupImGuiCyberpunkStyle();
+    else if (name == "Amethyst")
+        SetupImGuiAmethystStyle();
+    else if (name == "Sapphire")
+        SetupImGuiSapphireStyle();
+    else if (name == "AmberYellow")
+        SetupImGuiAmberYellowStyle();
+    else if (name == "Dracula")
+        SetupImGuiDraculaStyle();
+    else if (name == "CatppuccinMocha")
+        SetupImGuiCatppuccinMochaStyle();
+    else if (name == "GruvboxHard")
+        SetupImGuiGruvboxHardStyle();
+    else if (name == "CrimsonVesuvius")
+        SetupImGuiCrimsonVesuviusStyle();
+    else if (name == "RoseQuartz")
+        SetupImGuiRoseQuartzStyle();
+    else if (name == "Midnight Ocean")
+        SetupMidnightOceanStyle();
+    else if (name == "Solar Flare")
+        SetupSolarFlareStyle();
+    else if (name == "Beaver")
+        SetupBeaverStyle();
+    else
+        SetupImGuiDarkStyle();
+}
+
+bool IsBuiltinTheme(std::string_view name)
+{
+    for (auto const builtin_name : c_builtin_theme_names)
+    {
+        if (name == builtin_name)
+            return true;
+    }
+    return false;
+}
+
+Graphite::Common::Utility::Theme::ThemeDefinition CurrentThemeDefinition(
+    std::string name)
+{
+    Graphite::Common::Utility::Theme::ThemeDefinition theme;
+    theme.name = std::move(name);
+    auto& style = ImGui::GetStyle();
+    theme.style = style;
+    for (int i = 0; i < ImGuiCol_COUNT; ++i)
+        theme.colors[static_cast<std::size_t>(i)] = style.Colors[i];
+    return theme;
+}
+
+void ApplyThemeDefinition(
+    Graphite::Common::Utility::Theme::ThemeDefinition const& theme)
+{
+    auto& style = ImGui::GetStyle();
+    style.WindowPadding = theme.style.WindowPadding;
+    style.FramePadding = theme.style.FramePadding;
+    style.ItemSpacing = theme.style.ItemSpacing;
+    style.ItemInnerSpacing = theme.style.ItemInnerSpacing;
+    style.WindowRounding = theme.style.WindowRounding;
+    style.FrameRounding = theme.style.FrameRounding;
+    style.ScrollbarSize = theme.style.ScrollbarSize;
+    style.FontSizeBase = theme.style.FontSizeBase;
+    style.FontScaleMain = theme.style.FontScaleMain;
+    style.FontScaleDpi = theme.style.FontScaleDpi;
+    style.Alpha = theme.style.Alpha;
+    style.DisabledAlpha = theme.style.DisabledAlpha;
+    style.AntiAliasedLines = theme.style.AntiAliasedLines;
+    style.AntiAliasedLinesUseTex = theme.style.AntiAliasedLinesUseTex;
+    style.AntiAliasedFill = theme.style.AntiAliasedFill;
+    for (int i = 0; i < ImGuiCol_COUNT; ++i)
+        style.Colors[i] = theme.colors[static_cast<std::size_t>(i)];
+}
+
+bool ThemeStylesEqual(
+    Graphite::Common::Utility::Theme::ThemeDefinition const& left,
+    Graphite::Common::Utility::Theme::ThemeDefinition const& right)
+{
+    auto const& left_style = left.style;
+    auto const& right_style = right.style;
+    if (left_style.WindowPadding.x != right_style.WindowPadding.x ||
+        left_style.WindowPadding.y != right_style.WindowPadding.y ||
+        left_style.FramePadding.x != right_style.FramePadding.x ||
+        left_style.FramePadding.y != right_style.FramePadding.y ||
+        left_style.ItemSpacing.x != right_style.ItemSpacing.x ||
+        left_style.ItemSpacing.y != right_style.ItemSpacing.y ||
+        left_style.ItemInnerSpacing.x != right_style.ItemInnerSpacing.x ||
+        left_style.ItemInnerSpacing.y != right_style.ItemInnerSpacing.y ||
+        left_style.WindowRounding != right_style.WindowRounding ||
+        left_style.FrameRounding != right_style.FrameRounding ||
+        left_style.ScrollbarSize != right_style.ScrollbarSize ||
+        left_style.FontSizeBase != right_style.FontSizeBase ||
+        left_style.FontScaleMain != right_style.FontScaleMain ||
+        left_style.FontScaleDpi != right_style.FontScaleDpi ||
+        left_style.Alpha != right_style.Alpha ||
+        left_style.DisabledAlpha != right_style.DisabledAlpha ||
+        left_style.AntiAliasedLines != right_style.AntiAliasedLines ||
+        left_style.AntiAliasedLinesUseTex != right_style.AntiAliasedLinesUseTex ||
+        left_style.AntiAliasedFill != right_style.AntiAliasedFill)
+        return false;
+
+    for (int i = 0; i < ImGuiCol_COUNT; ++i)
+    {
+        if (left.colors[static_cast<std::size_t>(i)].x !=
+                right.colors[static_cast<std::size_t>(i)].x ||
+            left.colors[static_cast<std::size_t>(i)].y !=
+                right.colors[static_cast<std::size_t>(i)].y ||
+            left.colors[static_cast<std::size_t>(i)].z !=
+                right.colors[static_cast<std::size_t>(i)].z ||
+            left.colors[static_cast<std::size_t>(i)].w !=
+                right.colors[static_cast<std::size_t>(i)].w)
+            return false;
+    }
+    return true;
+}
+
+std::string UniqueThemeName(
+    std::string base_name,
+    std::vector<Graphite::Common::Utility::Theme::ThemeDefinition> const& themes)
+{
+    auto exists = [&themes](std::string const& name)
+    {
+        if (IsBuiltinTheme(name))
+            return true;
+        return std::ranges::any_of(
+            themes, [&name](auto const& theme) { return theme.name == name; });
+    };
+
+    if (!exists(base_name))
+        return base_name;
+    for (int suffix = 2;; ++suffix)
+    {
+        auto candidate = base_name + " " + std::to_string(suffix);
+        if (!exists(candidate))
+            return candidate;
+    }
+}
+
+int ResponsiveColumnCount(float minimum_cell_width)
+{
+    auto const available_width = ImGui::GetContentRegionAvail().x;
+    auto const spacing = ImGui::GetStyle().ItemSpacing.x;
+    auto const columns =
+        static_cast<int>((available_width + spacing) / (minimum_cell_width + spacing));
+    return std::clamp(columns, 1, 4);
+}
+
+void RenderThemeColorGroup(
+    ImGuiStyle& style,
+    char const* group_name,
+    int const first_color,
+    int const last_color)
+{
+    ImGui::SeparatorText(group_name);
+
+    auto const columns = ResponsiveColumnCount(190.0f);
+    if (!ImGui::BeginTable(
+            group_name,
+            columns,
+            ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoHostExtendX))
+        return;
+
+    for (int i = first_color; i < last_color; ++i)
+    {
+        ImGui::TableNextColumn();
+        ImGui::PushID(i);
+
+        ImGui::BeginGroup();
+        if (ImGui::ColorButton(
+                "##theme_color",
+                style.Colors[i],
+                ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoInputs))
+        {
+            ImGui::OpenPopup("##theme_color_popup");
+        }
+
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", ImGui::GetStyleColorName(i));
+        ImGui::EndGroup();
+
+        ImGuiStyle const& theme_style = ImGui::GetStyle();
+        float const picker_width = ImGui::GetFrameHeight() * 12.0f;
+        float const popup_width = picker_width + theme_style.WindowPadding.x * 2.0f;
+        ImGui::SetNextWindowSizeConstraints(
+            ImVec2(popup_width, 0.0f),
+            ImVec2(std::numeric_limits<float>::max(), std::numeric_limits<float>::max()));
+        if (ImGui::BeginPopup("##theme_color_popup"))
+        {
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::ColorPicker4(
+                "##theme_color_picker",
+                &style.Colors[i].x,
+                ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar);
+            ImGui::EndPopup();
+        }
+
+        ImGui::PopID();
+    }
+
+    ImGui::EndTable();
+}
+
+bool RenderSteppedFloat(
+    char const* id,
+    char const* label,
+    float* value,
+    float step,
+    float minimum,
+    float maximum,
+    char const* format = "%.1f")
+{
+    bool modified = false;
+    ImGui::PushID(id);
+    ImGui::TextUnformatted(label);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(56.0f);
+    if (ImGui::InputFloat("##value", value, 0.0f, 0.0f, format))
+        modified = true;
+    ImGui::SameLine();
+    if (ImGui::SmallButton("+##plus"))
+    {
+        *value = std::clamp(*value + step, minimum, maximum);
+        modified = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("-##minus"))
+    {
+        *value = std::clamp(*value - step, minimum, maximum);
+        modified = true;
+    }
+    *value = std::clamp(*value, minimum, maximum);
+    ImGui::PopID();
+    return modified;
+}
+
+bool RenderSteppedFloat2(
+    char const* id,
+    ImVec2* value,
+    float step,
+    float minimum,
+    float maximum)
+{
+    bool modified = false;
+    ImGui::PushID(id);
+
+    auto render_component = [&](char const* id_component, char const* label, float* component)
+    {
+        ImGui::PushID(id_component);
+        ImGui::TextUnformatted(label);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(52.0f);
+        if (ImGui::InputFloat("##value", component, 0.0f, 0.0f, "%.1f"))
+            modified = true;
+        ImGui::SameLine();
+        if (ImGui::SmallButton("+##plus"))
+        {
+            *component = std::clamp(*component + step, minimum, maximum);
+            modified = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("-##minus"))
+        {
+            *component = std::clamp(*component - step, minimum, maximum);
+            modified = true;
+        }
+        ImGui::PopID();
+    };
+
+    render_component("X", "X", &value->x);
+    ImGui::SameLine();
+    render_component("Y", "Y", &value->y);
+    value->x = std::clamp(value->x, minimum, maximum);
+    value->y = std::clamp(value->y, minimum, maximum);
+    ImGui::PopID();
+    return modified;
+}
+
+} // namespace
 
 void RenderTheme(std::filesystem::path const& theme_path)
 {
     LOG_SCOPE("::RenderTheme()");
-    static auto currentTheme{ETheme::Dark};
+    static std::string selected_theme{"Dark"};
+    static std::vector<Graphite::Common::Utility::Theme::ThemeDefinition> custom_themes;
     static bool initializedFromDisk{false};
-
-    static std::size_t constexpr c_themes_count{11};
-    const char* themeNames[c_themes_count] = {
-        "Dark",
-        "Forest Green",
-        "Cyberpunk",
-        "Amethyst",
-        "Sapphire",
-        "AmberYellow",
-        "Dracula",
-        "CatppuccinMocha",
-        "GruvboxHard",
-        "CrimsonVesuvius",
-        "RoseQuartz"};
+    static bool baseline_initialized{false};
+    static Graphite::Common::Utility::Theme::ThemeDefinition baseline_theme;
+    static char custom_name_buffer[128]{};
+    auto const custom_themes_path = theme_path.parent_path() / "custom_themes.json";
 
     if (!initializedFromDisk)
     {
         initializedFromDisk = true;
-        if (auto const saved_name = Graphite::Common::Utility::Theme::LoadThemeNameFromJson(theme_path))
+        custom_themes =
+            Graphite::Common::Utility::Theme::LoadThemeCollection(custom_themes_path);
+        if (auto const saved_name =
+                Graphite::Common::Utility::Theme::LoadThemeNameFromJson(theme_path))
+            selected_theme = *saved_name;
+        std::snprintf(custom_name_buffer, sizeof(custom_name_buffer), "%s", selected_theme.c_str());
+        baseline_theme = CurrentThemeDefinition(selected_theme);
+        baseline_initialized = true;
+    }
+
+    auto find_custom =
+        [](std::vector<Graphite::Common::Utility::Theme::ThemeDefinition>& themes,
+           std::string const& name)
+        -> Graphite::Common::Utility::Theme::ThemeDefinition*
+    {
+        for (auto& theme : themes)
         {
-            for (std::size_t i = 0; i < c_themes_count; ++i)
-            {
-                if (*saved_name == themeNames[i])
-                {
-                    currentTheme = static_cast<ETheme>(i);
-                    break;
-                }
-            }
+            if (theme.name == name)
+                return &theme;
+        }
+        return nullptr;
+    };
+
+    std::vector<std::string> theme_names;
+    theme_names.reserve(c_builtin_theme_count + custom_themes.size());
+    for (auto const builtin_name : c_builtin_theme_names)
+        theme_names.emplace_back(builtin_name);
+    for (auto const& theme : custom_themes)
+        theme_names.push_back(theme.name);
+
+    std::vector<char const*> theme_name_pointers;
+    theme_name_pointers.reserve(theme_names.size());
+    for (auto const& name : theme_names)
+        theme_name_pointers.push_back(name.c_str());
+
+    int current_index = 0;
+    for (std::size_t i = 0; i < theme_names.size(); ++i)
+    {
+        if (theme_names[static_cast<std::size_t>(i)] == selected_theme)
+        {
+            current_index = static_cast<int>(i);
+            break;
         }
     }
 
-    int currentIndex = static_cast<int>(currentTheme);
-    if (ImGui::Combo("Select Theme", &currentIndex, themeNames, c_themes_count))
+    ImGui::TextUnformatted("Theme");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ImGui::CalcTextSize("Darkest possible theme name").x);
+    if (ImGui::Combo(
+            "##theme", &current_index, theme_name_pointers.data(),
+            static_cast<int>(theme_name_pointers.size())))
     {
-        currentTheme = static_cast<ETheme>(currentIndex);
+        selected_theme = theme_names[static_cast<std::size_t>(current_index)];
+        if (IsBuiltinTheme(selected_theme))
+            ApplyBuiltinTheme(selected_theme);
+        else if (auto const custom_theme = find_custom(custom_themes, selected_theme))
+            ApplyThemeDefinition(*custom_theme);
+        std::snprintf(custom_name_buffer, sizeof(custom_name_buffer), "%s", selected_theme.c_str());
+        Graphite::Common::Utility::Theme::SaveThemeToJson(theme_path, selected_theme);
+        baseline_theme = CurrentThemeDefinition(selected_theme);
+        baseline_initialized = true;
+    }
 
-        switch (currentTheme)
+    auto* selected_custom = find_custom(custom_themes, selected_theme);
+    if (selected_custom)
+    {
+        ImGui::SameLine();
+        ImGui::TextUnformatted("Name");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(140.0f);
+        if (ImGui::InputText("##theme_name", custom_name_buffer, sizeof(custom_name_buffer))
+            && custom_name_buffer[0] != '\0')
         {
-        case ETheme::ForestGreen:
-            SetupForestGreenStyle();
-            break;
-        case ETheme::Amethyst:
-            SetupImGuiAmethystStyle();
-            break;
-        case ETheme::Sapphire:
-            SetupImGuiSapphireStyle();
-            break;
-        case ETheme::AmberYellow:
-            SetupImGuiAmberYellowStyle();
-            break;
-        case ETheme::Dracula:
-            SetupImGuiDraculaStyle();
-            break;
-        case ETheme::CatppuccinMocha:
-            SetupImGuiCatppuccinMochaStyle();
-            break;
-        case ETheme::GruvboxHard:
-            SetupImGuiGruvboxHardStyle();
-            break;
-        case ETheme::CrimsonVesuvius:
-            SetupImGuiCrimsonVesuviusStyle();
-            break;
-        case ETheme::RoseQuartz:
-            SetupImGuiRoseQuartzStyle();
-            break;
-        case ETheme::Cyberpunk:
-            SetupImGuiCyberpunkStyle();
-            break;
-        default:
-            SetupImGuiDarkStyle();
-            break;
+            auto renamed = UniqueThemeName(custom_name_buffer, custom_themes);
+            if (renamed != selected_custom->name)
+            {
+                selected_custom->name = renamed;
+                selected_theme = renamed;
+                std::snprintf(
+                    custom_name_buffer, sizeof(custom_name_buffer), "%s", selected_theme.c_str());
+                Graphite::Common::Utility::Theme::SaveThemeCollection(
+                    custom_themes_path, custom_themes);
+                Graphite::Common::Utility::Theme::SaveThemeToJson(theme_path, selected_theme);
+            }
         }
 
-        Graphite::Common::Utility::Theme::SaveThemeToJson(theme_path, themeNames[currentIndex]);
+    }
+
+    ImGui::SameLine();
+    if (ImGui::Button("Copy"))
+    {
+        auto copy = CurrentThemeDefinition(
+            UniqueThemeName(selected_theme + " Copy", custom_themes));
+        custom_themes.push_back(copy);
+        selected_theme = copy.name;
+        std::snprintf(custom_name_buffer, sizeof(custom_name_buffer), "%s", selected_theme.c_str());
+        Graphite::Common::Utility::Theme::SaveThemeCollection(
+            custom_themes_path, custom_themes);
+        Graphite::Common::Utility::Theme::SaveThemeToJson(theme_path, selected_theme);
+        baseline_theme = copy;
+        baseline_initialized = true;
+    }
+
+    selected_custom = find_custom(custom_themes, selected_theme);
+    if (selected_custom)
+    {
+        ImGui::SameLine();
+        if (ImGui::Button("Save"))
+        {
+            *selected_custom = CurrentThemeDefinition(selected_theme);
+            Graphite::Common::Utility::Theme::SaveThemeCollection(
+                custom_themes_path, custom_themes);
+            Graphite::Common::Utility::Theme::SaveThemeToJson(theme_path, selected_theme);
+            baseline_theme = *selected_custom;
+            baseline_initialized = true;
+        }
+    }
+    if (selected_custom)
+    {
+        ImGui::SameLine();
+        if (ImGui::Button("Delete"))
+        {
+            for (auto it = custom_themes.begin(); it != custom_themes.end();)
+            {
+                if (it->name == selected_theme)
+                    it = custom_themes.erase(it);
+                else
+                    ++it;
+            }
+            selected_theme = "Dark";
+            ApplyBuiltinTheme(selected_theme);
+            std::snprintf(custom_name_buffer, sizeof(custom_name_buffer), "%s", selected_theme.c_str());
+            Graphite::Common::Utility::Theme::SaveThemeCollection(
+                custom_themes_path, custom_themes);
+            Graphite::Common::Utility::Theme::SaveThemeToJson(theme_path, selected_theme);
+        }
+    }
+
+    ImGui::SeparatorText("Theme Style");
+
+    auto& style = ImGui::GetStyle();
+    ImGui::SeparatorText("Sizes");
+
+    auto const size_columns = ResponsiveColumnCount(260.0f);
+    if (ImGui::BeginTable(
+            "ThemeSizeControls",
+            size_columns,
+            ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoHostExtendX))
+    {
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted("Window Padding");
+        ImGui::TextUnformatted(" ");
+        RenderSteppedFloat2("WindowPadding", &style.WindowPadding, 1.0f, 0.0f, 20.0f);
+
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted("Frame Padding");
+        ImGui::TextUnformatted(" ");
+        RenderSteppedFloat2("FramePadding", &style.FramePadding, 1.0f, 0.0f, 20.0f);
+
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted("Item Spacing");
+        ImGui::TextUnformatted(" ");
+        RenderSteppedFloat2("ItemSpacing", &style.ItemSpacing, 1.0f, 0.0f, 20.0f);
+
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted("Inner Spacing");
+        ImGui::TextUnformatted(" ");
+        RenderSteppedFloat2("ItemInnerSpacing", &style.ItemInnerSpacing, 1.0f, 0.0f, 20.0f);
+
+        ImGui::TableNextColumn();
+        RenderSteppedFloat(
+            "WindowRounding", "Rounding", &style.WindowRounding,
+            0.5f, 0.0f, 12.0f);
+
+        ImGui::TableNextColumn();
+        RenderSteppedFloat(
+            "FrameRounding", "Frame Rounding", &style.FrameRounding,
+            0.5f, 0.0f, 12.0f);
+
+        ImGui::TableNextColumn();
+        RenderSteppedFloat(
+            "ScrollbarSize", "Scrollbar Size", &style.ScrollbarSize,
+            1.0f, 1.0f, 30.0f);
+
+        ImGui::EndTable();
+    }
+
+    ImGui::SeparatorText("Colors");
+    RenderThemeColorGroup(style, "Text", ImGuiCol_Text, ImGuiCol_TextDisabled + 1);
+    RenderThemeColorGroup(style, "Surfaces", ImGuiCol_WindowBg, ImGuiCol_TitleBgCollapsed + 1);
+    RenderThemeColorGroup(style, "Frames", ImGuiCol_FrameBg, ImGuiCol_FrameBgActive + 1);
+    RenderThemeColorGroup(
+        style, "Controls", ImGuiCol_CheckMark, ImGuiCol_InputTextCursor + 1);
+    RenderThemeColorGroup(style, "Tabs", ImGuiCol_TabHovered, ImGuiCol_DockingEmptyBg + 1);
+    RenderThemeColorGroup(style, "Plots and Tables", ImGuiCol_PlotLines, ImGuiCol_TableRowBgAlt + 1);
+    RenderThemeColorGroup(
+        style, "Text and Navigation", ImGuiCol_TextLink, ImGuiCol_COUNT);
+
+    ImGui::SeparatorText("Fonts");
+    RenderSteppedFloat("FontSizeBase", "Font Size Base", &style.FontSizeBase, 1.0f, 5.0f, 100.0f);
+    RenderSteppedFloat("FontScaleMain", "Font Scale Main", &style.FontScaleMain, 0.05f, 0.5f, 4.0f, "%.3f");
+    RenderSteppedFloat("FontScaleDpi", "Font Scale Dpi", &style.FontScaleDpi, 0.05f, 0.5f, 4.0f, "%.3f");
+
+    ImGui::SeparatorText("Rendering");
+    ImGui::Checkbox("Anti-aliased lines", &style.AntiAliasedLines);
+    ImGui::Checkbox("Anti-aliased lines use texture", &style.AntiAliasedLinesUseTex);
+    ImGui::Checkbox("Anti-aliased fill", &style.AntiAliasedFill);
+    RenderSteppedFloat("GlobalAlpha", "Global Alpha", &style.Alpha, 0.05f, 0.20f, 1.0f, "%.2f");
+    RenderSteppedFloat("DisabledAlpha", "Disabled Alpha", &style.DisabledAlpha, 0.05f, 0.0f, 1.0f, "%.2f");
+
+    if (baseline_initialized && IsBuiltinTheme(selected_theme))
+    {
+        auto const current_theme = CurrentThemeDefinition(selected_theme);
+        if (!ThemeStylesEqual(baseline_theme, current_theme))
+        {
+            auto modified = CurrentThemeDefinition(
+                UniqueThemeName(selected_theme + " Copy", custom_themes));
+            custom_themes.push_back(modified);
+            selected_theme = modified.name;
+            std::snprintf(
+                custom_name_buffer, sizeof(custom_name_buffer), "%s",
+                selected_theme.c_str());
+            Graphite::Common::Utility::Theme::SaveThemeCollection(
+                custom_themes_path, custom_themes);
+            Graphite::Common::Utility::Theme::SaveThemeToJson(
+                theme_path, selected_theme);
+            baseline_theme = modified;
+        }
     }
 }
 
