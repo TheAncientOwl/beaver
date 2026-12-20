@@ -8,3 +8,4 @@
 [submodule "external/MIOCSV"]
 	path = external/MIOCSV
 	url = https://github.com/jdlph/MIOCSV
+    ignore = dirty
