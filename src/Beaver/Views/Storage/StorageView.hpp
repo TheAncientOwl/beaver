@@ -2,6 +2,12 @@
 ///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
 /// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
+///
+/// @file StorageView.hpp
+/// @author Alexandru Delegeanu
+/// @version 0.1
+/// @brief View for managing parsed logs storage.
+///
 
 #pragma once
 

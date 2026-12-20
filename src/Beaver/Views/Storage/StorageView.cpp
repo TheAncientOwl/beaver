@@ -2,6 +2,12 @@
 ///                     Copyright (c) by Beaver 2026
 /// --------------------------------------------------------------------------
 /// @license https://github.com/TheAncientOwl/beaver/blob/main/LICENSE
+///
+/// @file StorageView.cpp
+/// @author Alexandru Delegeanu
+/// @version 0.1
+/// @brief Implementation of @see StorageView.hpp.
+///
 
 #include "StorageView.hpp"
 
@@ -92,10 +98,10 @@ void StorageView::OnRender()
             ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg |
                 ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY))
     {
+        ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 75.0f);
+        ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 90.0f);
         ImGui::TableSetupColumn("Plugin", ImGuiTableColumnFlags_WidthFixed, 170.0f);
         ImGui::TableSetupColumn("Path", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 90.0f);
-        ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 75.0f);
         ImGui::TableHeadersRow();
 
         for (std::size_t index = 0; index < logs.size(); ++index)
@@ -118,36 +124,6 @@ void StorageView::OnRender()
             ImGui::PushID(static_cast<int>(index));
 
             ImGui::TableSetColumnIndex(0);
-            if (!plugin_available)
-            {
-                ImGui::TextColored(
-                    ImVec4(0.9f, 0.35f, 0.35f, 1.0f), "%s (missing)", log.plugin_display_name.c_str());
-            }
-            else
-            {
-                ImGui::TextUnformatted(log.plugin_display_name.c_str());
-            }
-            Graphite::Common::UI::ItemHoverTooltip(log.plugin_path.string().c_str());
-
-            ImGui::TableSetColumnIndex(1);
-            auto const path = log.path.string();
-            if (!log_available)
-            {
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.35f, 0.35f, 1.0f));
-            }
-            ImGui::TextUnformatted(path.c_str());
-            if (!log_available)
-            {
-                ImGui::PopStyleColor();
-            }
-            Graphite::Common::UI::ItemHoverTooltip(path.c_str());
-
-            ImGui::TableSetColumnIndex(2);
-            auto const size = FormatFileSize(
-                m_application->As<BeaverApplication>()->GetImportedLogsStorageSize(log));
-            ImGui::TextDisabled("%s", size.c_str());
-
-            ImGui::TableSetColumnIndex(3);
             ImGui::BeginDisabled(app_state.logs_progress.operation != ELogsOperation::None);
             if (Graphite::Common::UI::IconButton(
                     ICON_CI_PLAY, "Import with the original plugin", []() {}))
@@ -170,6 +146,36 @@ void StorageView::OnRender()
             }
             ImGui::EndDisabled();
             ImGui::PopStyleColor();
+
+            ImGui::TableSetColumnIndex(1);
+            auto const size = FormatFileSize(
+                m_application->As<BeaverApplication>()->GetImportedLogsStorageSize(log));
+            ImGui::TextDisabled("%s", size.c_str());
+
+            ImGui::TableSetColumnIndex(2);
+            if (!plugin_available)
+            {
+                ImGui::TextColored(
+                    ImVec4(0.9f, 0.35f, 0.35f, 1.0f), "%s (missing)", log.plugin_display_name.c_str());
+            }
+            else
+            {
+                ImGui::TextUnformatted(log.plugin_display_name.c_str());
+            }
+            Graphite::Common::UI::ItemHoverTooltip(log.plugin_path.string().c_str());
+
+            ImGui::TableSetColumnIndex(3);
+            auto const path = log.path.string();
+            if (!log_available)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.35f, 0.35f, 1.0f));
+            }
+            ImGui::TextUnformatted(path.c_str());
+            if (!log_available)
+            {
+                ImGui::PopStyleColor();
+            }
+            Graphite::Common::UI::ItemHoverTooltip(path.c_str());
 
             ImGui::PopID();
         }
