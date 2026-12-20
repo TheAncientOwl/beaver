@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.28
+/// @version 0.29
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -174,7 +174,8 @@ void LogsTableView::RenderLogsTable()
     if (ImGui::BeginTable(
             app_state.app_options.show_logs_table_idx ? "LogsTable_+index" : "LogsTable_-index",
             static_cast<int>(table_header.size()),
-            ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
+            ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX |
+                ImGuiTableFlags_ScrollY |
                 ImGuiTableFlags_Resizable | ImGuiTableFlags_Hideable | ImGuiTableFlags_Reorderable |
                 ImGuiTableFlags_SizingFixedFit,
             outer_size))
