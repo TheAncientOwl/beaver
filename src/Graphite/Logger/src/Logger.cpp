@@ -5,7 +5,7 @@
 ///
 /// @file Logger.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.18
+/// @version 1.19
 /// @brief Implementation of @see Logger.hpp.
 ///
 
@@ -30,7 +30,11 @@ USE_LOG_SCOPE(Graphite::Logger);
 
 namespace Graphite::Logger {
 
-static std::mutex g_write_mutex;
+static std::mutex& GetWriteMutex()
+{
+    static auto* mutex = new std::mutex{};
+    return *mutex;
+}
 
 GRAPHITE_LOGGER_API Logger& GetLogger()
 {
@@ -399,7 +403,7 @@ void Logger::PrintMessage(const LogMessage& msg)
 
     try
     {
-        std::lock_guard<std::mutex> lock(g_write_mutex);
+        std::lock_guard<std::mutex> lock(GetWriteMutex());
 
         // clang-format off
         std::cout 
@@ -431,7 +435,7 @@ void Logger::PrintMessage(const LogMessage& msg)
     catch (const std::system_error& e)
     {
         std::cerr << "Logger::printMessage - write_mutex lock failed: " << e.what()
-                  << " addr=" << &g_write_mutex << " this=" << this << "\n";
+                  << " addr=" << &GetWriteMutex() << " this=" << this << "\n";
         std::terminate();
     }
 }
