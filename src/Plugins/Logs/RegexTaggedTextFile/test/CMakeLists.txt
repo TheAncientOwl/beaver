@@ -62,7 +62,9 @@ endif()
 include(GoogleTest)
 gtest_discover_tests(test__beaver_logs_plugin__regex_tagged_text_file
     DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 60
 )
 gtest_discover_tests(unit_tests__beaver_logs_plugin__regex_tagged_text_file_sqlite_storage
     DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 60
 )

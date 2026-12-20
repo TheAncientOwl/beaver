@@ -30,5 +30,6 @@ set_target_properties(unit_tests__beaver_application PROPERTIES
 include(GoogleTest)
 gtest_discover_tests(unit_tests__beaver_application
     DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 60
     PROPERTIES LABELS "unit;beaver-application"
 )
