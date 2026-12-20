@@ -56,6 +56,7 @@ The GUI communicates with the backend entirely through a standardized plugin int
 - **Structured Table View:** Converts raw text lines into structured, column-aligned data using configurable regular expression captures.
 - **Lightning-Fast Navigation:** Instant jump-to-next (`GetNextLog`) and jump-to-prev (`GetPrevLog`) matching across active filters and highlights.
 - **Dynamic Chunking:** On-demand range requests (`GetLogs`) for smooth virtualized table rendering.
+- **Import Storage:** Persistent log history with on-disk sizes, plugin metadata, and reload/remove actions.
 - **Cross-Platform Desktop App:** Built for native speeds across macOS, Windows, and Linux.
 
 ---

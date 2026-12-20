@@ -5,7 +5,7 @@
 ///
 /// @file IBeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.1
+/// @version 1.3
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -66,6 +66,13 @@ public:
     virtual void RenderMenu() = 0;
 
     virtual void ImportLogs(std::filesystem::path const& path) = 0;
+    virtual bool LoadLogs(std::filesystem::path const& path) = 0;
+    virtual bool DeleteLogs(std::filesystem::path const& path) = 0;
+    virtual std::uintmax_t GetLogsStorageSize(std::filesystem::path const& path) const = 0;
+    virtual std::filesystem::path GetLogsStoragePath(
+        std::filesystem::path const& path) const = 0;
+    virtual std::string GetConfiguration() const = 0;
+    virtual bool SetConfiguration(std::string_view configuration) = 0;
 
     ///
     /// @brief Get the next log index relative to current item.
@@ -368,6 +375,48 @@ public:
             .GetLogsOperationProgress =                                                                    \
                 +[](void const* instance) {                                                                \
                     return static_cast<Plugin const*>(instance)->GetLogsOperationProgress();               \
+                },                                                                                         \
+                                                                                                           \
+            .LoadLogs =                                                                                    \
+                +[](void* instance, Safe::StringView const path) {                                         \
+                    auto* plugin = static_cast<Plugin*>(instance);                                         \
+                    return plugin->LoadLogs(std::filesystem::path{Adapter::ToNative(path)});               \
+                },                                                                                         \
+                                                                                                           \
+            .GetConfiguration =                                                                            \
+                +[](void const* instance) {                                                                \
+                    static thread_local std::string configuration{};                                       \
+                    auto const* plugin = static_cast<Plugin const*>(instance);                             \
+                    configuration = plugin->GetConfiguration();                                            \
+                    return Adapter::ToSafe(std::string_view{configuration});                               \
+                },                                                                                         \
+                                                                                                           \
+            .SetConfiguration =                                                                            \
+                +[](void* instance, Safe::StringView const configuration) {                                \
+                    auto* plugin = static_cast<Plugin*>(instance);                                         \
+                    return plugin->SetConfiguration(Adapter::ToNative(configuration));                     \
+                },                                                                                         \
+                                                                                                           \
+            .DeleteLogs =                                                                                  \
+                +[](void* instance, Safe::StringView const path) {                                         \
+                    auto* plugin = static_cast<Plugin*>(instance);                                         \
+                    return plugin->DeleteLogs(std::filesystem::path{Adapter::ToNative(path)});             \
+                },                                                                                         \
+                                                                                                           \
+            .GetLogsStorageSize =                                                                          \
+                +[](void const* instance, Safe::StringView const path) {                                   \
+                    auto const* plugin = static_cast<Plugin const*>(instance);                             \
+                    return plugin->GetLogsStorageSize(std::filesystem::path{Adapter::ToNative(path)});     \
+                },                                                                                         \
+                                                                                                           \
+            .GetLogsStoragePath =                                                                          \
+                +[](void const* instance, Safe::StringView const path) {                                   \
+                    static thread_local std::string storage_path{};                                        \
+                    auto const* plugin = static_cast<Plugin const*>(instance);                             \
+                    storage_path =                                                                         \
+                        plugin->GetLogsStoragePath(std::filesystem::path{Adapter::ToNative(path)})         \
+                            .string();                                                                     \
+                    return Adapter::ToSafe(std::string_view{storage_path});                                \
                 },                                                                                         \
         };                                                                                                 \
     }

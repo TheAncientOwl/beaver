@@ -5,7 +5,7 @@
 ///
 /// @file SQLiteStorage.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.12
+/// @version 9.13
 /// @brief Implementation of @see SQLiteStorage.hpp
 ///
 
@@ -98,6 +98,76 @@ bool SQLiteStorage::Open(
     return true;
 }
 
+bool SQLiteStorage::OpenExisting(
+    std::filesystem::path const& path,
+    std::vector<std::string> fields,
+    std::size_t const id_offset)
+{
+    Close();
+    m_fields = std::move(fields);
+    m_id_offset = id_offset;
+
+    sqlite3* database{nullptr};
+    if (sqlite3_open_v2(path.string().c_str(), &database, SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK)
+    {
+        DatabasePtr failed_database{database};
+        return false;
+    }
+    m_database.reset(database);
+
+    if (m_fields.empty())
+    {
+        sqlite3_stmt* columns_statement{nullptr};
+        if (sqlite3_prepare_v2(
+                m_database.get(), "PRAGMA table_info(logs);", -1, &columns_statement, nullptr) !=
+            SQLITE_OK)
+        {
+            Close();
+            return false;
+        }
+
+        StatementPtr columns{columns_statement};
+        while (sqlite3_step(columns.get()) == SQLITE_ROW)
+        {
+            auto const* name = reinterpret_cast<char const*>(sqlite3_column_text(columns.get(), 1));
+            if (name != nullptr && std::string_view{name} != "id")
+            {
+                m_fields.emplace_back(name);
+            }
+        }
+    }
+
+    m_select_columns_sql = "SELECT id";
+    for (auto const& field : m_fields)
+    {
+        m_select_columns_sql += ", \"" + field + "\"";
+    }
+
+    sqlite3_stmt* statement{nullptr};
+    if (sqlite3_prepare_v2(
+            m_database.get(),
+            "SELECT COUNT(*), COALESCE(MAX(id) + 1, ?) FROM logs;",
+            -1,
+            &statement,
+            nullptr) != SQLITE_OK)
+    {
+        Close();
+        return false;
+    }
+    StatementPtr count_statement{statement};
+    sqlite3_bind_int64(count_statement.get(), 1, static_cast<sqlite3_int64>(id_offset));
+    if (sqlite3_step(count_statement.get()) != SQLITE_ROW)
+    {
+        Close();
+        return false;
+    }
+
+    auto const row_count = static_cast<std::size_t>(sqlite3_column_int64(count_statement.get(), 0));
+    auto const next_id = static_cast<std::size_t>(sqlite3_column_int64(count_statement.get(), 1));
+    m_next_log_id = std::max(m_id_offset + row_count, next_id);
+    return true;
+}
+
 void SQLiteStorage::Close()
 {
     m_insert_statement.reset();
@@ -109,7 +179,7 @@ void SQLiteStorage::Close()
 
 bool SQLiteStorage::IsOpen() const
 {
-    return m_database != nullptr && m_insert_statement != nullptr;
+    return m_database != nullptr;
 }
 
 std::size_t SQLiteStorage::GetIDOffset() const
@@ -120,6 +190,11 @@ std::size_t SQLiteStorage::GetIDOffset() const
 std::size_t SQLiteStorage::GetWrittenRows() const
 {
     return m_next_log_id - m_id_offset;
+}
+
+std::vector<std::string> const& SQLiteStorage::GetFields() const
+{
+    return m_fields;
 }
 
 bool SQLiteStorage::Execute(char const* const sql) const

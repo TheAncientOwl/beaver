@@ -5,7 +5,7 @@
 ///
 /// @file PluginTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.2
+/// @version 9.3
 /// @brief Logs::Text::RegexTaggedTextFile:: Google Test Suite
 ///
 
@@ -159,3 +159,141 @@ private:
 };
 
 BEAVER_DEFINE_LOGS_PLUGIN_TESTS(RegexTaggedTextFile_LogsPluginWrapper, {.logs_count = 2000, .seed = 69420});
+
+TEST(RegexTaggedTextFile_CachedStorageTest, LoadsWithoutReadingOriginalFile)
+{
+    auto const home =
+        std::filesystem::temp_directory_path() /
+        ("beaver_cached_plugin_" + Graphite::Common::Utility::UniqueID::Generate().ToString());
+    auto const source_path = home / "cached.log";
+    std::filesystem::create_directories(home);
+    {
+        std::ofstream source{source_path};
+        source << "123 Channel1 info cached payload\n";
+    }
+
+    Beaver::Plugins::Logs::RegexTaggedTextFile::RegexTaggedTextFile plugin{};
+    plugin.OnEnable({.plugin_home_path = home});
+    plugin.ImportLogs(source_path);
+    ASSERT_GT(plugin.GetTotalLogs(), 0);
+
+    std::error_code error{};
+    ASSERT_TRUE(std::filesystem::remove(source_path, error));
+    ASSERT_FALSE(error);
+    EXPECT_TRUE(plugin.LoadLogs(source_path));
+    EXPECT_GT(plugin.GetTotalLogs(), 0);
+    EXPECT_FALSE(plugin.GetTableHeader().empty());
+
+    std::vector<std::vector<std::string>> loaded_rows{};
+    plugin.GetLogs(
+        std::array{Beaver::API::LogsPlugin::Range{.begin = 0, .end = 1}},
+        +[](void* user_data, std::size_t, Beaver::API::LogsPlugin::LogRowData const* data) {
+            auto& rows = *static_cast<std::vector<std::vector<std::string>>*>(user_data);
+            auto& row = rows.emplace_back();
+            for (auto const& item : std::span{data->data, data->size})
+            {
+                row.emplace_back(item.data, item.size);
+            }
+        },
+        +[](void*, std::size_t, Beaver::API::LogsPlugin::LogRowMetadata const*) {},
+        &loaded_rows);
+    EXPECT_EQ(loaded_rows.size(), 1);
+    ASSERT_FALSE(loaded_rows.front().empty());
+    EXPECT_EQ(loaded_rows.front().back(), "cached payload");
+
+    plugin.OnDisable({});
+    std::filesystem::remove_all(home, error);
+}
+
+TEST(RegexTaggedTextFile_CachedStorageTest, LoadsLegacyStorageWithoutManifest)
+{
+    auto const home =
+        std::filesystem::temp_directory_path() /
+        ("beaver_cached_legacy_" + Graphite::Common::Utility::UniqueID::Generate().ToString());
+    auto const source_path = home / "legacy.log";
+    std::filesystem::create_directories(home);
+    {
+        std::ofstream source{source_path};
+        source << "123 Channel1 info cached payload\n";
+    }
+
+    Beaver::Plugins::Logs::RegexTaggedTextFile::RegexTaggedTextFile plugin{};
+    plugin.OnEnable({.plugin_home_path = home});
+    plugin.ImportLogs(source_path);
+
+    auto const manifest = home / "legacy.log.db" / "manifest.json";
+    std::error_code error{};
+    ASSERT_TRUE(std::filesystem::remove(manifest, error));
+    ASSERT_TRUE(std::filesystem::remove(source_path, error));
+
+    EXPECT_TRUE(plugin.LoadLogs(source_path));
+    EXPECT_GT(plugin.GetTotalLogs(), 0);
+    EXPECT_FALSE(plugin.GetTableHeader().empty());
+
+    std::vector<std::size_t> loaded_rows{};
+    plugin.GetLogs(
+        std::array{Beaver::API::LogsPlugin::Range{.begin = 0, .end = 1}},
+        +[](void* user_data, std::size_t, Beaver::API::LogsPlugin::LogRowData const* data) {
+            auto& rows = *static_cast<std::vector<std::size_t>*>(user_data);
+            rows.push_back(data->size);
+        },
+        +[](void*, std::size_t, Beaver::API::LogsPlugin::LogRowMetadata const*) {},
+        &loaded_rows);
+    EXPECT_EQ(loaded_rows.size(), 1);
+    EXPECT_GT(loaded_rows.front(), 0);
+
+    plugin.OnDisable({});
+    std::filesystem::remove_all(home, error);
+}
+
+TEST(RegexTaggedTextFile_ConfigurationTest, RoundTripsConfiguration)
+{
+    auto const home =
+        std::filesystem::temp_directory_path() /
+        ("beaver_config_roundtrip_" + Graphite::Common::Utility::UniqueID::Generate().ToString());
+    std::filesystem::create_directories(home);
+
+    Beaver::Plugins::Logs::RegexTaggedTextFile::RegexTaggedTextFile plugin{};
+    plugin.OnEnable({.plugin_home_path = home});
+    auto const original = plugin.GetConfiguration();
+    ASSERT_FALSE(original.empty());
+
+    auto changed = nlohmann::json::parse(original);
+    changed["tags"][0]["display_name"] = "Changed";
+    ASSERT_TRUE(plugin.SetConfiguration(changed.dump()));
+    EXPECT_NE(plugin.GetConfiguration(), original);
+    ASSERT_TRUE(plugin.SetConfiguration(original));
+    EXPECT_EQ(plugin.GetConfiguration(), original);
+
+    plugin.OnDisable({});
+    std::error_code error{};
+    std::filesystem::remove_all(home, error);
+}
+
+TEST(RegexTaggedTextFile_CachedStorageTest, DeleteRemovesStorageButKeepsSourceFile)
+{
+    auto const home =
+        std::filesystem::temp_directory_path() /
+        ("beaver_cached_delete_" + Graphite::Common::Utility::UniqueID::Generate().ToString());
+    auto const source_path = home / "source.log";
+    std::filesystem::create_directories(home);
+    {
+        std::ofstream source{source_path};
+        source << "123 Channel1 info cached payload\n";
+    }
+
+    Beaver::Plugins::Logs::RegexTaggedTextFile::RegexTaggedTextFile plugin{};
+    plugin.OnEnable({.plugin_home_path = home});
+    plugin.ImportLogs(source_path);
+
+    auto const storage_path = plugin.GetLogsStoragePath(source_path);
+    ASSERT_TRUE(std::filesystem::exists(storage_path));
+    EXPECT_GT(plugin.GetLogsStorageSize(source_path), 0);
+    EXPECT_TRUE(plugin.DeleteLogs(source_path));
+    EXPECT_FALSE(std::filesystem::exists(storage_path));
+    EXPECT_TRUE(std::filesystem::exists(source_path));
+
+    plugin.OnDisable({});
+    std::error_code error{};
+    std::filesystem::remove_all(home, error);
+}

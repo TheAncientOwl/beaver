@@ -26,6 +26,8 @@ add_library(beaver_app STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/Views/Filters/FiltersView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Views/Filters/FiltersViewActions.cpp
 
+    ${CMAKE_CURRENT_SOURCE_DIR}/Views/Storage/StorageView.cpp
+
     ${CMAKE_CURRENT_SOURCE_DIR}/Views/LogsProgress/LogsProgressView.cpp
 )
 

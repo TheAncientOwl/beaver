@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAPI.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.1
+/// @version 1.2
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -77,6 +77,17 @@ struct LogsPluginAPI
     std::size_t (*GetLogsOperationTarget)(void const* instance);
     ABI::Safe::ELogsOperationUnit (*GetLogsOperationUnit)(void const* instance);
     std::size_t (*GetLogsOperationProgress)(void const* instance);
+
+    bool (*LoadLogs)(void* instance, ABI::Safe::StringView const path);
+    ABI::Safe::StringView (*GetConfiguration)(void const* instance);
+    bool (*SetConfiguration)(void* instance, ABI::Safe::StringView const configuration);
+    bool (*DeleteLogs)(void* instance, ABI::Safe::StringView const path);
+    std::uintmax_t (*GetLogsStorageSize)(
+        void const* instance,
+        ABI::Safe::StringView const path);
+    ABI::Safe::StringView (*GetLogsStoragePath)(
+        void const* instance,
+        ABI::Safe::StringView const path);
 };
 
 } // namespace Beaver::API::LogsPlugin::Private

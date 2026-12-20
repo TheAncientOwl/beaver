@@ -5,7 +5,7 @@
 ///
 /// @file SQLiteStorage.hpp
 /// @author Alexandru Delegeanu
-/// @version 9.9
+/// @version 9.10
 /// @brief SQLite operations manager
 ///
 
@@ -92,6 +92,11 @@ public:
         std::vector<std::string> fields,
         std::size_t const id_offset = 0);
 
+    bool OpenExisting(
+        std::filesystem::path const& path,
+        std::vector<std::string> fields,
+        std::size_t const id_offset = 0);
+
     ///
     /// @brief Closes the database and releases SQLite resources.
     ///
@@ -119,6 +124,7 @@ public:
     /// @return The number of rows written since opening the storage.
     ///
     std::size_t GetWrittenRows() const;
+    std::vector<std::string> const& GetFields() const;
 
     ///
     /// @brief Begins a SQLite transaction.

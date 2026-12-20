@@ -5,7 +5,7 @@
 ///
 /// @file LogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.10
+/// @version 0.11
 /// @brief Logs plugin selector + menu.
 ///
 /// --------------------------------------------------------------------------
@@ -13,7 +13,6 @@
 #include "LogsPlugin.hpp"
 
 #include "Beaver/SentinelPlugins/Logs/SentinelLogsPlugin.hpp"
-#include "Graphite/Common/Plugin/DynamicLibrary.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 #include "IconsCodicons.h"
@@ -100,147 +99,7 @@ void LogsPluginRenderer::RenderPluginSelection()
                             "::RenderPluginSelection(): Selected plugin changed from {} to {}",
                             app_state.selected_logs_plugin_path,
                             plugin_path);
-
-                        LOG_INFO("::RenderPluginSelection(): Disabling current plugin");
-
-                        app_state.logs_plugin.OnDisable({});
-
-                        LOG_INFO("::RenderPluginSelection(): Clearing table header");
-
-                        app_state.logs.table_header.clear();
-
-                        LOG_INFO("::RenderPluginSelection(): Clearing searched log index");
-
-                        app_state.logs.searched_log.UpdateBackBufferCopyLocking(
-                            [](auto& searched_log) { searched_log.index = std::nullopt; });
-
-                        LOG_INFO("::RenderPluginSelection(): Clearing visible logs");
-
-                        /// @note we have to <clear, swap & clear again> to get rid of front
-                        /// artifacts that are being swapped on back the first time
-
-                        app_state.logs.visible.UpdateBackBufferSwap(
-                            [](auto&) {}, [](auto& buffer) { buffer.logs.clear(); });
-
-                        app_state.logs.visible.SyncFrontBufferSwap();
-
-                        app_state.logs.visible.UpdateBackBufferSwap(
-                            [](auto&) {}, [](auto& buffer) { buffer.logs.clear(); });
-
-                        // Destroy old plugin BEFORE unloading the library
-
-                        LOG_INFO("::RenderPluginSelection(): Destroying old plugin");
-
-                        app_state.logs_plugin = {};
-
-                        app_state.loaded_plugin_library.reset();
-
-                        // Load new plugin with persistent library handle
-
-                        app_state.loaded_plugin_library =
-                            std::make_unique<Graphite::Common::Plugin::DynamicLibrary>(plugin_path);
-
-                        app_state.selected_logs_plugin_path = plugin_path;
-
-                        m_application->As<BeaverApplication>()->SavePluginPathToDisk();
-
-                        bool plugin_loaded{false};
-
-                        if (app_state.loaded_plugin_library &&
-                            app_state.loaded_plugin_library->isLoaded())
-                        {
-                            using CreateFunc =
-                                void (*)(Beaver::API::LogsPlugin::Private::LogsPluginAPI*);
-
-                            auto const factory{reinterpret_cast<CreateFunc>(
-                                app_state.loaded_plugin_library->getSymbol(
-                                    "CreateBeaverLogsPluginAPI"))};
-
-                            if (factory != nullptr)
-                            {
-                                LOG_INFO(
-                                    "::RenderPluginSelection(): Creating and enabling new plugin");
-
-                                Beaver::API::LogsPlugin::Private::LogsPluginAPI plugin_api{};
-
-                                factory(&plugin_api);
-
-                                if (plugin_api.instance != nullptr && plugin_api.Destroy != nullptr)
-                                {
-                                    LOG_INFO("::RenderPluginSelection(): Plugin created");
-
-                                    app_state.logs_plugin =
-                                        Beaver::API::LogsPlugin::Private::LogsPluginAdapter{plugin_api};
-
-                                    Beaver::API::LogsPlugin::OnEnableData enable_data{};
-
-                                    enable_data.plugin_home_path =
-                                        m_application->As<BeaverApplication>()->GetHomePath() /
-                                        std::string(app_state.logs_plugin.GetDirectoryName());
-
-                                    std::filesystem::create_directories(enable_data.plugin_home_path);
-
-                                    app_state.logs_plugin.OnEnable(enable_data);
-
-                                    auto const table_header{app_state.logs_plugin.GetTableHeader()};
-                                    app_state.logs.table_header.assign(
-                                        table_header.begin(), table_header.end());
-
-                                    plugin_loaded = true;
-                                }
-                                else
-                                {
-                                    LOG_ERROR(
-                                        "::RenderPluginSelection(): Failed to create the plugin "
-                                        "from '{}'",
-                                        plugin_path);
-                                }
-                            }
-                            else
-                            {
-                                LOG_ERROR(
-                                    "::RenderPluginSelection(): Failed to load "
-                                    "CreateBeaverLogsPluginAPI symbol from {}",
-                                    plugin_path);
-                            }
-                        }
-                        else
-                        {
-                            LOG_ERROR(
-                                "::RenderPluginSelection(): Failed to load plugin library at {}",
-                                plugin_path);
-                        }
-
-                        // Fall back to DummyPlugin if loading failed
-
-                        if (!plugin_loaded)
-                        {
-                            LOG_WARN(
-                                "::::RenderPluginSelection(): Plugin loading failed, falling "
-                                "back to DummyPlugin");
-
-                            app_state.logs_plugin =
-                                Beaver::API::LogsPlugin::Private::LogsPluginAdapter{
-                                    Beaver::SentinelLogsPlugin::Create()};
-
-                            app_state.selected_logs_plugin_path.clear();
-
-                            app_state.loaded_plugin_library.reset();
-
-                            Beaver::API::LogsPlugin::OnEnableData enable_data{};
-
-                            enable_data.plugin_home_path =
-                                m_application->As<BeaverApplication>()->GetHomePath() /
-                                std::string(app_state.logs_plugin.GetDirectoryName());
-
-                            std::filesystem::create_directories(enable_data.plugin_home_path);
-
-                            app_state.logs_plugin.OnEnable(enable_data);
-
-                            auto const table_header{app_state.logs_plugin.GetTableHeader()};
-                            app_state.logs.table_header.assign(
-                                table_header.begin(), table_header.end());
-                        }
+                        m_application->As<BeaverApplication>()->LoadLogsPlugin(plugin_path);
                     }
                 }
 

@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.7
+/// @version 0.8
 /// @brief Do nothing...
 ///
 
@@ -29,6 +29,12 @@ public:
     void RenderMenu() override;
 
     void ImportLogs(std::filesystem::path const& path) override;
+    bool LoadLogs(std::filesystem::path const& path) override;
+    bool DeleteLogs(std::filesystem::path const& path) override;
+    std::uintmax_t GetLogsStorageSize(std::filesystem::path const& path) const override;
+    std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const override;
+    std::string GetConfiguration() const override;
+    bool SetConfiguration(std::string_view configuration) override;
 
     std::optional<std::size_t> GetNextLog(
         Graphite::Common::Utility::UniqueID const& filter_id,

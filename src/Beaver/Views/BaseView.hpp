@@ -5,11 +5,13 @@
 ///
 /// @file BaseView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.4
+/// @version 0.5
 /// @brief Render App's menu.
 ///
 
 #pragma once
+
+#include <vector>
 
 #include "Beaver.hpp"
 #include "Beaver/Data/AppState.hpp"
@@ -31,6 +33,15 @@ public:
     void OnIterate() override;
     void OnRender() override;
     void OnRemove() override;
+
+private:
+    struct Notification
+    {
+        std::string message{};
+        double expires_at{};
+    };
+
+    std::vector<Notification> m_notifications{};
 };
 
 } // namespace Beaver::Application::Views

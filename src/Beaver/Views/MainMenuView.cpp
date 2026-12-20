@@ -5,12 +5,11 @@
 ///
 /// @file MainMenuView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.24
+/// @version 0.25
 /// @brief Implementation of @see MainMenuView.hpp.
 ///
 
 #include <filesystem>
-#include <unordered_map>
 
 #include "Beaver/Common/Utility/Math.hpp"
 #include "Graphite/Application/Views/TSoftCloseableView.hpp"
@@ -61,121 +60,7 @@ void MainMenuView::OnAdd()
             LOG_INFO("Selected log file: \"{}\"", result.path);
 
             m_last_file_dialog_path = result.path.parent_path();
-
-            m_application->As<Beaver::Application::BeaverApplication>()->ResetImportedLogsData();
-            auto& app_state{m_application->GetApplicationState()};
-
-            app_state.logs_progress.operation = ELogsOperation::Import;
-            app_state.logs_progress.start_time = std::chrono::steady_clock::now();
-            app_state.logs_progress.end_time = std::nullopt;
-
-            app_state.filters.metadata.UpdateBackBufferCopyLocking(
-                [](Data::Filters::FiltersGeneralMetadata& metadata) {
-                    metadata[Data::Filters::EFiltersMetadataFlag::Applied] = false;
-                });
-
-            auto worker = std::thread{[this, file_path = std::move(result.path)]() {
-                LOG_INFO("Importing Selected log file: \"{}\"", file_path);
-
-                auto& app_state{m_application->GetApplicationState()};
-
-                app_state.logs_plugin.ImportLogs(file_path);
-                auto const table_header = app_state.logs_plugin.GetTableHeader();
-                app_state.logs.table_header.assign(table_header.begin(), table_header.end());
-                app_state.logs_progress.operation = ELogsOperation::None;
-                app_state.logs_progress.end_time = std::chrono::steady_clock::now();
-
-                LOG_INFO("Import finished!");
-
-                {
-                    LOG_SCOPE("::ResizeLogsBufferSizes()");
-                    app_state.logs.visible.UpdateBackBufferSwap(
-                        [row_size = app_state.logs.table_header.size()](
-                            Data::Logs::VisibleLogs& visible_logs_chunk) {
-                            for (auto& id_to_row : visible_logs_chunk.logs)
-                            {
-                                id_to_row.second.data.resize(row_size);
-                            }
-                        },
-                        [](Data::Logs::VisibleLogs&) {});
-                }
-
-                {
-                    LOG_SCOPE("::FiltersFieldsReconciliation()");
-
-                    auto const column_lookup{[&table_header = app_state.logs.table_header]() {
-                        std::unordered_map<std::string_view, Graphite::Common::Utility::UniqueID> out{};
-                        out.reserve(table_header.size());
-                        for (auto const& col : table_header)
-                        {
-                            out.emplace(col.display_name, col.id);
-                        }
-                        return out;
-                    }()};
-
-                    static auto const s_default_id = Graphite::Common::Utility::UniqueID::GetDefault();
-                    bool any_condition_changed{false};
-                    app_state.filters.tabs.UpdateBackBufferCopy(
-                        [&column_lookup,
-                         &any_condition_changed](std::vector<Data::Filters::Tab::Ptr>& tabs) {
-                            for (auto& tab : tabs)
-                            {
-                                tab->filters.UpdateBackBufferCopy(
-                                    [&column_lookup, &any_condition_changed](
-                                        std::vector<Data::Filters::Filter::Ptr>& filters) {
-                                        for (auto& filter : filters)
-                                        {
-                                            filter->conditions.UpdateBackBufferCopy(
-                                                [&column_lookup, &any_condition_changed](
-                                                    std::vector<Data::Filters::Condition::Ptr>& conditions) {
-                                                    for (auto& condition_ptr : conditions)
-                                                    {
-                                                        if (!condition_ptr)
-                                                            continue;
-
-                                                        // Create a clone to prevent mutating objects held by the front buffer
-                                                        auto new_condition =
-                                                            std::make_shared<Data::Filters::Condition>(
-                                                                *condition_ptr);
-
-                                                        if (auto const it = column_lookup.find(
-                                                                new_condition->over_column_display_name);
-                                                            it != column_lookup.end())
-                                                        {
-                                                            if (new_condition->over_column_id !=
-                                                                it->second)
-                                                            {
-                                                                any_condition_changed = true;
-                                                                new_condition->over_column_id =
-                                                                    it->second;
-                                                            }
-                                                        }
-                                                        else
-                                                        {
-                                                            any_condition_changed = true;
-                                                            new_condition->over_column_id =
-                                                                s_default_id;
-                                                            new_condition->over_column_display_name =
-                                                                "None";
-                                                        }
-
-                                                        condition_ptr = std::move(new_condition);
-                                                    }
-                                                });
-                                        }
-                                    });
-                            }
-                        });
-                    if (any_condition_changed)
-                    {
-                        app_state.filters.metadata.UpdateBackBufferCopyLocking(
-                            [](Data::Filters::FiltersGeneralMetadata& metadata) {
-                                metadata[Data::Filters::EFiltersMetadataFlag::SavedToDisk] = false;
-                            });
-                    }
-                }
-            }};
-            worker.detach();
+            m_application->As<Beaver::Application::BeaverApplication>()->RequestLogsImport(result.path);
         }
     });
 }

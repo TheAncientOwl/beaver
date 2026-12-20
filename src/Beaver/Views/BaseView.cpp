@@ -5,7 +5,7 @@
 ///
 /// @file BaseView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.8
+/// @version 0.9
 /// @brief Implementation of @see BaseView.hpp.
 ///
 
@@ -213,6 +213,41 @@ void BaseView::OnRender()
 {
     LOG_SCOPE("::OnRender()");
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_None);
+
+    auto const now = ImGui::GetTime();
+    for (auto& message : m_application->As<BeaverApplication>()->TakeNotifications())
+    {
+        m_notifications.push_back(Notification{.message = std::move(message), .expires_at = now + 6.0});
+    }
+
+    std::erase_if(m_notifications, [now](Notification const& notification) {
+        return notification.expires_at <= now;
+    });
+
+    float y = ImGui::GetMainViewport()->WorkPos.y + ImGui::GetStyle().ItemSpacing.y;
+    for (std::size_t index = 0; index < m_notifications.size(); ++index)
+    {
+        ImGui::SetNextWindowPos(
+            ImVec2(
+                ImGui::GetMainViewport()->WorkPos.x + ImGui::GetMainViewport()->WorkSize.x -
+                    ImGui::GetStyle().ItemSpacing.x,
+                y),
+            ImGuiCond_Always,
+            ImVec2(1.0f, 0.0f));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(280.0f, 0.0f), ImVec2(520.0f, 180.0f));
+        ImGui::SetNextWindowBgAlpha(0.94f);
+        ImGui::PushID(static_cast<int>(index));
+        ImGui::Begin(
+            "##notification",
+            nullptr,
+            ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav |
+                ImGuiWindowFlags_NoFocusOnAppearing);
+        ImGui::TextWrapped("%s", m_notifications[index].message.c_str());
+        y += ImGui::GetWindowSize().y + ImGui::GetStyle().ItemSpacing.y;
+        ImGui::End();
+        ImGui::PopID();
+    }
 }
 
 void BaseView::OnRemove()

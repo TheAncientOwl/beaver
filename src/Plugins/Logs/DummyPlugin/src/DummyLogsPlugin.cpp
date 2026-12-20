@@ -6,7 +6,7 @@
 ///
 /// @file DummyLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.14
+/// @version 0.15
 /// @brief Implementation of @see DummyLogsPlugin.hpp
 ///
 /// --------------------------------------------------------------------------
@@ -167,6 +167,36 @@ void DummyLogsPlugin::ImportLogs(std::filesystem::path const& path)
     LOG_SCOPE("ImportLogs");
 
     LOG_INFO("::ImportLogs(): Importing {}", path);
+}
+
+bool DummyLogsPlugin::LoadLogs(std::filesystem::path const& /*path*/)
+{
+    return false;
+}
+
+bool DummyLogsPlugin::DeleteLogs(std::filesystem::path const& /*path*/)
+{
+    return false;
+}
+
+std::uintmax_t DummyLogsPlugin::GetLogsStorageSize(std::filesystem::path const& /*path*/) const
+{
+    return 0;
+}
+
+std::filesystem::path DummyLogsPlugin::GetLogsStoragePath(std::filesystem::path const& path) const
+{
+    return path;
+}
+
+std::string DummyLogsPlugin::GetConfiguration() const
+{
+    return {};
+}
+
+bool DummyLogsPlugin::SetConfiguration(std::string_view const /*configuration*/)
+{
+    return false;
 }
 
 void DummyLogsPlugin::ApplyFilters(

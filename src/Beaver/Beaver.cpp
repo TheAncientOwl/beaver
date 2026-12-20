@@ -5,12 +5,15 @@
 ///
 /// @file Beaver.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.26
+/// @version 0.27
 /// @brief Implementation of @see Beaver.hpp.
 ///
 /// --------------------------------------------------------------------------
 
 #include <filesystem>
+#include <format>
+#include <thread>
+#include <unordered_map>
 
 #include "IconsCodicons.h"
 #include "imgui.h"
@@ -29,6 +32,7 @@
 #include "Views/MainMenuView.hpp"
 #include "Views/Settings/Modules/Theme.hpp"
 #include "Views/Settings/SettingsView.hpp"
+#include "Views/Storage/StorageView.hpp"
 
 // --------------------------------------------------------------------------
 
@@ -139,6 +143,7 @@ void BeaverApplication::OnInit()
     LoadAppOptionsFromDisk();
     LoadFiltersSwatchesFromDisk();
     LoadFiltersFromDisk();
+    LoadImportedLogsFromDisk();
 
     SetupFonts();
 
@@ -152,103 +157,12 @@ void BeaverApplication::OnInit()
 
     // Try to load the saved plugin, fall back to DummyPlugin if not available
 
-    bool plugin_loaded{false};
-
-    if (!m_app_state.selected_logs_plugin_path.empty() &&
-        std::filesystem::exists(m_app_state.selected_logs_plugin_path))
-    {
-        try
-        {
-            m_app_state.loaded_plugin_library =
-                std::make_unique<Graphite::Common::Plugin::DynamicLibrary>(
-                    m_app_state.selected_logs_plugin_path);
-
-            if (m_app_state.loaded_plugin_library && m_app_state.loaded_plugin_library->isLoaded())
-            {
-                using CreateFunc = void (*)(Beaver::API::LogsPlugin::Private::LogsPluginAPI*);
-
-                auto const factory{reinterpret_cast<CreateFunc>(
-                    m_app_state.loaded_plugin_library->getSymbol("CreateBeaverLogsPluginAPI"))};
-
-                if (factory != nullptr)
-                {
-                    LOG_INFO(
-                        "Loading saved logs plugin from: {}", m_app_state.selected_logs_plugin_path);
-
-                    Beaver::API::LogsPlugin::Private::LogsPluginAPI plugin_api{};
-
-                    factory(&plugin_api);
-
-                    if (plugin_api.instance != nullptr && plugin_api.Destroy != nullptr)
-                    {
-                        LOG_INFO("::AppInit(): Plugin created");
-
-                        m_app_state.logs_plugin =
-                            Beaver::API::LogsPlugin::Private::LogsPluginAdapter{plugin_api};
-
-                        Beaver::API::LogsPlugin::OnEnableData enable_data{};
-
-                        enable_data.plugin_home_path =
-                            GetHomePath() / std::string(m_app_state.logs_plugin.GetDirectoryName());
-
-                        std::filesystem::create_directories(enable_data.plugin_home_path);
-
-                        m_app_state.logs_plugin.OnEnable(enable_data);
-
-                        auto const table_header{m_app_state.logs_plugin.GetTableHeader()};
-                        m_app_state.logs.table_header.assign(table_header.begin(), table_header.end());
-
-                        plugin_loaded = true;
-                    }
-                    else
-                    {
-                        LOG_ERROR(
-                            "Failed to create the plugin from {}",
-                            m_app_state.selected_logs_plugin_path);
-                    }
-                }
-                else
-                {
-                    LOG_ERROR(
-                        "Failed to load CreateBeaverLogsPluginAPI symbol from {}",
-                        m_app_state.selected_logs_plugin_path);
-                }
-            }
-            else
-            {
-                LOG_ERROR("Failed to load plugin library at {}", m_app_state.selected_logs_plugin_path);
-            }
-        }
-        catch (std::exception const& e)
-        {
-            LOG_ERROR("Failed to load saved plugin: {}", e.what());
-        }
-    }
-
-    // Fallback to sentinel logs plugin if no plugin was loaded
+    bool const plugin_loaded = !m_app_state.selected_logs_plugin_path.empty() &&
+                               LoadLogsPlugin(m_app_state.selected_logs_plugin_path);
 
     if (!plugin_loaded)
     {
-        LOG_INFO("::AppInit(): No plugin loaded, setting sentinel");
-
-        m_app_state.logs_plugin =
-            Beaver::API::LogsPlugin::Private::LogsPluginAdapter{Beaver::SentinelLogsPlugin::Create()};
-
-        m_app_state.selected_logs_plugin_path.clear();
-
-        m_app_state.loaded_plugin_library.reset();
-
-        Beaver::API::LogsPlugin::OnEnableData enable_data{};
-
-        enable_data.plugin_home_path =
-            GetHomePath() / std::string(m_app_state.logs_plugin.GetDirectoryName());
-
-        std::filesystem::create_directories(enable_data.plugin_home_path);
-
-        m_app_state.logs_plugin.OnEnable(enable_data);
-
-        auto const table_header{m_app_state.logs_plugin.GetTableHeader()};
-        m_app_state.logs.table_header.assign(table_header.begin(), table_header.end());
+        UseSentinelLogsPlugin();
     }
 
     AddView<Views::BaseView>(shared_from_this(), 0);
@@ -263,6 +177,8 @@ void BeaverApplication::OnInit()
 
     AddView<Views::AboutView>(shared_from_this(), 5);
 
+    AddView<Views::StorageView>(shared_from_this(), 6);
+
     AddView<Views::LogsTableView>(shared_from_this(), 10);
 
     AddView<Views::FiltersView>(shared_from_this(), 20);
@@ -275,6 +191,7 @@ void BeaverApplication::OnShutdown()
     SavePluginPathToDisk();
     SaveFiltersSwatchesToDisk();
     SaveFiltersToDisk();
+    SaveImportedLogsToDisk();
 
     // Destroy plugin BEFORE unloading its library.
 
@@ -307,6 +224,65 @@ void BeaverApplication::LoadAppOptionsFromDisk()
     }
 
     options.Save();
+}
+
+void BeaverApplication::LoadImportedLogsFromDisk()
+{
+    LOG_SCOPE("::LoadImportedLogsFromDisk()");
+
+    Graphite::Settings::PersistentSettings settings{GetHomePath(), "imported-logs"};
+    auto const logs_json = settings.GetJsonValue("logs");
+    if (!logs_json || !logs_json->is_array())
+    {
+        return;
+    }
+
+    std::lock_guard lock{m_imported_logs_mutex};
+    m_app_state.logs.imported.clear();
+    try
+    {
+        for (auto const& item : *logs_json)
+        {
+            m_app_state.logs.imported.push_back(
+                Data::Logs::ImportedLog{
+                    .path = item.at("path").get<std::string>(),
+                    .plugin_path = item.value("plugin_path", ""),
+                    .storage_path = item.value("storage_path", ""),
+                    .plugin_display_name = item.value("plugin_display_name", "Unknown plugin"),
+                    .plugin_directory_name = item.value("plugin_directory_name", ""),
+                    .plugin_configuration = item.value("plugin_configuration", "")});
+        }
+    }
+    catch (std::exception const& e)
+    {
+        LOG_ERROR("::LoadImportedLogsFromDisk(): invalid history: {}", e.what());
+        m_app_state.logs.imported.clear();
+    }
+}
+
+void BeaverApplication::SaveImportedLogsToDisk() const
+{
+    LOG_SCOPE("::SaveImportedLogsToDisk()");
+
+    nlohmann::json logs_json = nlohmann::json::array();
+    {
+        std::lock_guard lock{m_imported_logs_mutex};
+        for (auto const& log : m_app_state.logs.imported)
+        {
+            logs_json.push_back(
+                nlohmann::json{
+                    {"path", log.path.string()},
+                    {"plugin_path", log.plugin_path.string()},
+                    {"storage_path", log.storage_path.string()},
+                    {"plugin_display_name", log.plugin_display_name},
+                    {"plugin_directory_name", log.plugin_directory_name},
+                    {"plugin_configuration", log.plugin_configuration}});
+        }
+    }
+
+    Graphite::Settings::PersistentSettings settings{GetHomePath(), "imported-logs"};
+    settings.SetJsonValue("logs", logs_json);
+    settings.Save();
 }
 
 void BeaverApplication::SetupFonts()
@@ -384,6 +360,361 @@ void BeaverApplication::ResetImportedLogsData()
 
     m_app_state.logs.visible.UpdateBackBufferSwap(
         [](auto&) {}, [](Beaver::Application::Data::Logs::VisibleLogs& back) { back.logs.clear(); });
+}
+
+bool BeaverApplication::LoadLogsPlugin(std::filesystem::path const& plugin_path)
+{
+    LOG_SCOPE("::LoadLogsPlugin()");
+
+    if (plugin_path.empty() || !std::filesystem::is_regular_file(plugin_path))
+    {
+        PushNotification(std::format("Logs plugin is no longer available: {}", plugin_path.string()));
+        return false;
+    }
+
+    if (m_app_state.loaded_plugin_library && m_app_state.selected_logs_plugin_path == plugin_path)
+    {
+        return true;
+    }
+
+    try
+    {
+        auto plugin_library = std::make_unique<Graphite::Common::Plugin::DynamicLibrary>(plugin_path);
+        if (!plugin_library->isLoaded())
+        {
+            PushNotification(std::format("Failed to load logs plugin: {}", plugin_path.string()));
+            return false;
+        }
+
+        using CreateFunc = void (*)(Beaver::API::LogsPlugin::Private::LogsPluginAPI*);
+        auto const factory{
+            reinterpret_cast<CreateFunc>(plugin_library->getSymbol("CreateBeaverLogsPluginAPI"))};
+        if (factory == nullptr)
+        {
+            PushNotification(
+                std::format("Logs plugin has no compatible API: {}", plugin_path.string()));
+            return false;
+        }
+
+        Beaver::API::LogsPlugin::Private::LogsPluginAPI plugin_api{};
+        factory(&plugin_api);
+
+        if (plugin_api.instance == nullptr || plugin_api.Destroy == nullptr)
+        {
+            PushNotification(std::format("Logs plugin could not be created: {}", plugin_path.string()));
+            return false;
+        }
+
+        Beaver::API::LogsPlugin::Private::LogsPluginAdapter plugin{plugin_api};
+        Beaver::API::LogsPlugin::OnEnableData enable_data{
+            .plugin_home_path = GetHomePath() / std::string(plugin.GetDirectoryName())};
+        std::filesystem::create_directories(enable_data.plugin_home_path);
+        plugin.OnEnable(enable_data);
+
+        ResetImportedLogsData();
+        if (m_app_state.loaded_plugin_library)
+        {
+            m_app_state.logs_plugin.OnDisable({});
+        }
+        m_app_state.logs_plugin = std::move(plugin);
+        m_app_state.loaded_plugin_library = std::move(plugin_library);
+        m_app_state.selected_logs_plugin_path = plugin_path;
+
+        auto const table_header{m_app_state.logs_plugin.GetTableHeader()};
+        m_app_state.logs.table_header.assign(table_header.begin(), table_header.end());
+
+        SavePluginPathToDisk();
+        return true;
+    }
+    catch (std::exception const& e)
+    {
+        LOG_ERROR("::LoadLogsPlugin(): failed to load '{}': {}", plugin_path, e.what());
+        PushNotification(std::format("Failed to load logs plugin: {}", e.what()));
+        return false;
+    }
+}
+
+bool BeaverApplication::RequestLogsImport(
+    std::filesystem::path const& log_path,
+    std::filesystem::path const& plugin_path,
+    bool const load_parsed,
+    std::string plugin_configuration)
+{
+    LOG_SCOPE("::RequestLogsImport()");
+
+    if (m_app_state.logs_progress.operation != ELogsOperation::None)
+    {
+        PushNotification("Another logs operation is already in progress.");
+        return false;
+    }
+
+    if (!plugin_path.empty() && !std::filesystem::is_regular_file(plugin_path))
+    {
+        PushNotification(std::format("Logs plugin is no longer available: {}", plugin_path.string()));
+        return false;
+    }
+
+    if (!load_parsed && !std::filesystem::is_regular_file(log_path))
+    {
+        PushNotification(std::format("Log file is no longer available: {}", log_path.string()));
+        return false;
+    }
+
+    if (!plugin_path.empty() && !LoadLogsPlugin(plugin_path))
+    {
+        return false;
+    }
+
+    Data::Logs::ImportedLog history_entry{
+        .path = log_path,
+        .plugin_path = m_app_state.selected_logs_plugin_path,
+        .storage_path = m_app_state.logs_plugin.GetLogsStoragePath(log_path),
+        .plugin_display_name = std::string{m_app_state.logs_plugin.GetDisplayName()},
+        .plugin_directory_name = std::string{m_app_state.logs_plugin.GetDirectoryName()},
+        .plugin_configuration = load_parsed ? std::move(plugin_configuration)
+                                            : m_app_state.logs_plugin.GetConfiguration()};
+
+    ResetImportedLogsData();
+    m_app_state.logs_progress.operation = ELogsOperation::Import;
+    m_app_state.logs_progress.start_time = std::chrono::steady_clock::now();
+    m_app_state.logs_progress.end_time = std::nullopt;
+    m_app_state.filters.metadata.UpdateBackBufferCopyLocking(
+        [](Data::Filters::FiltersGeneralMetadata& metadata) {
+            metadata[Data::Filters::EFiltersMetadataFlag::Applied] = false;
+        });
+
+    std::thread{[this, log_path, history_entry = std::move(history_entry), load_parsed]() mutable {
+        RunLogsImport(std::move(log_path), std::move(history_entry), load_parsed);
+    }}.detach();
+
+    return true;
+}
+
+void BeaverApplication::RunLogsImport(
+    std::filesystem::path log_path,
+    Data::Logs::ImportedLog history_entry,
+    bool const load_parsed)
+{
+    LOG_SCOPE("::RunLogsImport()");
+    LOG_INFO("Importing log file: \"{}\"", log_path);
+
+    try
+    {
+        auto& app_state{m_app_state};
+        std::string saved_configuration{};
+        if (load_parsed)
+        {
+            saved_configuration = app_state.logs_plugin.GetConfiguration();
+            bool const configuration_applied =
+                history_entry.plugin_configuration.empty() ||
+                app_state.logs_plugin.SetConfiguration(history_entry.plugin_configuration);
+            bool const loaded = configuration_applied && app_state.logs_plugin.LoadLogs(log_path);
+
+            if (!saved_configuration.empty())
+            {
+                if (!app_state.logs_plugin.SetConfiguration(saved_configuration))
+                {
+                    PushNotification("Failed to restore the current logs plugin configuration.");
+                }
+            }
+
+            if (!loaded)
+            {
+                throw std::runtime_error("Parsed storage is unavailable or incompatible");
+            }
+        }
+        else
+        {
+            app_state.logs_plugin.ImportLogs(log_path);
+        }
+        auto const table_header = app_state.logs_plugin.GetTableHeader();
+        app_state.logs.table_header.assign(table_header.begin(), table_header.end());
+
+        RecordImportedLog(std::move(history_entry));
+
+        app_state.logs.visible.UpdateBackBufferSwap(
+            [row_size = app_state.logs.table_header.size()](Data::Logs::VisibleLogs& visible) {
+                for (auto& id_to_row : visible.logs)
+                {
+                    id_to_row.second.data.resize(row_size);
+                }
+            },
+            [](Data::Logs::VisibleLogs&) {});
+
+        std::unordered_map<std::string_view, Graphite::Common::Utility::UniqueID> column_lookup{};
+        column_lookup.reserve(table_header.size());
+        for (auto const& column : table_header)
+        {
+            column_lookup.emplace(column.display_name, column.id);
+        }
+
+        static auto const s_default_id = Graphite::Common::Utility::UniqueID::GetDefault();
+        bool any_condition_changed{false};
+        app_state.filters.tabs.UpdateBackBufferCopy([&column_lookup, &any_condition_changed](
+                                                        std::vector<Data::Filters::Tab::Ptr>& tabs) {
+            for (auto& tab : tabs)
+            {
+                tab->filters.UpdateBackBufferCopy(
+                    [&column_lookup,
+                     &any_condition_changed](std::vector<Data::Filters::Filter::Ptr>& filters) {
+                        for (auto& filter : filters)
+                        {
+                            filter->conditions.UpdateBackBufferCopy(
+                                [&column_lookup, &any_condition_changed](
+                                    std::vector<Data::Filters::Condition::Ptr>& conditions) {
+                                    for (auto& condition : conditions)
+                                    {
+                                        if (!condition)
+                                            continue;
+
+                                        auto new_condition =
+                                            std::make_shared<Data::Filters::Condition>(*condition);
+                                        if (auto const it = column_lookup.find(
+                                                new_condition->over_column_display_name);
+                                            it != column_lookup.end())
+                                        {
+                                            if (new_condition->over_column_id != it->second)
+                                            {
+                                                any_condition_changed = true;
+                                                new_condition->over_column_id = it->second;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            any_condition_changed = true;
+                                            new_condition->over_column_id = s_default_id;
+                                            new_condition->over_column_display_name = "None";
+                                        }
+
+                                        condition = std::move(new_condition);
+                                    }
+                                });
+                        }
+                    });
+            }
+        });
+
+        if (any_condition_changed)
+        {
+            app_state.filters.metadata.UpdateBackBufferCopyLocking(
+                [](Data::Filters::FiltersGeneralMetadata& metadata) {
+                    metadata[Data::Filters::EFiltersMetadataFlag::SavedToDisk] = false;
+                });
+        }
+
+        PushNotification(
+            std::format("{} logs: {}", load_parsed ? "Loaded parsed" : "Imported", log_path.string()));
+        LOG_INFO("{} finished.", load_parsed ? "Parsed load" : "Import");
+    }
+    catch (std::exception const& e)
+    {
+        LOG_ERROR("::RunLogsImport(): failed to import '{}': {}", log_path, e.what());
+        PushNotification(std::format("Failed to import logs: {}", e.what()));
+    }
+
+    m_app_state.logs_progress.operation = ELogsOperation::None;
+    m_app_state.logs_progress.end_time = std::chrono::steady_clock::now();
+}
+
+void BeaverApplication::UseSentinelLogsPlugin()
+{
+    LOG_SCOPE("::UseSentinelLogsPlugin()");
+
+    if (m_app_state.loaded_plugin_library)
+    {
+        m_app_state.logs_plugin.OnDisable({});
+    }
+    m_app_state.logs_plugin =
+        Beaver::API::LogsPlugin::Private::LogsPluginAdapter{Beaver::SentinelLogsPlugin::Create()};
+    m_app_state.selected_logs_plugin_path.clear();
+    m_app_state.loaded_plugin_library.reset();
+
+    Beaver::API::LogsPlugin::OnEnableData enable_data{
+        .plugin_home_path = GetHomePath() / std::string(m_app_state.logs_plugin.GetDirectoryName())};
+    std::filesystem::create_directories(enable_data.plugin_home_path);
+    m_app_state.logs_plugin.OnEnable(enable_data);
+
+    m_app_state.logs.table_header.clear();
+}
+
+std::vector<Data::Logs::ImportedLog> BeaverApplication::GetImportedLogs() const
+{
+    std::lock_guard lock{m_imported_logs_mutex};
+    return m_app_state.logs.imported;
+}
+
+bool BeaverApplication::RemoveImportedLog(Data::Logs::ImportedLog const& log)
+{
+    if (!log.plugin_path.empty() && !LoadLogsPlugin(log.plugin_path))
+    {
+        return false;
+    }
+    if (!m_app_state.logs_plugin.DeleteLogs(log.path))
+    {
+        PushNotification("Failed to delete parsed logs storage.");
+        return false;
+    }
+
+    bool removed{false};
+    {
+        std::lock_guard lock{m_imported_logs_mutex};
+        removed = Data::Logs::RemoveImportedLog(m_app_state.logs.imported, log.path);
+    }
+
+    if (removed)
+    {
+        SaveImportedLogsToDisk();
+    }
+    return removed;
+}
+
+std::uintmax_t BeaverApplication::GetImportedLogsStorageSize(Data::Logs::ImportedLog const& log)
+{
+    std::filesystem::path const storage_path =
+        !log.storage_path.empty()
+            ? log.storage_path
+            : GetHomePath() / log.plugin_directory_name / (log.path.filename().string() + ".db");
+
+    std::error_code error{};
+    if (!std::filesystem::is_directory(storage_path, error) || error)
+    {
+        return 0;
+    }
+
+    std::uintmax_t size{0};
+    for (auto const& entry : std::filesystem::recursive_directory_iterator(
+             storage_path, std::filesystem::directory_options::skip_permission_denied, error))
+    {
+        std::error_code file_error{};
+        if (entry.is_regular_file(file_error) && !file_error)
+        {
+            size += entry.file_size(file_error);
+        }
+    }
+    return error ? 0 : size;
+}
+
+void BeaverApplication::RecordImportedLog(Data::Logs::ImportedLog log)
+{
+    {
+        std::lock_guard lock{m_imported_logs_mutex};
+        Data::Logs::UpsertImportedLog(m_app_state.logs.imported, std::move(log));
+    }
+    SaveImportedLogsToDisk();
+}
+
+void BeaverApplication::PushNotification(std::string message)
+{
+    std::lock_guard lock{m_notifications_mutex};
+    m_notifications.push_back(std::move(message));
+}
+
+std::vector<std::string> BeaverApplication::TakeNotifications()
+{
+    std::lock_guard lock{m_notifications_mutex};
+    auto notifications = std::move(m_notifications);
+    m_notifications.clear();
+    return notifications;
 }
 
 void BeaverApplication::SaveFiltersSwatchesToDisk() const

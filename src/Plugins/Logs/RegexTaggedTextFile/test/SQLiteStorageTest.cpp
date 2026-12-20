@@ -5,7 +5,7 @@
 ///
 /// @file SQLiteStorageTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.7
+/// @version 9.8
 /// @brief Logs::Text::RegexTaggedTextFile::::SQLiteStorage Google Test Suite
 ///
 
@@ -40,8 +40,8 @@ protected:
 
         auto const timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
         m_database_path = std::filesystem::temp_directory_path() /
-            ("beaver_regex_tagged_text_file_sqlite_" + std::to_string(timestamp) + "_" +
-             std::to_string(std::random_device{}()) + ".db");
+                          ("beaver_regex_tagged_text_file_sqlite_" + std::to_string(timestamp) +
+                           "_" + std::to_string(std::random_device{}()) + ".db");
         std::filesystem::remove(m_database_path);
     }
 
@@ -272,6 +272,41 @@ TEST_F(RegexTaggedTextFile_SQLiteStorageTest, StreamsRowsAsStringViews)
 
     EXPECT_EQ(ids, (std::vector<std::size_t>{10, 11}));
     EXPECT_EQ(values, (std::vector<std::string>{"first", "second"}));
+}
+
+TEST_F(RegexTaggedTextFile_SQLiteStorageTest, OpensExistingDatabaseReadOnly)
+{
+    OpenStorage(10);
+
+    ASSERT_TRUE(m_storage.WriteChunk({"first", "one", "second", "two"}, 2, 2));
+    ASSERT_TRUE(m_storage.Commit());
+    m_storage.Close();
+
+    ASSERT_TRUE(m_storage.OpenExisting(m_database_path, {"field_a", "field_b"}, 10));
+    EXPECT_EQ(m_storage.GetWrittenRows(), 2);
+
+    std::vector<std::size_t> ids;
+    ASSERT_TRUE(m_storage.ReadRowsViews([&](std::size_t const id, std::vector<std::string_view> const&) {
+        ids.push_back(id);
+        return true;
+    }));
+    EXPECT_EQ(ids, (std::vector<std::size_t>{10, 11}));
+}
+
+TEST_F(RegexTaggedTextFile_SQLiteStorageTest, DiscoversFieldsWhenOpeningExistingDatabase)
+{
+    OpenStorage(10);
+    ASSERT_TRUE(m_storage.WriteChunk({"first", "one", "second", "two"}, 2, 2));
+    ASSERT_TRUE(m_storage.Commit());
+    m_storage.Close();
+
+    ASSERT_TRUE(m_storage.OpenExisting(m_database_path, {}, 10));
+    EXPECT_EQ(m_storage.GetFields(), (std::vector<std::string>{"field_a", "field_b"}));
+
+    std::vector<std::string> output;
+    std::vector<std::pair<std::size_t, std::vector<std::string>*>> destinations{{10, &output}};
+    ASSERT_TRUE(m_storage.ReadRowsByIDsInto({{.begin = 10, .end = 11}}, destinations));
+    EXPECT_EQ(output, (std::vector<std::string>{"first", "one"}));
 }
 
 TEST_F(RegexTaggedTextFile_SQLiteStorageTest, StreamingReadCanStopEarly)

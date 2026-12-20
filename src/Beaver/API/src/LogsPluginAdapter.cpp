@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAdapter.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.1
+/// @version 1.2
 /// @brief Implementation of @see LogsPluginAdapter.hpp
 ///
 
@@ -90,6 +90,83 @@ void LogsPluginAdapter::ImportLogs(std::filesystem::path const& path)
         m_api.instance,
         ABI::Safe::StringView{
             .data = reinterpret_cast<char const*>(path_string.data()), .size = path_string.size()});
+}
+
+bool LogsPluginAdapter::LoadLogs(std::filesystem::path const& path)
+{
+    if (m_api.LoadLogs == nullptr)
+    {
+        return false;
+    }
+
+    auto const path_string = path.u8string();
+    return m_api.LoadLogs(
+        m_api.instance,
+        ABI::Safe::StringView{
+            .data = reinterpret_cast<char const*>(path_string.data()), .size = path_string.size()});
+}
+
+std::string LogsPluginAdapter::GetConfiguration() const
+{
+    if (m_api.GetConfiguration == nullptr)
+    {
+        return {};
+    }
+    return std::string{ABI::Adapter::ToNative(m_api.GetConfiguration(m_api.instance))};
+}
+
+bool LogsPluginAdapter::SetConfiguration(std::string_view const configuration)
+{
+    if (m_api.SetConfiguration == nullptr)
+    {
+        return configuration.empty();
+    }
+    return m_api.SetConfiguration(
+        m_api.instance,
+        ABI::Safe::StringView{.data = configuration.data(), .size = configuration.size()});
+}
+
+bool LogsPluginAdapter::DeleteLogs(std::filesystem::path const& path)
+{
+    if (m_api.DeleteLogs == nullptr)
+    {
+        return false;
+    }
+    auto const path_string = path.u8string();
+    return m_api.DeleteLogs(
+        m_api.instance,
+        ABI::Safe::StringView{
+            .data = reinterpret_cast<char const*>(path_string.data()), .size = path_string.size()});
+}
+
+std::uintmax_t LogsPluginAdapter::GetLogsStorageSize(std::filesystem::path const& path) const
+{
+    if (m_api.GetLogsStorageSize == nullptr)
+    {
+        return 0;
+    }
+    auto const path_string = path.u8string();
+    return m_api.GetLogsStorageSize(
+        m_api.instance,
+        ABI::Safe::StringView{
+            .data = reinterpret_cast<char const*>(path_string.data()), .size = path_string.size()});
+}
+
+std::filesystem::path LogsPluginAdapter::GetLogsStoragePath(
+    std::filesystem::path const& path) const
+{
+    if (m_api.GetLogsStoragePath == nullptr)
+    {
+        return {};
+    }
+    auto const path_string = path.u8string();
+    return std::filesystem::path{
+        ABI::Adapter::ToNative(
+            m_api.GetLogsStoragePath(
+                m_api.instance,
+                ABI::Safe::StringView{
+                    .data = reinterpret_cast<char const*>(path_string.data()),
+                    .size = path_string.size()}))};
 }
 
 std::optional<std::size_t> LogsPluginAdapter::GetNextLog(

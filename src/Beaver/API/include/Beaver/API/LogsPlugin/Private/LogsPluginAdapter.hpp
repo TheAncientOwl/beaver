@@ -5,7 +5,7 @@
 ///
 /// @file BeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.1
+/// @version 1.2
 /// @brief Host implementation of @see IBeaverLogsPlugin.hpp
 ///
 
@@ -41,6 +41,12 @@ public:
     void RenderMenu() override;
 
     void ImportLogs(std::filesystem::path const& path) override;
+    bool LoadLogs(std::filesystem::path const& path) override;
+    bool DeleteLogs(std::filesystem::path const& path) override;
+    std::uintmax_t GetLogsStorageSize(std::filesystem::path const& path) const override;
+    std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const override;
+    std::string GetConfiguration() const override;
+    bool SetConfiguration(std::string_view configuration) override;
 
     std::optional<std::size_t> GetNextLog(
         UniqueID const& filter_id,

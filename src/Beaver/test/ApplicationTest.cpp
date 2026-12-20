@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.2
+/// @version 0.3
 /// @brief Unit tests
 ///
 
@@ -130,8 +130,40 @@ TEST(BeaverApplicationStateTest, AppStateStartsWithExpectedDefaults)
     EXPECT_EQ(state.views_active.filters, true);
     EXPECT_EQ(state.views_active.settings, true);
     EXPECT_EQ(state.views_active.about, true);
+    EXPECT_EQ(state.views_active.storage, true);
     EXPECT_EQ(state.app_options.show_logs_table_idx, true);
     EXPECT_EQ(state.logs_progress.operation, Beaver::Application::ELogsOperation::None);
+}
+
+TEST(BeaverApplicationDataTest, UpsertsImportedLogsByPath)
+{
+    std::vector<Beaver::Application::Data::Logs::ImportedLog> logs{};
+
+    Beaver::Application::Data::Logs::UpsertImportedLog(
+        logs,
+        {.path = "/tmp/example.log",
+         .plugin_path = "/tmp/old-plugin.dylib",
+         .plugin_display_name = "OldPlugin"});
+    Beaver::Application::Data::Logs::UpsertImportedLog(
+        logs,
+        {.path = "/tmp/example.log",
+         .plugin_path = "/tmp/new-plugin.dylib",
+         .plugin_display_name = "NewPlugin"});
+
+    ASSERT_EQ(logs.size(), 1);
+    EXPECT_EQ(logs.front().plugin_path, "/tmp/new-plugin.dylib");
+    EXPECT_EQ(logs.front().plugin_display_name, "NewPlugin");
+}
+
+TEST(BeaverApplicationDataTest, RemovesOnlyMatchingImportedLog)
+{
+    std::vector<Beaver::Application::Data::Logs::ImportedLog> logs{
+        {.path = "/tmp/first.log"}, {.path = "/tmp/second.log"}};
+
+    EXPECT_TRUE(Beaver::Application::Data::Logs::RemoveImportedLog(logs, "/tmp/first.log"));
+    ASSERT_EQ(logs.size(), 1);
+    EXPECT_EQ(logs.front().path, "/tmp/second.log");
+    EXPECT_FALSE(Beaver::Application::Data::Logs::RemoveImportedLog(logs, "/tmp/missing.log"));
 }
 
 TEST(BeaverSentinelPluginTest, ReportsSentinelIdentityAndEmptyData)

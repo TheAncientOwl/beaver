@@ -5,7 +5,7 @@
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.10
+/// @version 9.11
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -38,6 +38,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include <fstream>
 #include "Beaver/Plugins/Logs/RegexTaggedTextFile/RegexTaggedTextFile.hpp"
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
@@ -766,10 +767,236 @@ void RegexTaggedTextFile::ImportLogs(std::filesystem::path const& path)
     }
 
     m_total_logs_imported = m_filtered_logs.size();
+    SaveLogsStorageMetadata(MakeDatabasePath(path));
     LOG_INFO("::ImportLogs(): Total matched logs: {}", m_total_logs_imported);
 
     m_logs_operation_target = 0;
     m_logs_operation_progress = 0;
+}
+
+void RegexTaggedTextFile::SaveLogsStorageMetadata(std::filesystem::path const& database_path) const
+{
+    nlohmann::json header = nlohmann::json::array();
+    for (auto const& column : m_imported_logs_header)
+    {
+        header.push_back(
+            nlohmann::json{{"id", column.id.ToString()}, {"display_name", column.display_name}});
+    }
+
+    nlohmann::json shards = nlohmann::json::array();
+    for (std::size_t index = 0; index < m_sqlite_storages.size(); ++index)
+    {
+        shards.push_back(
+            nlohmann::json{
+                {"file", "db" + std::to_string(index) + ".sqlite"},
+                {"id_offset", m_sqlite_storages[index]->GetIDOffset()},
+                {"row_count", m_sqlite_storages[index]->GetWrittenRows()}});
+    }
+
+    std::ofstream file{database_path / "manifest.json"};
+    if (!file.is_open())
+    {
+        LOG_ERROR("::SaveLogsStorageMetadata(): failed to open manifest for {}", database_path);
+        return;
+    }
+    file << nlohmann::json{{"header", header}, {"shards", shards}, {"plugin_configuration", GetConfiguration()}}
+                .dump(4);
+}
+
+bool RegexTaggedTextFile::LoadLogs(std::filesystem::path const& path)
+{
+    LOG_SCOPE("::LoadLogs()");
+    LOG_INFO("Loading parsed logs for {}", path);
+
+    m_filtered_logs.clear();
+    m_total_logs_imported = 0;
+    m_sqlite_storages.clear();
+    m_imported_logs_header.clear();
+
+    auto const database_path = MakeDatabasePath(path);
+    std::ifstream manifest_file{database_path / "manifest.json"};
+
+    try
+    {
+        std::vector<std::string> fields{};
+        if (manifest_file.is_open())
+        {
+            nlohmann::json manifest{};
+            manifest_file >> manifest;
+
+            for (auto const& column : manifest.at("header"))
+            {
+                m_imported_logs_header.push_back(
+                    Beaver::API::LogsPlugin::ColumnDetails{
+                        .id = Beaver::API::LogsPlugin::UniqueID{column.at("id").get<std::string>()},
+                        .display_name = column.at("display_name").get<std::string>()});
+            }
+            fields = Utility::MakeFields(m_imported_logs_header);
+
+            for (auto const& shard : manifest.at("shards"))
+            {
+                auto const offset = shard.at("id_offset").get<std::size_t>();
+                auto const row_count = shard.at("row_count").get<std::size_t>();
+                auto storage = std::make_unique<SQLiteStorage>();
+                if (!storage->OpenExisting(
+                        database_path / shard.at("file").get<std::string>(), fields, offset))
+                {
+                    throw std::runtime_error("failed to open SQLite shard");
+                }
+                if (storage->GetWrittenRows() != row_count)
+                {
+                    throw std::runtime_error("SQLite shard row count does not match manifest");
+                }
+
+                m_filtered_logs.reserve(m_filtered_logs.size() + row_count);
+                for (std::size_t index = 0; index < row_count; ++index)
+                {
+                    m_filtered_logs.emplace_back(offset + index);
+                }
+                m_sqlite_storages.push_back(std::move(storage));
+            }
+        }
+        else
+        {
+            if (!std::filesystem::is_directory(database_path))
+            {
+                LOG_WARN("::LoadLogs(): no parsed storage found for {}", path);
+                return false;
+            }
+
+            std::vector<std::pair<std::size_t, std::filesystem::path>> shards{};
+            for (auto const& entry : std::filesystem::directory_iterator(database_path))
+            {
+                auto const name = entry.path().stem().string();
+                if (!entry.is_regular_file() || entry.path().extension() != ".sqlite" ||
+                    !name.starts_with("db"))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    shards.emplace_back(std::stoull(name.substr(2)), entry.path());
+                }
+                catch (std::exception const&)
+                {
+                    LOG_WARN("::LoadLogs(): ignoring invalid shard name {}", entry.path());
+                }
+            }
+            std::ranges::sort(shards, {}, &decltype(shards)::value_type::first);
+            if (shards.empty())
+            {
+                return false;
+            }
+
+            m_regex_tags.SyncFrontBufferCopy();
+            auto const& tags = m_regex_tags.GetFront();
+            for (auto const& [index, shard_path] : shards)
+            {
+                auto const offset = index * 1'000'000'000'000ULL;
+                auto storage = std::make_unique<SQLiteStorage>();
+                if (!storage->OpenExisting(shard_path, fields, offset))
+                {
+                    throw std::runtime_error("failed to open legacy SQLite shard");
+                }
+
+                if (fields.empty())
+                {
+                    fields = storage->GetFields();
+                    for (auto const& field : fields)
+                    {
+                        auto const tag = std::ranges::find_if(tags, [&field](auto const& candidate) {
+                            return candidate->display_name == field && candidate->visible;
+                        });
+                        m_imported_logs_header.push_back(
+                            Beaver::API::LogsPlugin::ColumnDetails{
+                                .id = tag == tags.end() ? Beaver::API::LogsPlugin::UniqueID::Generate()
+                                                        : (*tag)->id,
+                                .display_name = field});
+                    }
+                }
+
+                auto const row_count = storage->GetWrittenRows();
+                m_filtered_logs.reserve(m_filtered_logs.size() + row_count);
+                for (std::size_t row = 0; row < row_count; ++row)
+                {
+                    m_filtered_logs.emplace_back(offset + row);
+                }
+                m_sqlite_storages.push_back(std::move(storage));
+            }
+        }
+
+        m_last_imported_logs_path = path;
+        m_total_logs_imported = m_filtered_logs.size();
+        if (m_total_logs_imported == 0)
+        {
+            LOG_WARN("::LoadLogs(): parsed storage contains no logs for {}", path);
+            return false;
+        }
+        SaveLogsStorageMetadata(database_path);
+        m_logs_operation_target = 0;
+        m_logs_operation_progress = 0;
+        m_logs_operation_unit = Beaver::API::LogsPlugin::ELogsOperationUnit::Logs;
+        return true;
+    }
+    catch (std::exception const& error)
+    {
+        LOG_ERROR("::LoadLogs(): invalid parsed storage for '{}': {}", path, error.what());
+        m_sqlite_storages.clear();
+        m_filtered_logs.clear();
+        m_imported_logs_header.clear();
+        return false;
+    }
+}
+
+bool RegexTaggedTextFile::DeleteLogs(std::filesystem::path const& path)
+{
+    auto const database_path = MakeDatabasePath(path);
+    std::error_code error{};
+    auto const removed = std::filesystem::remove_all(database_path, error);
+    if (error)
+    {
+        LOG_ERROR("::DeleteLogs(): failed to remove '{}': {}", database_path, error.message());
+        return false;
+    }
+
+    if (m_last_imported_logs_path && *m_last_imported_logs_path == path)
+    {
+        m_sqlite_storages.clear();
+        m_filtered_logs.clear();
+        m_imported_logs_header.clear();
+        m_total_logs_imported = 0;
+        m_last_imported_logs_path.reset();
+    }
+
+    return removed > 0 || !std::filesystem::exists(database_path);
+}
+
+std::uintmax_t RegexTaggedTextFile::GetLogsStorageSize(std::filesystem::path const& path) const
+{
+    std::error_code error{};
+    auto const database_path = MakeDatabasePath(path);
+    if (!std::filesystem::is_directory(database_path, error) || error)
+    {
+        return 0;
+    }
+
+    std::uintmax_t size{0};
+    for (auto const& entry : std::filesystem::recursive_directory_iterator(
+             database_path, std::filesystem::directory_options::skip_permission_denied, error))
+    {
+        std::error_code file_error{};
+        if (entry.is_regular_file(file_error) && !file_error)
+        {
+            size += entry.file_size(file_error);
+        }
+    }
+    return error ? 0 : size;
+}
+
+std::filesystem::path RegexTaggedTextFile::GetLogsStoragePath(std::filesystem::path const& path) const
+{
+    return MakeDatabasePath(path);
 }
 
 } // namespace Beaver::Plugins::Logs::RegexTaggedTextFile

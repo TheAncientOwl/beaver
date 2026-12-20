@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.7
+/// @version 0.8
 /// @brief Do nothing...
 ///
 
@@ -55,6 +55,36 @@ void SentinelLogsPlugin::RenderMenu()
 void SentinelLogsPlugin::ImportLogs(std::filesystem::path const& /*path*/)
 {
     LOG_INFO("::ImportLogs()");
+}
+
+bool SentinelLogsPlugin::LoadLogs(std::filesystem::path const& /*path*/)
+{
+    return false;
+}
+
+bool SentinelLogsPlugin::DeleteLogs(std::filesystem::path const& /*path*/)
+{
+    return false;
+}
+
+std::uintmax_t SentinelLogsPlugin::GetLogsStorageSize(std::filesystem::path const& /*path*/) const
+{
+    return 0;
+}
+
+std::filesystem::path SentinelLogsPlugin::GetLogsStoragePath(std::filesystem::path const& path) const
+{
+    return path;
+}
+
+std::string SentinelLogsPlugin::GetConfiguration() const
+{
+    return {};
+}
+
+bool SentinelLogsPlugin::SetConfiguration(std::string_view const /*configuration*/)
+{
+    return false;
 }
 
 void SentinelLogsPlugin::ApplyFilters(
@@ -332,6 +362,41 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
         .GetLogsOperationProgress =
             +[](void const* instance) {
                 return static_cast<Plugin const*>(instance)->GetLogsOperationProgress();
+            },
+
+        .LoadLogs =
+            +[](void* instance, Safe::StringView const path) {
+                return static_cast<Plugin*>(instance)->LoadLogs(
+                    std::filesystem::path{Adapter::ToNative(path)});
+            },
+        .GetConfiguration =
+            +[](void const* instance) {
+                static thread_local std::string configuration{};
+                configuration = static_cast<Plugin const*>(instance)->GetConfiguration();
+                return Adapter::ToSafe(std::string_view{configuration});
+            },
+        .SetConfiguration =
+            +[](void* instance, Safe::StringView const configuration) {
+                return static_cast<Plugin*>(instance)->SetConfiguration(
+                    Adapter::ToNative(configuration));
+            },
+        .DeleteLogs =
+            +[](void* instance, Safe::StringView const path) {
+                return static_cast<Plugin*>(instance)->DeleteLogs(
+                    std::filesystem::path{Adapter::ToNative(path)});
+            },
+        .GetLogsStorageSize =
+            +[](void const* instance, Safe::StringView const path) {
+                return static_cast<Plugin const*>(instance)->GetLogsStorageSize(
+                    std::filesystem::path{Adapter::ToNative(path)});
+            },
+        .GetLogsStoragePath =
+            +[](void const* instance, Safe::StringView const path) {
+                static thread_local std::string storage_path{};
+                storage_path = static_cast<Plugin const*>(instance)
+                                   ->GetLogsStoragePath(std::filesystem::path{Adapter::ToNative(path)})
+                                   .string();
+                return Adapter::ToSafe(std::string_view{storage_path});
             },
     };
 }

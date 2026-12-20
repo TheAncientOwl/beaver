@@ -5,7 +5,7 @@
 ///
 /// @file RegexTaggedTextFile.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.1
+/// @version 9.2
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -131,6 +131,56 @@ void RegexTaggedTextFile::LoadSettings()
     catch (const std::exception& e)
     {
         LOG_ERROR("::LoadSettings(): Failed to parse import settings: {}", e.what());
+    }
+}
+
+std::string RegexTaggedTextFile::GetConfiguration() const
+{
+    nlohmann::json tags = nlohmann::json::array();
+    for (auto const& tag : m_regex_tags.GetBack())
+    {
+        tags.push_back(
+            nlohmann::json{
+                {"id", tag->id.ToString()},
+                {"display_name", tag->display_name},
+                {"regex_data", tag->regex_data},
+                {"visible", tag->visible}});
+    }
+
+    return nlohmann::json{{"tags", tags}, {"import", m_settings.import_params}}.dump();
+}
+
+bool RegexTaggedTextFile::SetConfiguration(std::string_view const configuration)
+{
+    if (configuration.empty())
+    {
+        return false;
+    }
+
+    try
+    {
+        auto const config = nlohmann::json::parse(configuration);
+        Data::RegexTags tags{};
+        for (auto const& tag_json : config.at("tags"))
+        {
+            auto tag = std::make_shared<Data::RegexTag>();
+            tag->id = Beaver::API::LogsPlugin::UniqueID{tag_json.at("id").get<std::string>()};
+            tag->display_name = tag_json.at("display_name").get<std::string>();
+            tag->regex_data = tag_json.at("regex_data").get<std::string>();
+            tag->visible = tag_json.at("visible").get<bool>();
+            tags.push_back(std::move(tag));
+        }
+
+        auto import_params = config.at("import").get<Data::Settings::ImportMultithreadingParams>();
+        m_settings.import_params = import_params;
+        m_regex_tags.UpdateBackBufferCopy([&tags](Data::RegexTags& back) { back = std::move(tags); });
+        m_regex_tags.SyncFrontBufferCopy();
+        return true;
+    }
+    catch (std::exception const& error)
+    {
+        LOG_ERROR("::SetConfiguration(): invalid configuration: {}", error.what());
+        return false;
     }
 }
 

@@ -5,12 +5,13 @@
 ///
 /// @file Data.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.14
+/// @version 0.15
 /// @brief General data.
 ///
 
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -107,6 +108,19 @@ struct VisibleLogs
 {
     Beaver::API::LogsPlugin::Private::ABI::Unsafe::IndexToLogRowMap logs{};
 };
+
+struct ImportedLog
+{
+    std::filesystem::path path{};
+    std::filesystem::path plugin_path{};
+    std::filesystem::path storage_path{};
+    std::string plugin_display_name{};
+    std::string plugin_directory_name{};
+    std::string plugin_configuration{};
+};
+
+void UpsertImportedLog(std::vector<ImportedLog>& logs, ImportedLog log);
+bool RemoveImportedLog(std::vector<ImportedLog>& logs, std::filesystem::path const& path);
 
 struct SharedFilterMetadata
 {

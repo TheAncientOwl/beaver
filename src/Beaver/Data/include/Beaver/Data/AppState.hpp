@@ -5,7 +5,7 @@
 ///
 /// @file AppState.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.23
+/// @version 0.24
 /// @brief Application state.
 ///
 
@@ -67,10 +67,12 @@ struct AppState
         bool filters{true};
         bool settings{true};
         bool about{true};
+        bool storage{true};
     } views_active{};
 
     struct
     {
+        std::vector<Data::Logs::ImportedLog> imported{};
         Graphite::Common::DataStructures::TSwapDoubleBuffer<Data::Logs::VisibleLogs> visible{};
         std::vector<Beaver::API::LogsPlugin::ColumnDetails> table_header{};
 
