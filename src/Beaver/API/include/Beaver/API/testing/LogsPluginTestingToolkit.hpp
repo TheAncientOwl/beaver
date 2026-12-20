@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.2
+/// @version 2.3
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
@@ -204,7 +204,9 @@ protected:
             auto const& plugin_log = index_to_log_row_map.at(index);
             auto const& generated_log = m_generated_logs[index];
 
-            EXPECT_EQ(plugin_log.data.size(), generated_log.size());
+            EXPECT_TRUE(
+                plugin_log.data.size() == generated_log.size() ||
+                (plugin_log.data.size() == generated_log.size() + 1 && plugin_log.data.back().empty()));
             for (std::size_t field_idx = 0; field_idx < generated_log.size(); ++field_idx)
             {
                 EXPECT_EQ(plugin_log.data[field_idx], generated_log[field_idx]);
@@ -259,7 +261,9 @@ protected:
             auto const& plugin_log = index_to_log_row_map.at(index);
             auto const& generated_log = m_generated_logs[index];
 
-            EXPECT_EQ(plugin_log.data.size(), generated_log.size())
+            EXPECT_TRUE(
+                plugin_log.data.size() == generated_log.size() ||
+                (plugin_log.data.size() == generated_log.size() + 1 && plugin_log.data.back().empty()))
                 << "Size mismatch at index: " << index;
             for (std::size_t field_idx = 0; field_idx < generated_log.size(); ++field_idx)
             {
@@ -397,7 +401,10 @@ protected:
 
         auto const table_header = logs_plugin.GetTableHeader();
         EXPECT_FALSE(table_header.empty());
-        EXPECT_EQ(table_header.size(), m_generated_logs.front().size());
+        EXPECT_TRUE(
+            table_header.size() == m_generated_logs.front().size() ||
+            (table_header.size() == m_generated_logs.front().size() + 1 &&
+             table_header.back().display_name.starts_with("Unparsed")));
     }
 
     void RunTestGeneratedDataIntegrity()

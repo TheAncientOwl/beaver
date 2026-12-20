@@ -5,7 +5,7 @@
 ///
 /// @file SQLiteStorage.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.11
+/// @version 9.12
 /// @brief Implementation of @see SQLiteStorage.hpp
 ///
 
@@ -279,11 +279,11 @@ bool SQLiteStorage::ReadRowsByIDsInto(
             }
 
             auto& row = *it->second;
-            if (row.size() != m_fields.size())
+            if (row.empty())
             {
                 row.resize(m_fields.size());
             }
-            for (std::size_t index = 0; index < m_fields.size(); ++index)
+            for (std::size_t index = 0; index < row.size() && index < m_fields.size(); ++index)
             {
                 auto const* value = sqlite3_column_text(statement, static_cast<int>(index + 1));
                 auto& field = row[index];

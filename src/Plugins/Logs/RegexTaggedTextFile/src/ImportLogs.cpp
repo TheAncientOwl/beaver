@@ -5,7 +5,7 @@
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.9
+/// @version 9.10
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -404,13 +404,15 @@ public:
         std::size_t const available_batches_per_worker,
         std::size_t const batch_capacity,
         std::size_t const target_slice_bytes,
-        std::atomic<std::size_t>& logs_operation_progress)
+        std::atomic<std::size_t>& logs_operation_progress,
+        std::atomic<std::size_t>& unparsed_logs_count)
         : m_shared_regex(shared_regex)
         , m_row_fields_count(row_fields_count)
         , m_sqlite_storages(sqlite_storages)
         , m_workers_count(workers_count)
         , m_batch_capacity(batch_capacity)
         , m_logs_operation_progress(logs_operation_progress)
+        , m_unparsed_logs_count(unparsed_logs_count)
     {
         LOG_SCOPE("::GlobalLogsImporter()");
         m_tasks_per_shard.reserve(mapped_file_slices.size());
@@ -548,7 +550,7 @@ public:
                         {
                             auto* row_base = chunk->GetRow(chunk->active_populated_rows++);
 
-                            for (std::size_t i = 0; i < num_captures && i < m_row_fields_count; ++i)
+                            for (std::size_t i = 0; i < num_captures && i + 1 < m_row_fields_count; ++i)
                             {
                                 if (capture_results[i].data() != nullptr)
                                 {
@@ -560,6 +562,21 @@ public:
                                     row_base[i] = {};
                                 }
                             }
+
+                            if (chunk->active_populated_rows == m_batch_capacity)
+                            {
+                                chunks_queue.Submit(std::move(chunk));
+                                chunk = chunks_queue.Acquire();
+                                chunk->shard_id = task.shard_id;
+                                chunk->task_id = task.task_id;
+                                chunk->local_chunk_idx = local_chunk_idx++;
+                            }
+                        }
+                        else
+                        {
+                            auto* row_base = chunk->GetRow(chunk->active_populated_rows++);
+                            row_base[m_row_fields_count - 1] = line_piece;
+                            m_unparsed_logs_count.fetch_add(1, std::memory_order_relaxed);
 
                             if (chunk->active_populated_rows == m_batch_capacity)
                             {
@@ -594,6 +611,7 @@ private:
     std::size_t m_batch_capacity;
     std::size_t m_initial_pool_size;
     std::atomic<std::size_t>& m_logs_operation_progress;
+    std::atomic<std::size_t>& m_unparsed_logs_count;
 
     std::vector<std::size_t> m_tasks_per_shard{};
     std::vector<ParserTask> m_all_tasks{};
@@ -678,6 +696,7 @@ void RegexTaggedTextFile::ImportLogs(std::filesystem::path const& path)
     {
         LOG_SCOPE("::ImportLogs()::GlobalSliceWorkers()");
 
+        std::atomic<std::size_t> unparsed_logs_count{0};
         Utility::Multithreading::LogsImporter importer(
             mapped_file_slices,
             shared_regex,
@@ -687,9 +706,21 @@ void RegexTaggedTextFile::ImportLogs(std::filesystem::path const& path)
             static_cast<std::size_t>(m_settings.import_params.available_batches_per_worker),
             static_cast<std::size_t>(m_settings.import_params.batch_capacity),
             static_cast<std::size_t>(m_settings.import_params.file_target_slice_mb) * 1024 * 1024,
-            m_logs_operation_progress);
+            m_logs_operation_progress,
+            unparsed_logs_count);
 
         importer.Run();
+        auto const unparsed_count = unparsed_logs_count.load(std::memory_order_relaxed);
+        if (unparsed_count > 0)
+        {
+            m_imported_logs_header.back().display_name =
+                "Unparsed (" + std::to_string(unparsed_count) + ")";
+            LOG_WARN("::ImportLogs(): {} log line(s) could not be parsed", unparsed_count);
+        }
+        else
+        {
+            m_imported_logs_header.pop_back();
+        }
     }
 
     {

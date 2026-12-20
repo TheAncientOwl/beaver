@@ -5,7 +5,7 @@ players.txt
 app.graphite.log
 app.graphite.logger.cfg
 .cache
-benchmark_logs.*
+benchmark_logs*
 .beaver
 Testing/*
 .vscode/settings.json

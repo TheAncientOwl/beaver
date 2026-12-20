@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.27
+/// @version 0.28
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -147,6 +147,23 @@ void LogsTableView::RenderLogsTable()
     {
         LOG_TRACE("::RenderLogsTable(): Received empty header");
         return;
+    }
+
+    for (auto const& header : table_header)
+    {
+        if (header.display_name.starts_with("Unparsed ("))
+        {
+            auto const count_begin = header.display_name.find('(') + 1;
+            auto const count_end = header.display_name.find(')', count_begin);
+            auto const unparsed_count = header.display_name.substr(
+                count_begin,
+                count_end == std::string_view::npos ? std::string_view::npos : count_end - count_begin);
+            ImGui::TextColored(
+                ImVec4(0.95f, 0.65f, 0.2f, 1.0f),
+                "%s log lines could not be parsed and are available in the Unparsed column.",
+                std::string{unparsed_count}.c_str());
+            break;
+        }
     }
 
     ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(10, 5));
