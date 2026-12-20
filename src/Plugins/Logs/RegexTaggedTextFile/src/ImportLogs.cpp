@@ -5,7 +5,7 @@
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.11
+/// @version 9.12
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -952,13 +952,6 @@ bool RegexTaggedTextFile::LoadLogs(std::filesystem::path const& path)
 bool RegexTaggedTextFile::DeleteLogs(std::filesystem::path const& path)
 {
     auto const database_path = MakeDatabasePath(path);
-    std::error_code error{};
-    auto const removed = std::filesystem::remove_all(database_path, error);
-    if (error)
-    {
-        LOG_ERROR("::DeleteLogs(): failed to remove '{}': {}", database_path, error.message());
-        return false;
-    }
 
     if (m_last_imported_logs_path && *m_last_imported_logs_path == path)
     {
@@ -967,6 +960,14 @@ bool RegexTaggedTextFile::DeleteLogs(std::filesystem::path const& path)
         m_imported_logs_header.clear();
         m_total_logs_imported = 0;
         m_last_imported_logs_path.reset();
+    }
+
+    std::error_code error{};
+    auto const removed = std::filesystem::remove_all(database_path, error);
+    if (error)
+    {
+        LOG_ERROR("::DeleteLogs(): failed to remove '{}': {}", database_path, error.message());
+        return false;
     }
 
     return removed > 0 || !std::filesystem::exists(database_path);
