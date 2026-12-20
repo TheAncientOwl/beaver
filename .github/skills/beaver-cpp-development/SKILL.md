@@ -17,15 +17,15 @@ tasks. It complements, and does not replace, repository documentation.
    - `src/Graphite/` framework/application infrastructure.
    - `src/Beaver/API/` plugin-facing contracts and shared data.
    - `src/Plugins/Logs/` logs plugins.
-3. Trace includes and CMake targets before editing. Plugin generations are
-   separate implementations; do not copy code blindly between V1-V9.
+3. Trace includes and CMake targets before editing. Archived plugin generations
+   are not active implementations; do not copy them into active plugin code.
 
 ## Logs-plugin workflow
 
-For `src/Plugins/Logs/Text/RegexTags/VN/`:
+For `src/Plugins/Logs/RegexTaggedTextFile/`:
 
-- Confirm the requested plugin version and whether the change belongs in shared
-  API code or only that version.
+- Confirm whether the change belongs in shared API code or only the
+  `RegexTaggedTextFile` plugin.
 - Read the plugin's `CMakeLists.txt`, interface headers, implementation headers,
   and `test/` directory.
 - Keep `IBeaverLogsPlugin` lifecycle and method semantics consistent. Any ABI

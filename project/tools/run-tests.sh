@@ -142,14 +142,10 @@ elif [[ -z "$LABEL" && ${#TARGETS[@]} -gt 0 ]]; then
         target="${TARGETS[$i]}"
         if [[ "$target" == "unit_tests__beaver_application" ]]; then
             REGEX+="^Beaver"
-        elif [[ "$target" =~ regex_tags__v([0-9]+)_sqlite_storage ]]; then
-            REGEX+="Text_RegexTags_V${BASH_REMATCH[1]}_SQLiteStorageTest"
-        elif [[ "$target" == test__beaver_logs_plugin__text__regex_tags__v* ]]; then
-            target_version="${target##*__v}"
-            target_version="${target_version%%_*}"
-            REGEX+="Text_RegexTags_V${target_version}_LogsPluginWrapper"
-        elif [[ "$target" =~ regex_tags__v([0-9]+) ]]; then
-            REGEX+="(Text_RegexTags_V${BASH_REMATCH[1]}|RegexTags_V${BASH_REMATCH[1]}|V${BASH_REMATCH[1]}_)"
+        elif [[ "$target" == "unit_tests__beaver_logs_plugin__regex_tagged_text_file_sqlite_storage" ]]; then
+            REGEX+="RegexTaggedTextFile_SQLiteStorageTest"
+        elif [[ "$target" == "test__beaver_logs_plugin__regex_tagged_text_file" ]]; then
+            REGEX+="RegexTaggedTextFile_LogsPluginWrapper"
         else
             REGEX+="$target"
         fi

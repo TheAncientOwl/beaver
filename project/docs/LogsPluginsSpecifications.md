@@ -189,9 +189,8 @@ struct FilteredLog
 - `V8` faster filtering than `V7`
 - `V7` faster filtering disable than `V8`
 
-## 9. `Plugins/Logs/Text/RegexTags/V9`
+## `Plugins/Logs/RegexTaggedTextFile`
 
-- Improvement over `Plugins/Logs/Text/RegexTags/V8`
 - Regex engine: google RE2
 - Storage: SQLite3
 - Better import architecture
