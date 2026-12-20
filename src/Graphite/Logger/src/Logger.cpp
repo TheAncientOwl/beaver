@@ -5,7 +5,7 @@
 ///
 /// @file Logger.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.19
+/// @version 1.20
 /// @brief Implementation of @see Logger.hpp.
 ///
 
@@ -38,8 +38,11 @@ static std::mutex& GetWriteMutex()
 
 GRAPHITE_LOGGER_API Logger& GetLogger()
 {
-    static Logger g_logger{};
-    return g_logger;
+    // The logger lives in a shared library and may outlive executable static
+    // destruction on Windows. Keep the singleton process-lifetime allocated;
+    // callers/tests that need orderly worker shutdown use Logger::Shutdown().
+    static Logger* g_logger = new Logger{};
+    return *g_logger;
 }
 
 GlobalLogLevel::GlobalLogLevel(ELogLevel const p_level, std::string p_icon, std::string p_label, ImVec4 const p_color)

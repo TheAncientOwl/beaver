@@ -5,22 +5,29 @@
 
 #include <gtest/gtest.h>
 
+#include "Beaver/API/LogsPlugin/Private/ABI/Adapter.hpp"
 #include "Beaver/Common/Utility/Math.hpp"
 #include "Beaver/Data/AppState.hpp"
 #include "Beaver/SentinelPlugins/Logs/SentinelLogsPlugin.hpp"
-#include "Beaver/API/LogsPlugin/Private/ABI/Adapter.hpp"
 #include "FiltersViewActions.hpp"
+#include "Graphite/Logger.hpp"
 #include "LogsTableViewActions.hpp"
 
 namespace {
+
+struct LoggerAutoShutdown
+{
+    ~LoggerAutoShutdown() { Graphite::Logger::GetLogger().Shutdown(); }
+};
+
+static LoggerAutoShutdown logger_auto_shutdown;
 
 void SyncApplicationFilters(Beaver::Application::AppState& state)
 {
     state.filters.tabs.SyncFrontBufferCopy();
 }
 
-Beaver::Application::Data::Filters::Tab::Ptr FirstTab(
-    Beaver::Application::AppState& state)
+Beaver::Application::Data::Filters::Tab::Ptr FirstTab(Beaver::Application::AppState& state)
 {
     state.filters.tabs.SyncFrontBufferCopy();
     return state.filters.tabs.GetFront().front();
@@ -71,8 +78,9 @@ TEST(BeaverApplicationDefaultStateTest, HasIndependentFrontAndBackDefaultBuffers
     auto& back_tabs = state.filters.tabs.GetBack();
     EXPECT_NE(&front_tabs, &back_tabs);
 
-    state.filters.tabs.Init(std::vector<Beaver::Application::Data::Filters::Tab::Ptr>{},
-                            std::vector<Beaver::Application::Data::Filters::Tab::Ptr>{});
+    state.filters.tabs.Init(
+        std::vector<Beaver::Application::Data::Filters::Tab::Ptr>{},
+        std::vector<Beaver::Application::Data::Filters::Tab::Ptr>{});
     EXPECT_TRUE(state.filters.tabs.GetFront().empty());
     EXPECT_TRUE(state.filters.tabs.GetBack().empty());
 }
@@ -130,8 +138,9 @@ TEST(BeaverSentinelPluginTest, ReportsSentinelIdentityAndEmptyData)
     EXPECT_TRUE(plugin.GetTableHeader().empty());
     EXPECT_EQ(plugin.GetLogsOperationTarget(), 0);
     EXPECT_EQ(plugin.GetLogsOperationProgress(), 0);
-    EXPECT_EQ(plugin.GetLogsOperationUnit(),
-              Beaver::API::LogsPlugin::Private::ABI::Safe::ELogsOperationUnit::Logs);
+    EXPECT_EQ(
+        plugin.GetLogsOperationUnit(),
+        Beaver::API::LogsPlugin::Private::ABI::Safe::ELogsOperationUnit::Logs);
 }
 
 TEST(BeaverSentinelPluginTest, NavigationAndImportDoNotProduceLogs)
@@ -156,8 +165,7 @@ TEST(BeaverAbiAdapterTest, UniqueIDRoundTripsThroughSafeRepresentation)
 {
     auto const native = Graphite::Common::Utility::UniqueID::Generate();
     auto const safe = Beaver::API::LogsPlugin::Private::ABI::Adapter::ToSafe(native);
-    auto const round_trip =
-        Beaver::API::LogsPlugin::Private::ABI::Adapter::ToNative(safe);
+    auto const round_trip = Beaver::API::LogsPlugin::Private::ABI::Adapter::ToNative(safe);
 
     EXPECT_EQ(native.ToString(), round_trip.ToString());
 }
@@ -181,16 +189,15 @@ TEST(BeaverAbiAdapterTest, ConvertsConditionFlagsAndData)
         .column_index = 3,
         .data = {.data = data, .size = sizeof(data) - 1},
         .flags = static_cast<std::uint8_t>(
-            Beaver::API::LogsPlugin::Private::ABI::Safe::EConditionFlag::IsRegex) |
-            static_cast<std::uint8_t>(
-                Beaver::API::LogsPlugin::Private::ABI::Safe::EConditionFlag::IsCaseSensitive)};
+                     Beaver::API::LogsPlugin::Private::ABI::Safe::EConditionFlag::IsRegex) |
+                 static_cast<std::uint8_t>(
+                     Beaver::API::LogsPlugin::Private::ABI::Safe::EConditionFlag::IsCaseSensitive)};
 
     auto const native = Beaver::API::LogsPlugin::Private::ABI::Adapter::ToNative(safe);
     EXPECT_EQ(native.column_index, 3);
     EXPECT_EQ(native.data, "error");
     EXPECT_TRUE(native[Beaver::API::LogsPlugin::Private::ABI::Safe::EConditionFlag::IsRegex]);
-    EXPECT_TRUE(native[
-        Beaver::API::LogsPlugin::Private::ABI::Safe::EConditionFlag::IsCaseSensitive]);
+    EXPECT_TRUE(native[Beaver::API::LogsPlugin::Private::ABI::Safe::EConditionFlag::IsCaseSensitive]);
 }
 
 TEST(BeaverFilterActionRegressionTest, AddTabCreatesActiveTabFilterAndCondition)
@@ -216,8 +223,7 @@ TEST(BeaverFilterActionRegressionTest, AddTabCreatesActiveTabFilterAndCondition)
 
     auto const conditions = filters.front()->conditions.GetBack();
     ASSERT_EQ(conditions.size(), 1);
-    EXPECT_TRUE((*conditions.front())[
-        Beaver::Application::Data::Filters::EConditionFlag::IsEquals]);
+    EXPECT_TRUE((*conditions.front())[Beaver::Application::Data::Filters::EConditionFlag::IsEquals]);
 }
 
 TEST(BeaverFilterActionRegressionTest, RemoveLastTabCreatesReplacement)
@@ -312,10 +318,7 @@ TEST(BeaverFilterActionRegressionTest, AddTabMarksFiltersUnsavedAndUnapplied)
 TEST(BeaverLogsTableActionTest, MergeRangesOrdersOverlapsAndAdjacentRanges)
 {
     std::vector<Beaver::API::LogsPlugin::Range> ranges{
-        {.begin = 8, .end = 10},
-        {.begin = 1, .end = 3},
-        {.begin = 3, .end = 5},
-        {.begin = 4, .end = 7}};
+        {.begin = 8, .end = 10}, {.begin = 1, .end = 3}, {.begin = 3, .end = 5}, {.begin = 4, .end = 7}};
 
     auto const merged =
         Beaver::Application::Views::Actions::LogsTableView::Utility::MergeRanges(ranges);
@@ -337,9 +340,7 @@ TEST(BeaverLogsTableActionTest, MergeRangesHandlesEmptyInput)
 TEST(BeaverLogsTableActionTest, MergeRangesHandlesNestedRanges)
 {
     std::vector<Beaver::API::LogsPlugin::Range> ranges{
-        {.begin = 2, .end = 8},
-        {.begin = 3, .end = 4},
-        {.begin = 1, .end = 2}};
+        {.begin = 2, .end = 8}, {.begin = 3, .end = 4}, {.begin = 1, .end = 2}};
 
     auto const merged =
         Beaver::Application::Views::Actions::LogsTableView::Utility::MergeRanges(ranges);
