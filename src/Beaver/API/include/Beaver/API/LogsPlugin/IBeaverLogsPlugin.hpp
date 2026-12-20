@@ -5,7 +5,7 @@
 ///
 /// @file IBeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.3
+/// @version 1.4
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -191,9 +191,7 @@ public:
         return ABI::Safe::ColumnsDetailsSpan{                                                              \
             .data = safe_columns.data(), .size = safe_columns.size()};                                     \
     }                                                                                                      \
-    }                                                                                                      \
-                                                                                                           \
-    extern "C" GRAPHITE_EXPORT void CreateBeaverLogsPluginAPI(                                             \
+    inline void PopulateBeaverLogsPluginAPI(                                                               \
         Beaver::API::LogsPlugin::Private::LogsPluginAPI* out_api)                                          \
     {                                                                                                      \
         using Plugin = PluginClass;                                                                        \
@@ -419,4 +417,11 @@ public:
                     return Adapter::ToSafe(std::string_view{storage_path});                                \
                 },                                                                                         \
         };                                                                                                 \
+    }                                                                                                      \
+    }                                                                                                      \
+                                                                                                           \
+    extern "C" GRAPHITE_EXPORT void CreateBeaverLogsPluginAPI(                                             \
+        Beaver::API::LogsPlugin::Private::LogsPluginAPI* out_api)                                          \
+    {                                                                                                      \
+        PopulateBeaverLogsPluginAPI(out_api);                                                              \
     }
