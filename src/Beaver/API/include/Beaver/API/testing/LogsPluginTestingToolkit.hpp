@@ -5,17 +5,21 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.1
+/// @version 2.2
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
 #pragma once
 
 #include <array>
+#include <cctype>
+#include <chrono>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include <iomanip>
 #include <memory>
 #include <random>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -82,8 +86,16 @@ protected:
     {
         Graphite::Logger::DisableAllScopes();
 
-        m_tmp_path = std::filesystem::temp_directory_path() / "beaver_test_tmp";
-        std::filesystem::create_directories(m_tmp_path);
+        auto const timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        auto const nonce = std::random_device{}();
+        std::size_t attempt{0};
+        do
+        {
+            m_tmp_path = std::filesystem::temp_directory_path() /
+                         ("beaver_test_" + std::to_string(timestamp) + "_" + std::to_string(nonce) +
+                          "_" + std::to_string(attempt));
+            ++attempt;
+        } while (!std::filesystem::create_directory(m_tmp_path));
 
         m_wrapper = std::make_unique<TWrapper>();
         m_wrapper->Setup(m_tmp_path);
@@ -126,10 +138,17 @@ protected:
 
         for (std::size_t log_idx = 1; log_idx <= m_config.logs_count; ++log_idx)
         {
+            auto const seconds_since_noon = log_idx - 1;
+            auto const hour = 12 + seconds_since_noon / 3600;
+            auto const minute = (seconds_since_noon % 3600) / 60;
+            auto const second = seconds_since_noon % 60;
+            std::ostringstream timestamp;
+            timestamp << "2026-01-01 " << std::setfill('0') << std::setw(2) << hour << ':'
+                      << std::setw(2) << minute << ':' << std::setw(2) << second;
+
             m_generated_logs.push_back(
                 LogEntry::Data{
-                    std::string("2026-01-01 12:00:") + (log_idx < 10 ? "0" : "") +
-                        std::to_string(log_idx),
+                    timestamp.str(),
                     std::string(channels[static_cast<std::size_t>(channel_dist(gen))]),
                     std::string(levels[static_cast<std::size_t>(level_dist(gen))]),
                     "Dummy log entry number "s + std::to_string(log_idx) +
@@ -286,6 +305,49 @@ protected:
         EXPECT_TRUE(index_to_log_row_map.empty());
     }
 
+    void RunTestBoundaryAndEmptyRanges()
+    {
+        auto& logs_plugin = m_wrapper->GetLogsPlugin();
+        if (m_generated_logs.empty())
+        {
+            GTEST_SKIP() << "Boundary range test requires at least one generated log";
+        }
+
+        std::vector<Beaver::API::LogsPlugin::Range> const ranges{
+            {0, 1},
+            {m_generated_logs.size() - 1, m_generated_logs.size()},
+            {m_generated_logs.size(), m_generated_logs.size()},
+            {m_generated_logs.size() + 1, m_generated_logs.size() + 2}};
+
+        Beaver::API::LogsPlugin::Private::ABI::Unsafe::IndexToLogRowMap rows{};
+        logs_plugin.GetLogs(
+            ranges,
+            +[](void* user_data,
+                std::size_t const index,
+                Beaver::API::LogsPlugin::Private::ABI::Safe::LogRowData const* data) {
+                auto& logs = *static_cast<decltype(rows)*>(user_data);
+                auto& row = logs[index];
+                row.data.clear();
+                row.data.reserve(data->size);
+                for (auto const& value : std::span{data->data, data->size})
+                {
+                    row.data.emplace_back(value.data, value.size);
+                }
+            },
+            +[](void* user_data,
+                std::size_t const index,
+                Beaver::API::LogsPlugin::Private::ABI::Safe::LogRowMetadata const* metadata) {
+                auto& logs = *static_cast<decltype(rows)*>(user_data);
+                logs[index].metadata =
+                    Beaver::API::LogsPlugin::Private::ABI::Adapter::ToNative(*metadata);
+            },
+            &rows);
+
+        EXPECT_TRUE(rows.contains(0));
+        EXPECT_TRUE(rows.contains(m_generated_logs.size() - 1));
+        EXPECT_FALSE(rows.contains(m_generated_logs.size()));
+    }
+
     void RunTestEmptyAndOverlappingRanges()
     {
         auto& logs_plugin = m_wrapper->GetLogsPlugin();
@@ -338,23 +400,57 @@ protected:
         EXPECT_EQ(table_header.size(), m_generated_logs.front().size());
     }
 
+    void RunTestGeneratedDataIntegrity()
+    {
+        for (std::size_t index = 0; index < m_generated_logs.size(); ++index)
+        {
+            auto const& log = m_generated_logs[index];
+            auto const timestamp = LogEntry::GetTimestamp(log);
+            ASSERT_EQ(timestamp.size(), 19u) << "Timestamp at index " << index;
+            EXPECT_EQ(timestamp[10], ' ');
+            EXPECT_EQ(timestamp[13], ':');
+            EXPECT_EQ(timestamp[16], ':');
+
+            for (auto const position : {0u, 1u, 2u, 3u, 5u, 6u, 8u, 9u, 11u, 12u, 14u, 15u, 17u, 18u})
+            {
+                EXPECT_TRUE(std::isdigit(static_cast<unsigned char>(timestamp[position])))
+                    << "Timestamp at index " << index << " contains an invalid digit";
+            }
+
+            EXPECT_FALSE(LogEntry::GetChannel(log).empty());
+            EXPECT_FALSE(LogEntry::GetLevel(log).empty());
+            EXPECT_FALSE(LogEntry::GetPayload(log).empty());
+        }
+    }
+
     void RunTestNavigationAPI()
     {
         auto& logs_plugin = m_wrapper->GetLogsPlugin();
+        if (m_generated_logs.empty())
+        {
+            GTEST_SKIP() << "Navigation test requires at least one generated log";
+        }
+
         Graphite::Common::Utility::UniqueID const filter_id{
             Graphite::Common::Utility::UniqueID::GetDefault()};
 
-        auto next_index = logs_plugin.GetNextLog(filter_id, 0);
-        ASSERT_TRUE(next_index.has_value());
-        EXPECT_GT(*next_index, 0);
+        if (m_generated_logs.size() > 1)
+        {
+            auto next_index = logs_plugin.GetNextLog(filter_id, 0);
+            ASSERT_TRUE(next_index.has_value());
+            EXPECT_GT(*next_index, 0);
+        }
 
         const std::size_t last_index = logs_plugin.GetTotalLogs();
         auto out_of_bounds_next = logs_plugin.GetNextLog(filter_id, last_index);
         EXPECT_EQ(out_of_bounds_next, 0);
 
-        auto prev_index = logs_plugin.GetPrevLog(filter_id, last_index);
-        ASSERT_TRUE(prev_index.has_value());
-        EXPECT_LT(*prev_index, last_index);
+        if (m_generated_logs.size() > 1)
+        {
+            auto prev_index = logs_plugin.GetPrevLog(filter_id, last_index);
+            ASSERT_TRUE(prev_index.has_value());
+            EXPECT_LT(*prev_index, last_index);
+        }
 
         auto out_of_bounds_prev = logs_plugin.GetPrevLog(filter_id, 0);
         EXPECT_EQ(out_of_bounds_prev, logs_plugin.GetTotalLogs() - 1);
@@ -370,6 +466,17 @@ protected:
 
         logs_plugin.DisableFilters();
         EXPECT_EQ(logs_plugin.GetTotalLogs(), initial_total);
+    }
+
+    void RunTestOperationStatus()
+    {
+        auto& logs_plugin = m_wrapper->GetLogsPlugin();
+        EXPECT_LE(logs_plugin.GetLogsOperationProgress(), logs_plugin.GetLogsOperationTarget());
+        auto const unit = logs_plugin.GetLogsOperationUnit();
+        EXPECT_TRUE(
+            unit == Beaver::API::LogsPlugin::ELogsOperationUnit::Logs ||
+            unit == Beaver::API::LogsPlugin::ELogsOperationUnit::Bytes ||
+            unit == Beaver::API::LogsPlugin::ELogsOperationUnit::None);
     }
 
     void RunTestEnableDisableLifecycle()
@@ -423,6 +530,10 @@ protected:
     {                                                                                          \
         this->RunTestOutOfBoundsQuery();                                                       \
     }                                                                                          \
+    TEST_F(TWrapper##_LogsPluginTest, TestBoundaryAndEmptyRanges)                              \
+    {                                                                                          \
+        this->RunTestBoundaryAndEmptyRanges();                                                 \
+    }                                                                                          \
     TEST_F(TWrapper##_LogsPluginTest, TestEmptyAndOverlappingRanges)                           \
     {                                                                                          \
         this->RunTestEmptyAndOverlappingRanges();                                              \
@@ -431,6 +542,10 @@ protected:
     {                                                                                          \
         this->RunTestMetadataAndHeader();                                                      \
     }                                                                                          \
+    TEST_F(TWrapper##_LogsPluginTest, TestGeneratedDataIntegrity)                              \
+    {                                                                                          \
+        this->RunTestGeneratedDataIntegrity();                                                 \
+    }                                                                                          \
     TEST_F(TWrapper##_LogsPluginTest, TestNavigationAPI)                                       \
     {                                                                                          \
         this->RunTestNavigationAPI();                                                          \
@@ -438,6 +553,10 @@ protected:
     TEST_F(TWrapper##_LogsPluginTest, TestFilterLifecycle)                                     \
     {                                                                                          \
         this->RunTestFilterLifecycle();                                                        \
+    }                                                                                          \
+    TEST_F(TWrapper##_LogsPluginTest, TestOperationStatus)                                     \
+    {                                                                                          \
+        this->RunTestOperationStatus();                                                        \
     }                                                                                          \
     TEST_F(TWrapper##_LogsPluginTest, TestEnableDisableLifecycle)                              \
     {                                                                                          \

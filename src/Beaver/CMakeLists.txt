@@ -58,3 +58,5 @@ target_link_libraries(beaver_app PUBLIC
 target_include_directories(beaver_app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
+
+add_subdirectory(test)

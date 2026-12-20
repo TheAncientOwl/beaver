@@ -5,6 +5,17 @@ target_include_directories(beaver_api_interface INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
+# GoogleTest is needed for standalone clangd of headers in the testing API.
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  SYSTEM
+  GIT_REPOSITORY https://github.com/google/googletest.git
+  GIT_TAG        v1.18.0
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
 # -- 2. Implementation ---
 add_library(beaver_api_impl STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Adapter.cpp
@@ -30,17 +41,11 @@ target_link_libraries(beaver_api_impl PRIVATE
     beaver_api_interface
 )
 
-# --- 1. Testing Interface ---
-include(FetchContent)
-FetchContent_Declare(
-  googletest
-  SYSTEM
-  GIT_REPOSITORY https://github.com/google/googletest.git
-  GIT_TAG        v1.18.0
+target_include_directories(beaver_api_impl PRIVATE
+    ${googletest_SOURCE_DIR}/googletest/include
 )
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(googletest)
 
+# --- 1. Testing Interface ---
 add_library(beaver_api_testing_interface INTERFACE)
 
 target_include_directories(beaver_api_testing_interface INTERFACE

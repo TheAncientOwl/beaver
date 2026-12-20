@@ -9,7 +9,9 @@
 /// @brief Logs::Text::RegexTags::V9::SQLiteStorage Google Test Suite
 ///
 
+#include <chrono>
 #include <filesystem>
+#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,8 +38,10 @@ protected:
     {
         Graphite::Logger::DisableAllScopes();
 
-        m_database_path =
-            std::filesystem::temp_directory_path() / "beaver_v9_sqlite_storage_test.db";
+        auto const timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        m_database_path = std::filesystem::temp_directory_path() /
+            ("beaver_v9_sqlite_storage_" + std::to_string(timestamp) + "_" +
+             std::to_string(std::random_device{}()) + ".db");
         std::filesystem::remove(m_database_path);
     }
 

@@ -27,6 +27,11 @@ struct LogsTableViewActionPayload
     std::vector<Beaver::API::LogsPlugin::Range> visible_logs_indices{};
 };
 
+namespace Utility {
+std::vector<Beaver::API::LogsPlugin::Range> MergeRanges(
+    std::vector<Beaver::API::LogsPlugin::Range>& input_ranges);
+} // namespace Utility
+
 void HandleLogsTableViewsViewAction(AppState& application_state, LogsTableViewActionPayload const& action);
 
 } // namespace Beaver::Application::Views::Actions::LogsTableView
