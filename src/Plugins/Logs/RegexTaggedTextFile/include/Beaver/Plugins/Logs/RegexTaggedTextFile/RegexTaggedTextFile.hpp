@@ -5,7 +5,7 @@
 ///
 /// @file RegexTaggedTextFile.hpp
 /// @author Alexandru Delegeanu
-/// @version 9.2
+/// @version 9.3
 /// @brief Use regex to split log txt line to columns. Store data to flat files
 ///
 
@@ -18,6 +18,7 @@
 
 #include "Graphite/Common/DataStructures/TDoubleBuffer.hpp"
 #include "Graphite/Common/Plugin/GraphiteExport.hpp"
+#include "Graphite/Common/UI/FileDialog.hpp"
 #include "Graphite/Settings/PersistentSettings.hpp"
 #include "SQLite/SQLiteStorage.hpp"
 
@@ -46,6 +47,8 @@ public:
     std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const override final;
     std::string GetConfiguration() const override final;
     bool SetConfiguration(std::string_view configuration) override final;
+    bool ImportConfiguration(std::filesystem::path const& path);
+    bool ExportConfiguration(std::filesystem::path const& path);
 
     std::optional<std::size_t> GetNextLog(
         Beaver::API::LogsPlugin::UniqueID const& filter_id,
@@ -121,6 +124,11 @@ private:
     std::size_t m_total_logs_imported{0};
 
     Data::Settings m_settings{};
+
+    Graphite::Common::UI::FileDialog m_import_configuration_dialog{};
+    Graphite::Common::UI::FileDialog m_export_configuration_dialog{};
+    std::string m_configuration_io_message{};
+    bool m_configuration_io_succeeded{false};
 };
 
 } // namespace Beaver::Plugins::Logs::RegexTaggedTextFile

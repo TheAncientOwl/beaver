@@ -5,7 +5,7 @@
 ///
 /// @file RenderMenu.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.0
+/// @version 9.1
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -115,11 +115,40 @@ void RegexTaggedTextFile::RenderMenu()
 
     m_regex_tags.SyncFrontBufferCopy();
 
-    Graphite::Common::UI::IconButton(ICON_CI_REPO_PULL, "Import", []() {});
+    if (Graphite::Common::UI::IconButton(ICON_CI_REPO_PULL, "Import", []() {}))
+    {
+        m_configuration_io_message.clear();
+        m_import_configuration_dialog.Open(
+            "Import Regex Configurator",
+            Graphite::Common::UI::EFileDialogMode::OpenFile,
+            m_home_path,
+            m_home_path,
+            {{"JSON Configuration", {".json"}}});
+    }
     ImGui::SameLine();
-    Graphite::Common::UI::IconButton(ICON_CI_REPO_PUSH, "Export", []() {});
+    if (Graphite::Common::UI::IconButton(ICON_CI_REPO_PUSH, "Export", []() {}))
+    {
+        m_configuration_io_message.clear();
+        m_export_configuration_dialog.Open(
+            "Export Regex Configurator",
+            Graphite::Common::UI::EFileDialogMode::SaveFile,
+            m_home_path,
+            m_home_path,
+            {{"JSON Configuration", {".json"}}},
+            "RegexTaggedTextFile.json");
+    }
     ImGui::SameLine();
     Utility::RenderRegexTagsPreview(m_regex_tags.GetFront());
+
+    m_import_configuration_dialog.Render();
+    m_export_configuration_dialog.Render();
+
+    if (!m_configuration_io_message.empty())
+    {
+        auto const color = m_configuration_io_succeeded ? ImVec4{0.2f, 0.8f, 0.2f, 1.0f}
+                                                        : ImVec4{1.0f, 0.35f, 0.35f, 1.0f};
+        ImGui::TextColored(color, "%s", m_configuration_io_message.c_str());
+    }
 
     ImGui::BeginDisabled(m_logs_operation_progress != 0);
     if (ImGui::BeginTable(

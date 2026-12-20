@@ -5,12 +5,13 @@
 ///
 /// @file FileDialog.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.2
+/// @version 0.3
 /// @brief File dialog UI component for selecting files and directories.
 ///
 
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -63,15 +64,18 @@ public:
      *
      * @param title Dialog window title
      * @param mode Dialog mode (open, save, directory, etc.)
+     * @param home_path Home directory path
      * @param initial_path Starting directory path
      * @param filters File filters to apply
+     * @param suggested_file_name Default file name used in save mode
      */
     void Open(
         std::string const& title,
         EFileDialogMode const mode = EFileDialogMode::OpenFile,
         std::filesystem::path const& home_path = std::filesystem::current_path(),
         std::filesystem::path const& initial_path = std::filesystem::current_path(),
-        std::vector<FileFilter> const& filters = {});
+        std::vector<FileFilter> const& filters = {},
+        std::filesystem::path const& suggested_file_name = {});
 
     /**
      * @brief Renders the file dialog UI
@@ -117,6 +121,7 @@ private:
         bool is_open{false};
         bool show_dialog{false};
         std::filesystem::path home_path;
+        std::array<char, 256> save_file_name{};
     };
 
     State m_state;

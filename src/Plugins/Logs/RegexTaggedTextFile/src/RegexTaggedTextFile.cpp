@@ -5,10 +5,12 @@
 ///
 /// @file RegexTaggedTextFile.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.2
+/// @version 9.3
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
+#include <fstream>
+#include <iterator>
 #include <string>
 
 #include "Beaver/Plugins/Logs/RegexTaggedTextFile/RegexTaggedTextFile.hpp"
@@ -22,7 +24,23 @@ BEAVER_REGISTER_LOGS_PLUGIN(Beaver::Plugins::Logs::RegexTaggedTextFile::RegexTag
 
 namespace Beaver::Plugins::Logs::RegexTaggedTextFile {
 
-RegexTaggedTextFile::RegexTaggedTextFile() = default;
+RegexTaggedTextFile::RegexTaggedTextFile()
+{
+    m_import_configuration_dialog.SetSelectionCallback(
+        [this](Graphite::Common::UI::FileDialogResult const& result) {
+            if (result.was_selected)
+            {
+                ImportConfiguration(result.path);
+            }
+        });
+    m_export_configuration_dialog.SetSelectionCallback(
+        [this](Graphite::Common::UI::FileDialogResult const& result) {
+            if (result.was_selected)
+            {
+                ExportConfiguration(result.path);
+            }
+        });
+}
 RegexTaggedTextFile::~RegexTaggedTextFile() = default;
 
 std::string_view RegexTaggedTextFile::GetDisplayName() const
@@ -182,6 +200,68 @@ bool RegexTaggedTextFile::SetConfiguration(std::string_view const configuration)
         LOG_ERROR("::SetConfiguration(): invalid configuration: {}", error.what());
         return false;
     }
+}
+
+bool RegexTaggedTextFile::ImportConfiguration(std::filesystem::path const& path)
+{
+    if (m_logs_operation_progress != 0)
+    {
+        m_configuration_io_message = "Cannot import configuration while logs are being processed.";
+        m_configuration_io_succeeded = false;
+        LOG_WARN("::ImportConfiguration(): {}", m_configuration_io_message);
+        return false;
+    }
+
+    std::ifstream file{path, std::ios::binary};
+    if (!file.is_open())
+    {
+        m_configuration_io_message = std::format("Failed to open configuration file: {}", path);
+        m_configuration_io_succeeded = false;
+        LOG_ERROR("::ImportConfiguration(): {}", m_configuration_io_message);
+        return false;
+    }
+
+    std::string const contents{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+    if (!SetConfiguration(contents))
+    {
+        m_configuration_io_message = std::format("Invalid configuration file: {}", path);
+        m_configuration_io_succeeded = false;
+        return false;
+    }
+
+    SaveRegexTags(m_regex_tags.GetFront());
+    SaveSettings();
+
+    m_configuration_io_message = std::format("Imported configuration from: {}", path);
+    m_configuration_io_succeeded = true;
+    LOG_INFO("::ImportConfiguration(): {}", m_configuration_io_message);
+    return true;
+}
+
+bool RegexTaggedTextFile::ExportConfiguration(std::filesystem::path const& path)
+{
+    std::ofstream file{path, std::ios::binary | std::ios::trunc};
+    if (!file.is_open())
+    {
+        m_configuration_io_message = std::format("Failed to open configuration file: {}", path);
+        m_configuration_io_succeeded = false;
+        LOG_ERROR("::ExportConfiguration(): {}", m_configuration_io_message);
+        return false;
+    }
+
+    file << nlohmann::json::parse(GetConfiguration()).dump(4) << '\n';
+    if (!file)
+    {
+        m_configuration_io_message = std::format("Failed to write configuration file: {}", path);
+        m_configuration_io_succeeded = false;
+        LOG_ERROR("::ExportConfiguration(): {}", m_configuration_io_message);
+        return false;
+    }
+
+    m_configuration_io_message = std::format("Exported configuration to: {}", path);
+    m_configuration_io_succeeded = true;
+    LOG_INFO("::ExportConfiguration(): {}", m_configuration_io_message);
+    return true;
 }
 
 void RegexTaggedTextFile::UpdateImportedLogsHeader(std::vector<std::shared_ptr<Data::RegexTag>> const& tags)

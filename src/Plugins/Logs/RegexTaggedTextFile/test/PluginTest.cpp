@@ -5,7 +5,7 @@
 ///
 /// @file PluginTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.3
+/// @version 9.4
 /// @brief Logs::Text::RegexTaggedTextFile:: Google Test Suite
 ///
 
@@ -293,6 +293,52 @@ TEST(RegexTaggedTextFile_CachedStorageTest, DeleteRemovesStorageButKeepsSourceFi
     EXPECT_FALSE(std::filesystem::exists(storage_path));
     EXPECT_TRUE(std::filesystem::exists(source_path));
 
+    plugin.OnDisable({});
+    std::error_code error{};
+    std::filesystem::remove_all(home, error);
+}
+
+TEST(RegexTaggedTextFile_ConfigurationTest, ImportsAndExportsConfigurationFiles)
+{
+    auto const home =
+        std::filesystem::temp_directory_path() /
+        ("beaver_config_file_" + Graphite::Common::Utility::UniqueID::Generate().ToString());
+    std::filesystem::create_directories(home);
+    auto const import_path = home / "import.json";
+    auto const export_path = home / "export.json";
+
+    Beaver::Plugins::Logs::RegexTaggedTextFile::RegexTaggedTextFile plugin{};
+    plugin.OnEnable({.plugin_home_path = home});
+
+    auto configuration = nlohmann::json::parse(plugin.GetConfiguration());
+    configuration["tags"][0]["display_name"] = "Imported Timestamp";
+    configuration["import"]["workers_count"] = 7;
+    {
+        std::ofstream file{import_path};
+        file << configuration.dump(4);
+    }
+
+    ASSERT_TRUE(plugin.ImportConfiguration(import_path));
+    EXPECT_EQ(nlohmann::json::parse(plugin.GetConfiguration()), configuration);
+    ASSERT_TRUE(plugin.ExportConfiguration(export_path));
+    std::ifstream exported_file{export_path};
+    nlohmann::json exported_configuration{};
+    exported_file >> exported_configuration;
+    EXPECT_EQ(exported_configuration, configuration);
+
+    Beaver::Plugins::Logs::RegexTaggedTextFile::RegexTaggedTextFile reloaded_plugin{};
+    reloaded_plugin.OnEnable({.plugin_home_path = home});
+    EXPECT_EQ(nlohmann::json::parse(reloaded_plugin.GetConfiguration()), configuration);
+
+    auto const before_invalid_import = plugin.GetConfiguration();
+    {
+        std::ofstream file{import_path};
+        file << R"({"tags": "invalid"})";
+    }
+    EXPECT_FALSE(plugin.ImportConfiguration(import_path));
+    EXPECT_EQ(plugin.GetConfiguration(), before_invalid_import);
+
+    reloaded_plugin.OnDisable({});
     plugin.OnDisable({});
     std::error_code error{};
     std::filesystem::remove_all(home, error);

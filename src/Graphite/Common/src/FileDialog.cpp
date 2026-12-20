@@ -5,7 +5,7 @@
 ///
 /// @file FileDialog.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.6
+/// @version 0.7
 /// @brief Implementation of @see Graphite/Common/UI/FileDialog.hpp
 ///
 
@@ -58,7 +58,8 @@ void FileDialog::Open(
     EFileDialogMode mode,
     std::filesystem::path const& home_path,
     std::filesystem::path const& initial_path,
-    std::vector<FileFilter> const& filters)
+    std::vector<FileFilter> const& filters,
+    std::filesystem::path const& suggested_file_name)
 {
     m_state.title = title;
     m_state.mode = mode;
@@ -69,6 +70,9 @@ void FileDialog::Open(
     m_state.is_open = true;
     m_state.show_dialog = true;
     m_state.home_path = home_path;
+    m_state.save_file_name.fill('\0');
+    auto const file_name = suggested_file_name.string();
+    std::strncpy(m_state.save_file_name.data(), file_name.c_str(), m_state.save_file_name.size() - 1);
 }
 
 bool FileDialog::Render()
@@ -305,6 +309,15 @@ void FileDialog::RenderFileList()
                             {
                                 m_state.selected_paths.clear();
                                 m_state.selected_paths.push_back(path);
+                                if (m_state.mode == EFileDialogMode::SaveFile)
+                                {
+                                    auto const file_name = path.filename().string();
+                                    std::strncpy(
+                                        m_state.save_file_name.data(),
+                                        file_name.c_str(),
+                                        m_state.save_file_name.size() - 1);
+                                    m_state.save_file_name.back() = '\0';
+                                }
                             }
                         }
                     }
@@ -362,6 +375,17 @@ void FileDialog::RenderFilterSelector()
 
 void FileDialog::RenderActionButtons()
 {
+    bool file_name_is_valid{true};
+    if (m_state.mode == EFileDialogMode::SaveFile)
+    {
+        ImGui::TextUnformatted("File Name:");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::InputText(
+            "##save_file_name", m_state.save_file_name.data(), m_state.save_file_name.size());
+        file_name_is_valid = m_state.save_file_name.front() != '\0';
+    }
+
     float button_width = 120.0f;
     float spacing = ImGui::GetStyle().ItemSpacing.x;
     float available_width = ImGui::GetContentRegionAvail().x;
@@ -370,10 +394,13 @@ void FileDialog::RenderActionButtons()
 
     bool should_confirm = false;
 
-    if (ImGui::Button("Select", ImVec2(button_width, 0)))
+    ImGui::BeginDisabled(!file_name_is_valid);
+    if (ImGui::Button(
+            m_state.mode == EFileDialogMode::SaveFile ? "Save" : "Select", ImVec2(button_width, 0)))
     {
         should_confirm = true;
     }
+    ImGui::EndDisabled();
 
     ImGui::SameLine();
     if (ImGui::Button("Cancel", ImVec2(button_width, 0)))
@@ -382,11 +409,33 @@ void FileDialog::RenderActionButtons()
         m_state.selected_paths.clear();
     }
 
-    if (should_confirm && !m_state.selected_paths.empty())
+    if (should_confirm)
     {
-        FileDialogResult result;
-        result.path = m_state.selected_paths.front();
-        result.was_selected = true;
+        std::filesystem::path selected_path{};
+        if (m_state.mode == EFileDialogMode::SaveFile)
+        {
+            selected_path = m_state.current_path / m_state.save_file_name.data();
+            if (selected_path.extension().empty() && !m_state.filters.empty())
+            {
+                auto const& extensions = m_state.filters.front().extensions;
+                if (!extensions.empty() && extensions.front() != ".*")
+                {
+                    selected_path += extensions.front();
+                }
+            }
+        }
+        else if (!m_state.selected_paths.empty())
+        {
+            selected_path = m_state.selected_paths.front();
+        }
+
+        if (selected_path.empty())
+        {
+            return;
+        }
+
+        FileDialogResult result{.path = std::move(selected_path), .was_selected = true};
+        m_state.selected_paths = {result.path};
 
         if (m_selection_callback)
         {
