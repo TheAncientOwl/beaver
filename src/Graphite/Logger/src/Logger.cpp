@@ -5,7 +5,7 @@
 ///
 /// @file Logger.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.20
+/// @version 1.21
 /// @brief Implementation of @see Logger.hpp.
 ///
 
@@ -15,7 +15,6 @@
 #include <iomanip>
 #include <iostream>
 #include <print>
-#include <sstream>
 
 #include "IconsCodicons.h"
 
@@ -153,9 +152,8 @@ std::filesystem::path Logger::GetConfigFilePath()
 
 const char* Logger::DefineLogScope(const char* scope)
 {
-    std::println("Logger instance: {}", (void*)&GetLogger());
-
-    std::println("::Graphite::Logger::DefineLogScope(): scope == {}", scope);
+    std::println(
+        "::Graphite::Logger::DefineLogScope(): instance: {} | scope: {}", (void*)&GetLogger(), scope);
     // m_queued_defined_scopes.emplace_back(scope);
 
     std::lock_guard<std::mutex> lock{m_scope_mutex};
