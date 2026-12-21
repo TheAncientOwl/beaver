@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.33
+/// @version 0.34
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -168,12 +168,30 @@ void LogsTableView::RenderLogsTable()
     std::vector<Beaver::API::LogsPlugin::ColumnDetails> table_header{
         table_header_span.begin(), table_header_span.end()};
 
+    auto const unparsed_header =
+        std::find_if(table_header.begin(), table_header.end(), [](auto const& header) {
+            return header.display_name.starts_with("Unparsed");
+        });
+    std::optional<std::size_t> unparsed_column_index{};
+    if (unparsed_header != table_header.end())
+    {
+        unparsed_column_index =
+            static_cast<std::size_t>(std::distance(table_header.begin(), unparsed_header));
+        if (*unparsed_column_index > 0)
+        {
+            std::rotate(
+                table_header.begin(),
+                table_header.begin() + static_cast<std::ptrdiff_t>(*unparsed_column_index),
+                table_header.begin() + static_cast<std::ptrdiff_t>(*unparsed_column_index) + 1);
+        }
+    }
+
     static Graphite::Common::Utility::UniqueID s_index_id{
         Graphite::Common::Utility::UniqueID::Generate()};
     if (app_state.app_options.show_logs_table_idx)
     {
         table_header.insert(
-            table_header.begin(),
+            table_header.begin() + (unparsed_column_index ? 1 : 0),
             Beaver::API::LogsPlugin::ColumnDetails{.id = s_index_id, .display_name = "Index"});
     }
 
@@ -316,15 +334,23 @@ void LogsTableView::RenderLogsTable()
                             table_header.size(),
                         "Row size != header size");
 
+                    auto render_field = [](std::string const& field) {
+                        ImGui::TableNextColumn();
+                        ImGui::TextUnformatted(field.c_str());
+                    };
+                    if (unparsed_column_index)
+                    {
+                        render_field(row.data[*unparsed_column_index]);
+                    }
                     if (app_state.app_options.show_logs_table_idx)
                     {
                         ImGui::TableNextColumn();
                         ImGui::Text("%d", row_idx);
                     }
-                    for (auto const& field : row.data)
+                    for (std::size_t field_index = 0; field_index < row.data.size(); ++field_index)
                     {
-                        ImGui::TableNextColumn();
-                        ImGui::TextUnformatted(field.c_str());
+                        if (!unparsed_column_index || field_index != *unparsed_column_index)
+                            render_field(row.data[field_index]);
                     }
 
                     ImVec2 const row_max = {
