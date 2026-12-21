@@ -5,7 +5,7 @@
 ///
 /// @file FiltersView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -51,6 +51,8 @@ private: // Private API
 private: // Private Rendering API
     void RenderToolbar();
     void RenderTabs();
+    void RenderTabEditActions(std::shared_ptr<Beaver::Application::Data::Filters::Tab> tab_ptr);
+    void RenderTabFileActions(std::shared_ptr<Beaver::Application::Data::Filters::Tab> tab_ptr);
 
     void RenderTab(std::shared_ptr<Beaver::Application::Data::Filters::Tab> tab_ptr);
     void RenderFilter(
@@ -66,6 +68,8 @@ private: // Private Rendering API
     Graphite::Common::Utility::UniqueID m_import_tab_id{
         Graphite::Common::Utility::UniqueID::GetDefault()};
     Graphite::Common::Utility::UniqueID m_export_tab_id{
+        Graphite::Common::Utility::UniqueID::GetDefault()};
+    Graphite::Common::Utility::UniqueID m_selected_tab_id{
         Graphite::Common::Utility::UniqueID::GetDefault()};
 };
 

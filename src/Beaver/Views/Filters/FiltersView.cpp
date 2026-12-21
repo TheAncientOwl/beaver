@@ -5,7 +5,7 @@
 ///
 /// @file FiltersView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.50
+/// @version 0.51
 /// @brief Implementation of @see FiltersView.hpp.
 ///
 
@@ -466,25 +466,6 @@ void FiltersView::RenderToolbar()
 {
     auto& app_state{m_application->GetApplicationState()};
 
-    ImGui::BeginDisabled(
-        app_state.filters.metadata.GetFront()[Filters::EFiltersMetadataFlag::SavedToDisk]);
-    Graphite::Common::UI::TabItemIconButton(ICON_CI_SAVE, "Save Filters", [&]() {
-        Dispatch(
-            {.type = Actions::FiltersView::EFilterActionType::SaveFilters,
-             .data = Actions::FiltersView::Payloads::SaveFilters{.save_filters_on_disk = [this]() {
-                 m_application->As<BeaverApplication>()->SaveFiltersToDisk();
-             }}});
-    });
-    ImGui::EndDisabled();
-
-    Graphite::Common::UI::TabItemIconButton(ICON_CI_NEW_FOLDER, "Add Tab", [&] {
-        Dispatch(
-            {.type = Actions::FiltersView::EFilterActionType::AddTab,
-             .data = Actions::FiltersView::Payloads::FiltersDataModify{
-                 .tab_id = std::nullopt, .filter_id = std::nullopt, .condition_id = std::nullopt}});
-        MarkFiltersMetadataDirty();
-    });
-
     auto const any_condition_field_none_and_active{[&tabs = app_state.filters.tabs]() {
         for (auto const& tab : tabs.GetFront())
         {
@@ -546,12 +527,45 @@ void FiltersView::RenderTabs()
 
     if (ImGui::BeginTabBar("Tabs"))
     {
+        auto selected_tab = std::ranges::find_if(
+            app_state.filters.tabs.GetFront(),
+            [this](auto const& tab) { return tab->id == m_selected_tab_id; });
+        if (selected_tab == app_state.filters.tabs.GetFront().end() &&
+            !app_state.filters.tabs.GetFront().empty())
+        {
+            selected_tab = app_state.filters.tabs.GetFront().begin();
+            m_selected_tab_id = (*selected_tab)->id;
+        }
+
         RenderToolbar();
+        ImGui::BeginDisabled(
+            app_state.filters.metadata.GetFront()[Filters::EFiltersMetadataFlag::SavedToDisk]);
+        Graphite::Common::UI::TabItemIconButton(ICON_CI_SAVE, "Save on disk", [&]() {
+            Dispatch(
+                {.type = Actions::FiltersView::EFilterActionType::SaveFilters,
+                 .data = Actions::FiltersView::Payloads::SaveFilters{.save_filters_on_disk = [this]() {
+                     m_application->As<BeaverApplication>()->SaveFiltersToDisk();
+                 }}});
+        });
+        ImGui::EndDisabled();
+        if (selected_tab != app_state.filters.tabs.GetFront().end())
+        {
+            RenderTabFileActions(*selected_tab);
+            RenderTabEditActions(*selected_tab);
+        }
+        Graphite::Common::UI::TabItemIconButton(ICON_CI_NEW_FOLDER, "Add Tab", [&] {
+            Dispatch(
+                {.type = Actions::FiltersView::EFilterActionType::AddTab,
+                 .data = Actions::FiltersView::Payloads::FiltersDataModify{
+                     .tab_id = std::nullopt, .filter_id = std::nullopt, .condition_id = std::nullopt}});
+            MarkFiltersMetadataDirty();
+        });
 
         for (auto& tab : app_state.filters.tabs.GetFront())
         {
             if (ImGui::BeginTabItem(tab->imgui_id.c_str()))
             {
+                m_selected_tab_id = tab->id;
                 LOG_TRACE("::RenderTabs(): Rendering filter tab {}", tab->imgui_id.c_str());
                 ImGui::Dummy(ImVec2(0.0f, 4.0f));
 
@@ -560,6 +574,7 @@ void FiltersView::RenderTabs()
                 ImGui::EndTabItem();
             }
         }
+
         ImGui::EndTabBar();
     }
 }
@@ -580,47 +595,6 @@ void FiltersView::RenderTab(std::shared_ptr<Filters::Tab> tab_ptr)
              .data = Actions::FiltersView::Payloads::FiltersDataModify{
                  .tab_id = tab_ptr->id, .filter_id = std::nullopt, .condition_id = std::nullopt}});
     });
-
-    ImGui::SameLine();
-    Graphite::Common::UI::IconButton(ICON_CI_COPY, "Duplicate Tab", [&] {
-        Dispatch(
-            {.type = Actions::FiltersView::EFilterActionType::DuplicateTab,
-             .data = Actions::FiltersView::Payloads::FiltersDataModify{
-                 .tab_id = tab_ptr->id, .filter_id = std::nullopt, .condition_id = std::nullopt}});
-    });
-
-    ImGui::SameLine();
-    Graphite::Common::UI::IconButton(ICON_CI_REPO_PULL, "Import Tab", [&] {
-        m_import_tab_id = tab_ptr->id;
-        m_import_tab_dialog.Open(
-            "Import Filter Tab",
-            Graphite::Common::UI::EFileDialogMode::OpenFile,
-            m_application->As<BeaverApplication>()->GetHomePath(),
-            m_application->As<BeaverApplication>()->GetHomePath(),
-            {{"Filter Tab JSON", {".json"}}});
-    });
-
-    ImGui::SameLine();
-    Graphite::Common::UI::IconButton(ICON_CI_REPO_PUSH, "Export Tab", [&] {
-        m_export_tab_id = tab_ptr->id;
-        m_export_tab_dialog.Open(
-            "Export Filter Tab",
-            Graphite::Common::UI::EFileDialogMode::SaveFile,
-            m_application->As<BeaverApplication>()->GetHomePath(),
-            m_application->As<BeaverApplication>()->GetHomePath(),
-            {{"Filter Tab JSON", {".json"}}},
-            tab_ptr->name + ".json");
-    });
-
-    ImGui::SameLine();
-    UIHelpers::Styles::PushRedButton();
-    Graphite::Common::UI::IconButton(ICON_CI_TRASH, "Delete Tab", [&] {
-        Dispatch(
-            {.type = Actions::FiltersView::EFilterActionType::RemoveTab,
-             .data = Actions::FiltersView::Payloads::FiltersDataModify{
-                 .tab_id = tab_ptr->id, .filter_id = std::nullopt, .condition_id = std::nullopt}});
-    });
-    UIHelpers::Styles::PopRedButton();
 
     ImGui::SameLine();
     bool is_active{tab[Filters::ETabFlag::IsActive]};
@@ -648,6 +622,49 @@ void FiltersView::RenderTab(std::shared_ptr<Filters::Tab> tab_ptr)
         ImGui::Separator();
     }
     ImGui::EndChild();
+}
+
+void FiltersView::RenderTabEditActions(std::shared_ptr<Filters::Tab> tab_ptr)
+{
+    UIHelpers::Styles::PushRedButton<UIHelpers::Styles::ERedButtonType::TabItemButton>();
+    Graphite::Common::UI::TabItemIconButton(ICON_CI_TRASH, "Delete Tab", [&] {
+        Dispatch(
+            {.type = Actions::FiltersView::EFilterActionType::RemoveTab,
+             .data = Actions::FiltersView::Payloads::FiltersDataModify{
+                 .tab_id = tab_ptr->id, .filter_id = std::nullopt, .condition_id = std::nullopt}});
+    });
+    UIHelpers::Styles::PopRedButton();
+
+    Graphite::Common::UI::TabItemIconButton(ICON_CI_COPY, "Duplicate Tab", [&] {
+        Dispatch(
+            {.type = Actions::FiltersView::EFilterActionType::DuplicateTab,
+             .data = Actions::FiltersView::Payloads::FiltersDataModify{
+                 .tab_id = tab_ptr->id, .filter_id = std::nullopt, .condition_id = std::nullopt}});
+    });
+}
+
+void FiltersView::RenderTabFileActions(std::shared_ptr<Filters::Tab> tab_ptr)
+{
+    Graphite::Common::UI::TabItemIconButton(ICON_CI_REPO_PULL, "Import Tab", [&] {
+        m_import_tab_id = tab_ptr->id;
+        m_import_tab_dialog.Open(
+            "Import Filter Tab",
+            Graphite::Common::UI::EFileDialogMode::OpenFile,
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            {{"Filter Tab JSON", {".json"}}});
+    });
+
+    Graphite::Common::UI::TabItemIconButton(ICON_CI_REPO_PUSH, "Export Tab", [&] {
+        m_export_tab_id = tab_ptr->id;
+        m_export_tab_dialog.Open(
+            "Export Filter Tab",
+            Graphite::Common::UI::EFileDialogMode::SaveFile,
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            m_application->As<BeaverApplication>()->GetHomePath(),
+            {{"Filter Tab JSON", {".json"}}},
+            tab_ptr->name + ".json");
+    });
 }
 
 void FiltersView::ImportTab(std::filesystem::path const& path)
@@ -760,7 +777,9 @@ void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning
 
     char s_filter_id[Graphite::Common::Utility::UniqueID::GetMinDumpSize()];
     filter.id.Dump(s_filter_id);
-    ImGui::BeginChild(s_filter_id, ImVec2{0, 0}, ImGuiChildFlags_AutoResizeY);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.35f, 0.35f, 0.35f, 0.75f));
+    ImGui::BeginChild(s_filter_id, ImVec2{0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders);
 
     using EFilterFlag = Filters::EFilterFlag;
 
@@ -806,7 +825,10 @@ void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning
     Graphite::Common::UI::IconButton(
         is_collapsed ? ICON_CI_EYE_CLOSED : ICON_CI_EYE,
         is_collapsed ? "Show Filter" : "Hide Filter",
-        [&] { filter[EFilterFlag::IsCollapsed] = !is_collapsed; });
+        [&] {
+            filter[EFilterFlag::IsCollapsed] = !is_collapsed;
+            MarkFiltersMetadataDirty();
+        });
 
     ImGui::SameLine();
     Graphite::Common::UI::IconButton(ICON_CI_COPY, "Duplicate Filter", [&] {
@@ -900,53 +922,59 @@ void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning
     }
     ImGui::PopStyleColor(2); // input text and background colors
 
-    ImGui::Separator();
-
-    ImGui::Indent(32.0f);
-    Graphite::Common::UI::IconButton(ICON_CI_PLUS, "Add Condition", [&] {
-        Dispatch(
-            {.type = Actions::FiltersView::EFilterActionType::AddCondition,
-             .data = Actions::FiltersView::Payloads::FiltersDataModify{
-                 .tab_id = owning_tab_id, .filter_id = filter.id, .condition_id = std::nullopt}});
-    });
-
-    ImGui::SameLine();
-    bool is_active{filter[EFilterFlag::IsActive]};
-    if (ImGui::Checkbox("Active", &is_active))
+    if (!is_collapsed)
     {
-        filter[EFilterFlag::IsActive] = is_active;
-        MarkFiltersMetadataDirty();
-    }
+        ImGui::Separator();
 
-    ImGui::SameLine();
-    bool is_highlight_only{filter[EFilterFlag::IsHighlightOnly]};
-    if (ImGui::Checkbox("Highlight Only", &is_highlight_only))
-    {
-        filter[EFilterFlag::IsHighlightOnly] = is_highlight_only;
-        MarkFiltersMetadataDirty();
-    }
+        ImGui::Indent(32.0f);
+        Graphite::Common::UI::IconButton(ICON_CI_PLUS, "Add Condition", [&] {
+            Dispatch(
+                {.type = Actions::FiltersView::EFilterActionType::AddCondition,
+                 .data = Actions::FiltersView::Payloads::FiltersDataModify{
+                     .tab_id = owning_tab_id, .filter_id = filter.id, .condition_id = std::nullopt}});
+        });
 
-    ImGui::SameLine();
-    bool const filter_counts_ready =
-        m_application->GetApplicationState().logs_progress.operation ==
-            Beaver::Application::ELogsOperation::None &&
-        m_application->GetApplicationState()
-            .filters.metadata.GetFront()[Filters::EFiltersMetadataFlag::Applied];
-    auto const matches =
-        filter_counts_ready
-            ? m_application->GetApplicationState().logs_plugin.GetFilterMatchCount(filter.id)
-            : 0;
-    ImGui::TextDisabled(
-        "%s matches", filter_counts_ready ? UIHelpers::FormatCount(matches).c_str() : "--");
+        ImGui::SameLine();
+        bool is_active{filter[EFilterFlag::IsActive]};
+        if (ImGui::Checkbox("Active", &is_active))
+        {
+            filter[EFilterFlag::IsActive] = is_active;
+            MarkFiltersMetadataDirty();
+        }
 
-    ImGui::Separator();
+        ImGui::SameLine();
+        bool is_highlight_only{filter[EFilterFlag::IsHighlightOnly]};
+        if (ImGui::Checkbox("Highlight Only", &is_highlight_only))
+        {
+            filter[EFilterFlag::IsHighlightOnly] = is_highlight_only;
+            MarkFiltersMetadataDirty();
+        }
 
-    for (auto& condition_ptr : filter.conditions.GetFront())
-    {
-        RenderCondition(owning_tab_id, filter.id, *condition_ptr);
+        ImGui::SameLine();
+        bool const filter_counts_ready =
+            m_application->GetApplicationState().logs_progress.operation ==
+                Beaver::Application::ELogsOperation::None &&
+            m_application->GetApplicationState()
+                .filters.metadata.GetFront()[Filters::EFiltersMetadataFlag::Applied];
+        auto const matches =
+            filter_counts_ready
+                ? m_application->GetApplicationState().logs_plugin.GetFilterMatchCount(filter.id)
+                : 0;
+        ImGui::TextDisabled(
+            "%s matches", filter_counts_ready ? UIHelpers::FormatCount(matches).c_str() : "--");
+
+        ImGui::Separator();
+
+        for (auto& condition_ptr : filter.conditions.GetFront())
+        {
+            RenderCondition(owning_tab_id, filter.id, *condition_ptr);
+        }
+        ImGui::Unindent(32.0f);
     }
 
     ImGui::EndChild();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
 }
 
 void FiltersView::RenderCondition(
