@@ -5,7 +5,7 @@
 ///
 /// @file Theme.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.8
+/// @version 0.9
 /// @brief Implementation of @see Theme.hpp.
 ///
 
@@ -13,6 +13,7 @@
 #include "Graphite/Logger.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <filesystem>
 #include <limits>
@@ -69,7 +70,21 @@ void SetupImGuiDarkStyle()
 }
 
 // -----------------------------------------------------------------------------
-// 2. Forest Green (Deep Pines & Emerald Accent)
+// 2. Light (Neutral Light)
+// -----------------------------------------------------------------------------
+void SetupImGuiLightStyle()
+{
+    LOG_SCOPE("::SetupImGuiLightStyle()");
+    LOG_INFO("::SetupImGuiLightStyle(): setting theme");
+    ImGuiStyle& style = ImGui::GetStyle();
+
+    ApplyCompactModernSizing(style, 4.0f, true);
+
+    ImGui::StyleColorsLight();
+}
+
+// -----------------------------------------------------------------------------
+// 3. Forest Green (Deep Pines & Emerald Accent)
 // -----------------------------------------------------------------------------
 void SetupForestGreenStyle()
 {
@@ -776,6 +791,7 @@ namespace {
 
 constexpr char const* c_builtin_theme_names[] = {
     "Dark",
+    "Light",
     "Forest Green",
     "Cyberpunk",
     "Amethyst",
@@ -794,7 +810,9 @@ constexpr std::size_t c_builtin_theme_count =
 
 void ApplyBuiltinTheme(std::string_view name)
 {
-    if (name == "Forest Green")
+    if (name == "Light")
+        SetupImGuiLightStyle();
+    else if (name == "Forest Green")
         SetupForestGreenStyle();
     else if (name == "Cyberpunk")
         SetupImGuiCyberpunkStyle();
@@ -1008,23 +1026,24 @@ bool RenderSteppedFloat(
 {
     bool modified = false;
     ImGui::PushID(id);
-    ImGui::TextUnformatted(label);
-    ImGui::SameLine();
+    ImVec2 const step_button_size(ImGui::GetFrameHeight(), ImGui::GetFrameHeight());
     ImGui::SetNextItemWidth(56.0f);
     if (ImGui::InputFloat("##value", value, 0.0f, 0.0f, format))
         modified = true;
     ImGui::SameLine();
-    if (ImGui::SmallButton("+##plus"))
+    if (ImGui::Button("+##plus", step_button_size))
     {
         *value = std::clamp(*value + step, minimum, maximum);
         modified = true;
     }
     ImGui::SameLine();
-    if (ImGui::SmallButton("-##minus"))
+    if (ImGui::Button("-##minus", step_button_size))
     {
         *value = std::clamp(*value - step, minimum, maximum);
         modified = true;
     }
+    ImGui::SameLine();
+    ImGui::TextUnformatted(label);
     *value = std::clamp(*value, minimum, maximum);
     ImGui::PopID();
     return modified;
@@ -1043,28 +1062,28 @@ bool RenderSteppedFloat2(
     auto render_component = [&](char const* id_component, char const* label, float* component)
     {
         ImGui::PushID(id_component);
-        ImGui::TextUnformatted(label);
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(52.0f);
+        ImVec2 const step_button_size(ImGui::GetFrameHeight(), ImGui::GetFrameHeight());
+        ImGui::SetNextItemWidth(56.0f);
         if (ImGui::InputFloat("##value", component, 0.0f, 0.0f, "%.1f"))
             modified = true;
         ImGui::SameLine();
-        if (ImGui::SmallButton("+##plus"))
+        if (ImGui::Button("+##plus", step_button_size))
         {
             *component = std::clamp(*component + step, minimum, maximum);
             modified = true;
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton("-##minus"))
+        if (ImGui::Button("-##minus", step_button_size))
         {
             *component = std::clamp(*component - step, minimum, maximum);
             modified = true;
         }
+        ImGui::SameLine();
+        ImGui::TextUnformatted(label);
         ImGui::PopID();
     };
 
     render_component("X", "X", &value->x);
-    ImGui::SameLine();
     render_component("Y", "Y", &value->y);
     value->x = std::clamp(value->x, minimum, maximum);
     value->y = std::clamp(value->y, minimum, maximum);
@@ -1229,9 +1248,30 @@ void RenderTheme(std::filesystem::path const& theme_path)
     ImGui::SeparatorText("Theme Style");
 
     auto& style = ImGui::GetStyle();
+    auto constexpr theme_style_names = std::array{"Dark", "Light"};
+    int theme_style_index =
+        style.Colors[ImGuiCol_WindowBg].x + style.Colors[ImGuiCol_WindowBg].y +
+                style.Colors[ImGuiCol_WindowBg].z >
+            1.5f
+        ? 1
+        : 0;
+
+    ImGui::TextUnformatted("Style");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f);
+    if (ImGui::Combo(
+            "##theme_style", &theme_style_index, theme_style_names.data(),
+            static_cast<int>(theme_style_names.size())))
+    {
+        if (theme_style_index == 1)
+            ImGui::StyleColorsLight();
+        else
+            ImGui::StyleColorsDark();
+    }
+
     ImGui::SeparatorText("Sizes");
 
-    auto const size_columns = ResponsiveColumnCount(260.0f);
+    auto const size_columns = ResponsiveColumnCount(190.0f);
     if (ImGui::BeginTable(
             "ThemeSizeControls",
             size_columns,
