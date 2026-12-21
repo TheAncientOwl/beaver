@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.6
+/// @version 0.7
 /// @brief Unit tests
 ///
 
@@ -17,6 +17,7 @@
 #include "Beaver/Data/FiltersSerialization.hpp"
 #include "Beaver/SentinelPlugins/Logs/SentinelLogsPlugin.hpp"
 #include "FiltersViewActions.hpp"
+#include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 #include "LogsTableViewActions.hpp"
 
@@ -25,6 +26,20 @@ namespace {
 struct LoggerAutoShutdown
 {
     ~LoggerAutoShutdown() { Graphite::Logger::GetLogger().Shutdown(); }
+};
+
+struct ImGuiContextScope
+{
+    ImGuiContextScope() : previous{ImGui::GetCurrentContext()}, current{ImGui::CreateContext()} {}
+
+    ~ImGuiContextScope()
+    {
+        ImGui::DestroyContext(current);
+        ImGui::SetCurrentContext(previous);
+    }
+
+    ImGuiContext* previous;
+    ImGuiContext* current;
 };
 
 static LoggerAutoShutdown logger_auto_shutdown;
@@ -51,6 +66,34 @@ TEST(BeaverApplicationMathTest, CalculatesPercentage)
 TEST(BeaverApplicationMathTest, ZeroTotalReturnsZero)
 {
     EXPECT_FLOAT_EQ(Beaver::Common::Utility::Math::Percentage(10, 0), 0.0f);
+}
+
+TEST(BeaverApplicationUiTest, DarkensUnreadableHighlightTextOnLightTheme)
+{
+    ImGuiContextScope context;
+    ImGui::StyleColorsLight();
+
+    auto const adjusted = Graphite::Common::UI::GetReadableTextColor(
+        ImVec4{1.0f, 1.0f, 1.0f, 1.0f}, ImVec4{0.5f, 0.0f, 0.5f, 0.25f});
+
+    EXPECT_LT(adjusted.x, 0.5f);
+    EXPECT_LT(adjusted.y, 0.5f);
+    EXPECT_LT(adjusted.z, 0.5f);
+}
+
+TEST(BeaverApplicationUiTest, PreservesHighlightTextOnDarkTheme)
+{
+    ImGuiContextScope context;
+    ImGui::StyleColorsDark();
+    ImVec4 const requested{1.0f, 0.2f, 0.8f, 1.0f};
+
+    auto const adjusted = Graphite::Common::UI::GetReadableTextColor(
+        requested, ImVec4{0.5f, 0.0f, 0.5f, 0.25f});
+
+    EXPECT_FLOAT_EQ(adjusted.x, requested.x);
+    EXPECT_FLOAT_EQ(adjusted.y, requested.y);
+    EXPECT_FLOAT_EQ(adjusted.z, requested.z);
+    EXPECT_FLOAT_EQ(adjusted.w, requested.w);
 }
 
 TEST(BeaverApplicationDefaultStateTest, CreatesDefaultTabAndFilter)

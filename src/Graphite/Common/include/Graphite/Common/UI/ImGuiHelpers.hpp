@@ -5,7 +5,7 @@
 ///
 /// @file ImGuiHelpers.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief Wrappers for ImGui UI elements.
 ///
 
@@ -96,5 +96,7 @@ void VerticalSeparator(float height = 0.0f, float thickness = 1.0f, float reserv
 void ProgressBar(float const current_percent, float const width = -1.0f, const char* const overlay = nullptr);
 
 bool Hyperlink(const char* label, const char* url);
+
+ImVec4 GetReadableTextColor(ImVec4 text_color, ImVec4 row_background);
 
 }; // namespace Graphite::Common::UI

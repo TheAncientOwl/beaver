@@ -5,7 +5,7 @@
 ///
 /// @file FiltersView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.47
+/// @version 0.48
 /// @brief Implementation of @see FiltersView.hpp.
 ///
 
@@ -186,7 +186,11 @@ bool ColorsPicker(
 
             ImGui::SetCursorScreenPos(ImVec2(cursor_pos.x + padding.x, cursor_pos.y + padding.y));
             ImGui::TextColored(
-                colors.foreground, "%.*s", static_cast<int>(preview.size()), preview.data());
+                Graphite::Common::UI::GetReadableTextColor(
+                    colors.foreground, colors.background),
+                "%.*s",
+                static_cast<int>(preview.size()),
+                preview.data());
 
             ImGui::Separator();
 
@@ -757,7 +761,10 @@ void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning
     {
         ImGui::SetDragDropPayload(
             "FILTER_PAYLOAD", &filter.id, sizeof(Graphite::Common::Utility::UniqueID));
-        ImGui::PushStyleColor(ImGuiCol_Text, filter.colors.foreground);
+        ImGui::PushStyleColor(
+            ImGuiCol_Text,
+            Graphite::Common::UI::GetReadableTextColor(
+                filter.colors.foreground, filter.colors.background));
         ImGui::PushStyleColor(ImGuiCol_FrameBg, filter.colors.background);
         ImGui::Text("%s", filter.name.c_str());
         ImGui::PopStyleColor(2);
@@ -874,7 +881,10 @@ void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning
     Graphite::Common::UI::VerticalSeparator();
 
     ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Text, filter.colors.foreground);
+    ImGui::PushStyleColor(
+        ImGuiCol_Text,
+        Graphite::Common::UI::GetReadableTextColor(
+            filter.colors.foreground, filter.colors.background));
     ImGui::PushStyleColor(ImGuiCol_FrameBg, filter.colors.background);
     if (Graphite::Common::UI::InputText("##filter_name", filter.name))
     {

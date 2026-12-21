@@ -5,13 +5,14 @@
 ///
 /// @file AllLogsView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.1
+/// @version 0.3
 /// @brief Implementation of @see AllLogsView.hpp.
 
 #include "AllLogsView.hpp"
 
 #include "Beaver/Common/Utility/Math.hpp"
 #include "Beaver/Data/Formatters.hpp" // IWYU pragma: keep
+#include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 
 #include "IconsCodicons.h"
@@ -227,16 +228,16 @@ void AllLogsView::RenderLogsTable()
                 for (std::size_t column = 0; column < table_header.size(); ++column)
                 {
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted("...");
+                    ImGui::TextDisabled("...");
                 }
                 continue;
             }
 
             auto const& row = row_it->second;
-            auto const& highlight =
-                row.metadata.highlight_id != Graphite::Common::Utility::UniqueID::GetDefault()
-                    ? app_state.filters.id_to_metadata[row.metadata.highlight_id]
-                    : Data::Logs::SharedFilterMetadata{};
+            auto const highlight_it = app_state.filters.id_to_metadata.find(row.metadata.highlight_id);
+            bool const has_highlight =
+                row.metadata.highlight_id != Graphite::Common::Utility::UniqueID::GetDefault() &&
+                highlight_it != app_state.filters.id_to_metadata.cend();
             bool const selected = m_selected_row_indices.contains(row_index);
             if (selected && !m_selected_row_text.contains(row_index))
             {
@@ -247,11 +248,15 @@ void AllLogsView::RenderLogsTable()
             {
                 ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_Header));
             }
-            else
+            else if (has_highlight)
             {
+                auto const& highlight = highlight_it->second.colors;
                 ImGui::TableSetBgColor(
-                    ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(highlight.colors.background));
-                ImGui::PushStyleColor(ImGuiCol_Text, highlight.colors.foreground);
+                    ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(highlight.background));
+                ImGui::PushStyleColor(
+                    ImGuiCol_Text,
+                    Graphite::Common::UI::GetReadableTextColor(
+                        highlight.foreground, highlight.background));
             }
 
             auto render_field = [](std::string const& field) {
@@ -322,7 +327,7 @@ void AllLogsView::RenderLogsTable()
                 }
             }
 
-            if (!selected)
+            if (!selected && has_highlight)
                 ImGui::PopStyleColor();
         }
     }

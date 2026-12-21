@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.38
+/// @version 0.40
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -314,13 +314,16 @@ void LogsTableView::RenderLogsTable()
                 if (it != front_buffer.logs.cend())
                 {
                     auto const& row{it->second};
-                    auto const& highlight{
-                        row.metadata.highlight_id != Graphite::Common::Utility::UniqueID::GetDefault()
-                            ? app_state.filters.id_to_metadata[row.metadata.highlight_id]
-                            : Data::Logs::SharedFilterMetadata{}};
+                    auto const highlight_it =
+                        app_state.filters.id_to_metadata.find(row.metadata.highlight_id);
+                    bool const has_highlight =
+                        row.metadata.highlight_id !=
+                            Graphite::Common::Utility::UniqueID::GetDefault() &&
+                        highlight_it != app_state.filters.id_to_metadata.cend();
 
                     auto const row_index = static_cast<std::size_t>(row_idx);
                     bool const is_selected = m_selected_row_indices.contains(row_index);
+                    bool row_text_style_pushed = false;
                     if (is_selected)
                     {
                         ImGui::TableSetBgColor(
@@ -329,13 +332,18 @@ void LogsTableView::RenderLogsTable()
                     else if (row_idx == searched_log_state.index)
                     {
                         UIHelpers::PushFoundRowStyles();
+                        row_text_style_pushed = true;
                     }
-                    else
+                    else if (has_highlight)
                     {
+                        auto const& highlight = highlight_it->second.colors;
                         ImGui::TableSetBgColor(
-                            ImGuiTableBgTarget_RowBg0,
-                            ImGui::GetColorU32(highlight.colors.background));
-                        ImGui::PushStyleColor(ImGuiCol_Text, highlight.colors.foreground);
+                            ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(highlight.background));
+                        ImGui::PushStyleColor(
+                            ImGuiCol_Text,
+                            Graphite::Common::UI::GetReadableTextColor(
+                                highlight.foreground, highlight.background));
+                        row_text_style_pushed = true;
                     }
 
                     GRAPHITE_ASSERT(
@@ -428,11 +436,11 @@ void LogsTableView::RenderLogsTable()
                         }
                     }
 
-                    if (!is_selected && row_idx == searched_log_state.index)
+                    if (row_text_style_pushed && row_idx == searched_log_state.index)
                     {
                         UIHelpers::PopFoundRowStyles();
                     }
-                    else if (!is_selected)
+                    else if (row_text_style_pushed)
                     {
                         ImGui::PopStyleColor();
                     }
@@ -443,7 +451,7 @@ void LogsTableView::RenderLogsTable()
                     for (auto _ = 0u; _ < table_header.size(); ++_)
                     {
                         ImGui::TableNextColumn();
-                        ImGui::TextUnformatted("...");
+                        ImGui::TextDisabled("...");
                     }
                 }
             }

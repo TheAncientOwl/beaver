@@ -5,15 +5,84 @@
 ///
 /// @file ImGuiHelpers.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.4
+/// @version 0.5
 /// @brief Implementation of @see Graphite/Common/UI/ImGuiHelpers.hpp
 ///
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 
 namespace Graphite::Common::UI {
+
+namespace {
+
+ImVec4 Blend(ImVec4 const foreground, ImVec4 const background)
+{
+    float const alpha = foreground.w;
+    return {
+        foreground.x * alpha + background.x * (1.0f - alpha),
+        foreground.y * alpha + background.y * (1.0f - alpha),
+        foreground.z * alpha + background.z * (1.0f - alpha),
+        1.0f};
+}
+
+float RelativeLuminance(ImVec4 const color)
+{
+    auto const linearize = [](float component) {
+        return component <= 0.04045f
+                   ? component / 12.92f
+                   : std::pow((component + 0.055f) / 1.055f, 2.4f);
+    };
+    return 0.2126f * linearize(color.x) + 0.7152f * linearize(color.y) +
+           0.0722f * linearize(color.z);
+}
+
+float ContrastRatio(ImVec4 const lhs, ImVec4 const rhs)
+{
+    auto const lhs_luminance = RelativeLuminance(lhs);
+    auto const rhs_luminance = RelativeLuminance(rhs);
+    return (std::max(lhs_luminance, rhs_luminance) + 0.05f) /
+           (std::min(lhs_luminance, rhs_luminance) + 0.05f);
+}
+
+} // namespace
+
+ImVec4 GetReadableTextColor(ImVec4 text_color, ImVec4 row_background)
+{
+    auto const& style = ImGui::GetStyle();
+    auto const surface = style.Colors[ImGuiCol_WindowBg];
+    if (RelativeLuminance(style.Colors[ImGuiCol_Text]) >= RelativeLuminance(surface))
+    {
+        return text_color;
+    }
+
+    auto const background = Blend(row_background, surface);
+    static constexpr float target_contrast = 4.5f;
+    if (ContrastRatio(Blend(text_color, background), background) >= target_contrast)
+    {
+        return text_color;
+    }
+
+    static constexpr std::array darkening_factors{
+        0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.4f, 0.3f, 0.2f, 0.1f};
+    for (auto const factor : darkening_factors)
+    {
+        auto adjusted = ImVec4(
+            text_color.x * factor,
+            text_color.y * factor,
+            text_color.z * factor,
+            text_color.w);
+        if (ContrastRatio(Blend(adjusted, background), background) >= target_contrast)
+        {
+            return adjusted;
+        }
+    }
+
+    return style.Colors[ImGuiCol_Text];
+}
 
 void VerticalSeparator(float height, float thickness, float reserved_width)
 {
