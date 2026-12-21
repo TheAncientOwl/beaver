@@ -18,12 +18,20 @@ Load with `beaver-cpp-development` for logs-plugin work.
 
 ## ABI
 
-- Update `IBeaverLogsPlugin`, safe ABI struct, adapter, registration macro,
-  Sentinel, Dummy, RegexTaggedTextFile, and consumers together.
+- Update `IBeaverLogsPlugin`, safe/unsafe ABI types, `LogsPluginAPI`,
+  `LogsPluginAdapter`, the registration macro, Sentinel, Dummy,
+  RegexTaggedTextFile, the testing toolkit, and consumers together.
 - Keep new interface methods pure virtual. Implement unsupported behavior
   explicitly in Dummy/Sentinel; do not use interface defaults.
 - Preserve lifecycle, output paths, plugin directory names, and serialization
   unless a coordinated migration is required.
+- Treat global-search options as end-to-end API state. If a flag or argument
+  changes, trace `LogsTableView` action payloads and handlers through the
+  native interface, C-ABI table, adapter, macro, testing toolkit, Dummy/Sentinel,
+  and the real plugin.
+- Search operations currently accept column ID, pattern, current index,
+  ignore-case, regex, and invert flags. Verify wrap/next/previous semantics and
+  plugin test behavior for every option affected by a change.
 
 ## RegexTaggedTextFile cache
 
@@ -45,6 +53,8 @@ Load with `beaver-cpp-development` for logs-plugin work.
 - Cached load temporarily applies the snapshot, then restores the current
   configuration on success or failure.
 - Capture the authoritative double-buffer state and test round trips.
+- Keep host history metadata, plugin manifest metadata, and plugin-reported
+  storage paths aligned during reload/delete.
 
 ## Tests
 
@@ -55,4 +65,7 @@ project/tools/run-tests.sh -t test__beaver_logs_plugin__regex_tagged_text_file <
 project/tools/run-tests.sh -t unit_tests__beaver_logs_plugin__regex_tagged_text_file_sqlite_storage <name>
 ```
 
-Build the host adapter/API targets when the ABI changes.
+The integration suite uses `LogsPluginTestingToolkit` to exercise the common
+wrapper contract. Build the host/API and plugin targets when the ABI changes,
+and add tests for adapters and consumers in addition to plugin internals. Use
+`--no-build --list` to verify discovered CTest names before selecting one.
