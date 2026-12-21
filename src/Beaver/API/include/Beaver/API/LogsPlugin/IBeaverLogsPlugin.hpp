@@ -5,7 +5,7 @@
 ///
 /// @file IBeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.4
+/// @version 1.5
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -69,8 +69,7 @@ public:
     virtual bool LoadLogs(std::filesystem::path const& path) = 0;
     virtual bool DeleteLogs(std::filesystem::path const& path) = 0;
     virtual std::uintmax_t GetLogsStorageSize(std::filesystem::path const& path) const = 0;
-    virtual std::filesystem::path GetLogsStoragePath(
-        std::filesystem::path const& path) const = 0;
+    virtual std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const = 0;
     virtual std::string GetConfiguration() const = 0;
     virtual bool SetConfiguration(std::string_view configuration) = 0;
 
@@ -106,14 +105,16 @@ public:
         std::string_view const text,
         std::size_t const current_index = 0,
         bool const ignore_case = true,
-        bool const regex = true) = 0;
+        bool const regex = true,
+        bool const invert = false) = 0;
 
     virtual std::optional<std::size_t> SearchPrevLog(
         UniqueID const& column_id,
         std::string_view const text,
         std::size_t const current_index = 0,
         bool const ignore_case = true,
-        bool const regex = true) = 0;
+        bool const regex = true,
+        bool const invert = false) = 0;
 
     ///
     /// @brief Apply given filters.
@@ -191,8 +192,7 @@ public:
         return ABI::Safe::ColumnsDetailsSpan{                                                              \
             .data = safe_columns.data(), .size = safe_columns.size()};                                     \
     }                                                                                                      \
-    inline void PopulateBeaverLogsPluginAPI(                                                               \
-        Beaver::API::LogsPlugin::Private::LogsPluginAPI* out_api)                                          \
+    inline void PopulateBeaverLogsPluginAPI(Beaver::API::LogsPlugin::Private::LogsPluginAPI* out_api)      \
     {                                                                                                      \
         using Plugin = PluginClass;                                                                        \
         using API = Beaver::API::LogsPlugin::Private::LogsPluginAPI;                                       \
@@ -276,6 +276,7 @@ public:
                     std::size_t const current_index,                                                       \
                     std::uint8_t const ignore_case,                                                        \
                     std::uint8_t const regex,                                                              \
+                    std::uint8_t const invert,                                                             \
                     std::size_t* const out_index) {                                                        \
                     auto* plugin = static_cast<Plugin*>(instance);                                         \
                     auto const result = plugin->SearchNextLog(                                             \
@@ -283,7 +284,8 @@ public:
                         Adapter::ToNative(text),                                                           \
                         current_index,                                                                     \
                         ignore_case != 0,                                                                  \
-                        regex != 0);                                                                       \
+                        regex != 0,                                                                        \
+                        invert != 0);                                                                      \
                     if (!result)                                                                           \
                         return false;                                                                      \
                     *out_index = *result;                                                                  \
@@ -297,6 +299,7 @@ public:
                     std::size_t const current_index,                                                       \
                     std::uint8_t const ignore_case,                                                        \
                     std::uint8_t const regex,                                                              \
+                    std::uint8_t const invert,                                                             \
                     std::size_t* const out_index) {                                                        \
                     auto* plugin = static_cast<Plugin*>(instance);                                         \
                     auto const result = plugin->SearchPrevLog(                                             \
@@ -304,7 +307,8 @@ public:
                         Adapter::ToNative(text),                                                           \
                         current_index,                                                                     \
                         ignore_case != 0,                                                                  \
-                        regex != 0);                                                                       \
+                        regex != 0,                                                                        \
+                        invert != 0);                                                                      \
                     if (!result)                                                                           \
                         return false;                                                                      \
                     *out_index = *result;                                                                  \

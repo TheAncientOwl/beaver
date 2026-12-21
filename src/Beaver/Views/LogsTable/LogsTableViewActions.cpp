@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableViewActions.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -173,7 +173,8 @@ void handle<ELogsViewActionViewType::SearchLog>(
                 payload.search_text,
                 total_logs - 1,
                 payload.search_ignore_case,
-                payload.search_regex);
+                payload.search_regex,
+                payload.search_invert);
         });
 }
 
@@ -197,7 +198,8 @@ void handle<ELogsViewActionViewType::SearchNextLog>(
                 payload.search_text,
                 current_index,
                 payload.search_ignore_case,
-                payload.search_regex);
+                payload.search_regex,
+                payload.search_invert);
             LOG_INFO("::handle<SearchNextLog>(): log index == {}", searched_log.index);
         });
 }
@@ -221,7 +223,8 @@ void handle<ELogsViewActionViewType::SearchPrevLog>(
                 payload.search_text,
                 searched_log.index.value_or(0),
                 payload.search_ignore_case,
-                payload.search_regex);
+                payload.search_regex,
+                payload.search_invert);
         });
 }
 

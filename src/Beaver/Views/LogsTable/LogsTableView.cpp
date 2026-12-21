@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.36
+/// @version 0.37
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -489,7 +489,8 @@ void LogsTableView::RenderSearchToolbar(
                 .search_column_id = m_search_column_id,
                 .search_text = m_search_text,
                 .search_ignore_case = m_search_ignore_case,
-                .search_regex = m_search_regex});
+                .search_regex = m_search_regex,
+                .search_invert = m_search_invert});
     };
 
     ImGui::BeginDisabled(no_columns || operation_in_progress);
@@ -526,6 +527,22 @@ void LogsTableView::RenderSearchToolbar(
         m_search_regex = !m_search_regex;
     });
     UIHelpers::PopToggleButtonStyle(search_regex);
+    ImGui::SameLine();
+    bool const search_invert = m_search_invert;
+    UIHelpers::PushToggleButtonStyle(!search_invert);
+    float const comparison_button_width =
+        ImGui::CalcTextSize("!=").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    if (ImGui::Button(
+            search_invert ? "!=" : "=",
+            ImVec2(comparison_button_width, ImGui::GetFrameHeight())))
+    {
+        m_search_invert = !m_search_invert;
+    }
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip(search_invert ? "Match: Not equal" : "Match: Equal");
+    }
+    UIHelpers::PopToggleButtonStyle(!search_invert);
     ImGui::EndDisabled();
 
     ImGui::SameLine();

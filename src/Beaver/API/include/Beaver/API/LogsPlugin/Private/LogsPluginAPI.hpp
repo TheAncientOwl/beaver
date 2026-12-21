@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAPI.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.2
+/// @version 1.3
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -50,6 +50,7 @@ struct LogsPluginAPI
         std::size_t const current_index,
         std::uint8_t const ignore_case,
         std::uint8_t const regex,
+        std::uint8_t const invert,
         std::size_t* const out_index);
 
     bool (*SearchPrevLog)(
@@ -59,6 +60,7 @@ struct LogsPluginAPI
         std::size_t const current_index,
         std::uint8_t const ignore_case,
         std::uint8_t const regex,
+        std::uint8_t const invert,
         std::size_t* const out_index);
 
     void (*ApplyFilters)(
@@ -82,12 +84,8 @@ struct LogsPluginAPI
     ABI::Safe::StringView (*GetConfiguration)(void const* instance);
     bool (*SetConfiguration)(void* instance, ABI::Safe::StringView const configuration);
     bool (*DeleteLogs)(void* instance, ABI::Safe::StringView const path);
-    std::uintmax_t (*GetLogsStorageSize)(
-        void const* instance,
-        ABI::Safe::StringView const path);
-    ABI::Safe::StringView (*GetLogsStoragePath)(
-        void const* instance,
-        ABI::Safe::StringView const path);
+    std::uintmax_t (*GetLogsStorageSize)(void const* instance, ABI::Safe::StringView const path);
+    ABI::Safe::StringView (*GetLogsStoragePath)(void const* instance, ABI::Safe::StringView const path);
 };
 
 } // namespace Beaver::API::LogsPlugin::Private

@@ -6,7 +6,7 @@
 ///
 /// @file DummyLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.15
+/// @version 0.16
 /// @brief Implementation of @see DummyLogsPlugin.hpp
 ///
 /// --------------------------------------------------------------------------
@@ -472,7 +472,8 @@ std::optional<std::size_t> DummyLogsPlugin::SearchNextLog(
     std::string_view const text,
     std::size_t const current_index,
     bool const ignore_case,
-    bool const use_regex)
+    bool const use_regex,
+    bool const invert)
 {
     auto const header = GetTableHeader();
     auto const column_it = std::find_if(
@@ -505,7 +506,9 @@ std::optional<std::size_t> DummyLogsPlugin::SearchNextLog(
         {
             return false;
         }
-        return std::regex_search(m_filtered_logs[index].data[column_index], regex);
+        bool const matches =
+            std::regex_search(m_filtered_logs[index].data[column_index], regex);
+        return matches != invert;
     };
 
     std::size_t const start = current_index >= m_filtered_logs.size() ? 0 : current_index + 1;
@@ -527,7 +530,8 @@ std::optional<std::size_t> DummyLogsPlugin::SearchPrevLog(
     std::string_view const text,
     std::size_t const current_index,
     bool const ignore_case,
-    bool const use_regex)
+    bool const use_regex,
+    bool const invert)
 {
     auto const header = GetTableHeader();
     auto const column_it = std::find_if(
@@ -556,8 +560,10 @@ std::optional<std::size_t> DummyLogsPlugin::SearchPrevLog(
     }
 
     auto matches = [&](std::size_t const index) {
-        return column_index < m_filtered_logs[index].data.size() &&
-               std::regex_search(m_filtered_logs[index].data[column_index], regex);
+        bool const matches =
+            column_index < m_filtered_logs[index].data.size() &&
+            std::regex_search(m_filtered_logs[index].data[column_index], regex);
+        return matches != invert;
     };
 
     auto const end = std::min(current_index, m_filtered_logs.size());

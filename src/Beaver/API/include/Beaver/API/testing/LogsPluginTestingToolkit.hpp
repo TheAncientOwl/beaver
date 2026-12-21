@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.5
+/// @version 2.6
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
@@ -531,6 +531,29 @@ protected:
                          .SearchNextLog(
                              level_column->id, "e.*or", logs_plugin.GetTotalLogs() - 1, true, false)
                          .has_value());
+
+        auto const expected_not_query_index =
+            std::find_if(m_generated_logs.begin(), m_generated_logs.end(), [&](auto const& entry) {
+                auto const level = LogEntry::GetLevel(entry);
+                return !std::equal(
+                    level.begin(), level.end(), query.begin(), query.end(), [](char lhs, char rhs) {
+                        return std::tolower(static_cast<unsigned char>(lhs)) ==
+                               std::tolower(static_cast<unsigned char>(rhs));
+                    });
+            });
+        ASSERT_NE(expected_not_query_index, m_generated_logs.end());
+        auto const inverted_match = logs_plugin.SearchNextLog(
+            level_column->id,
+            query,
+            logs_plugin.GetTotalLogs() - 1,
+            true,
+            true,
+            true);
+        ASSERT_TRUE(inverted_match.has_value());
+        EXPECT_EQ(
+            *inverted_match,
+            static_cast<std::size_t>(expected_not_query_index - m_generated_logs.begin()));
+
         EXPECT_FALSE(logs_plugin.SearchNextLog(level_column->id, "not-present", 0).has_value());
         EXPECT_FALSE(logs_plugin.SearchNextLog(level_column->id, "", 0).has_value());
     }

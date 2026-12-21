@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.9
+/// @version 0.10
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -53,6 +53,7 @@ private:
     std::string m_search_text{};
     bool m_search_ignore_case{true};
     bool m_search_regex{true};
+    bool m_search_invert{false};
     std::set<std::size_t> m_selected_row_indices{};
     std::map<std::size_t, std::string> m_selected_row_text{};
     std::optional<std::size_t> m_drag_selection_anchor{};

@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.8
+/// @version 0.9
 /// @brief Do nothing...
 ///
 
@@ -141,7 +141,8 @@ std::optional<std::size_t> SentinelLogsPlugin::SearchNextLog(
     std::string_view const /*text*/,
     std::size_t const /*current_index*/,
     bool const /*ignore_case*/,
-    bool const /*regex*/)
+    bool const /*regex*/,
+    bool const /*invert*/)
 {
     LOG_SCOPE("::SearchNextLog()");
     return std::nullopt;
@@ -152,7 +153,8 @@ std::optional<std::size_t> SentinelLogsPlugin::SearchPrevLog(
     std::string_view const /*text*/,
     std::size_t const /*current_index*/,
     bool const /*ignore_case*/,
-    bool const /*regex*/)
+    bool const /*regex*/,
+    bool const /*invert*/)
 {
     LOG_SCOPE("::SearchPrevLog()");
     return std::nullopt;
@@ -258,6 +260,7 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
                 std::size_t const current_index,
                 std::uint8_t const ignore_case,
                 std::uint8_t const regex,
+                std::uint8_t const invert,
                 std::size_t* const out_index) {
                 auto* plugin = static_cast<Plugin*>(instance);
                 auto const result = plugin->SearchNextLog(
@@ -265,7 +268,8 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
                     Adapter::ToNative(text),
                     current_index,
                     ignore_case != 0,
-                    regex != 0);
+                    regex != 0,
+                    invert != 0);
 
                 if (!result)
                     return false;
@@ -281,6 +285,7 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
                 std::size_t const current_index,
                 std::uint8_t const ignore_case,
                 std::uint8_t const regex,
+                std::uint8_t const invert,
                 std::size_t* const out_index) {
                 auto* plugin = static_cast<Plugin*>(instance);
                 auto const result = plugin->SearchPrevLog(
@@ -288,7 +293,8 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
                     Adapter::ToNative(text),
                     current_index,
                     ignore_case != 0,
-                    regex != 0);
+                    regex != 0,
+                    invert != 0);
                 if (!result)
                     return false;
                 *out_index = *result;

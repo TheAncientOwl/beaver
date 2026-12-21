@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAdapter.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.2
+/// @version 1.3
 /// @brief Implementation of @see LogsPluginAdapter.hpp
 ///
 
@@ -206,7 +206,8 @@ std::optional<std::size_t> LogsPluginAdapter::SearchNextLog(
     std::string_view const text,
     std::size_t const current_index,
     bool const ignore_case,
-    bool const regex)
+    bool const regex,
+    bool const invert)
 {
     std::size_t index{};
     auto const safe_column_id = ABI::Adapter::ToSafe(column_id);
@@ -219,6 +220,7 @@ std::optional<std::size_t> LogsPluginAdapter::SearchNextLog(
             current_index,
             static_cast<std::uint8_t>(ignore_case),
             static_cast<std::uint8_t>(regex),
+            static_cast<std::uint8_t>(invert),
             &index))
     {
         return std::nullopt;
@@ -232,7 +234,8 @@ std::optional<std::size_t> LogsPluginAdapter::SearchPrevLog(
     std::string_view const text,
     std::size_t const current_index,
     bool const ignore_case,
-    bool const regex)
+    bool const regex,
+    bool const invert)
 {
     std::size_t index{};
     auto const safe_column_id = ABI::Adapter::ToSafe(column_id);
@@ -245,6 +248,7 @@ std::optional<std::size_t> LogsPluginAdapter::SearchPrevLog(
             current_index,
             static_cast<std::uint8_t>(ignore_case),
             static_cast<std::uint8_t>(regex),
+            static_cast<std::uint8_t>(invert),
             &index))
     {
         return std::nullopt;

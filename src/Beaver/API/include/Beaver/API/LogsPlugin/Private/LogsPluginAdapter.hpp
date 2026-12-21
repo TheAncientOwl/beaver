@@ -5,7 +5,7 @@
 ///
 /// @file BeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.2
+/// @version 1.3
 /// @brief Host implementation of @see IBeaverLogsPlugin.hpp
 ///
 
@@ -61,14 +61,16 @@ public:
         std::string_view const text,
         std::size_t const current_index = 0,
         bool const ignore_case = true,
-        bool const regex = true) override;
+        bool const regex = true,
+        bool const invert = false) override;
 
     std::optional<std::size_t> SearchPrevLog(
         UniqueID const& column_id,
         std::string_view const text,
         std::size_t const current_index = 0,
         bool const ignore_case = true,
-        bool const regex = true) override;
+        bool const regex = true,
+        bool const invert = false) override;
 
     void ApplyFilters(
         std::span<Filter const> const filters,

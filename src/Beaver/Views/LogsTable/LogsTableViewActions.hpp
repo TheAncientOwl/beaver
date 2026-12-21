@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableViewActions.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.3
+/// @version 0.4
 /// @brief Actions of @see LogsTableView.hpp
 ///
 
@@ -34,6 +34,7 @@ struct LogsTableViewActionPayload
     std::string search_text{};
     bool search_ignore_case{true};
     bool search_regex{true};
+    bool search_invert{false};
 };
 
 namespace Utility {

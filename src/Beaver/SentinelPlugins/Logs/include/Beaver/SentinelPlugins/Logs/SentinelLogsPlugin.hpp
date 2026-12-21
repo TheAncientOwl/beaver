@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.8
+/// @version 0.9
 /// @brief Do nothing...
 ///
 
@@ -47,13 +47,15 @@ public:
         std::string_view const text,
         std::size_t const current_index = 0,
         bool const ignore_case = true,
-        bool const regex = true) override;
+        bool const regex = true,
+        bool const invert = false) override;
     std::optional<std::size_t> SearchPrevLog(
         Graphite::Common::Utility::UniqueID const& column_id,
         std::string_view const text,
         std::size_t const current_index = 0,
         bool const ignore_case = true,
-        bool const regex = true) override;
+        bool const regex = true,
+        bool const invert = false) override;
 
     void ApplyFilters(
         std::span<Beaver::API::LogsPlugin::Filter const> const filters,

@@ -5,7 +5,7 @@
 ///
 /// @file SearchNextLog.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.1
+/// @version 0.2
 /// @brief Search next log with global filter
 ///
 
@@ -27,7 +27,8 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
     std::size_t const current_index,
     bool const forward,
     bool const ignore_case,
-    bool const use_regex)
+    bool const use_regex,
+    bool const invert)
 {
     LOG_SCOPE("::SearchLog()");
 
@@ -90,7 +91,8 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
                 continue;
             }
 
-            if (re2::RE2::PartialMatch(row[column_index], regex))
+            bool const matches = re2::RE2::PartialMatch(row[column_index], regex);
+            if (matches != invert)
             {
                 return begin + offset;
             }
@@ -153,9 +155,10 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchNextLog(
     std::string_view const text,
     std::size_t const current_index,
     bool const ignore_case,
-    bool const regex)
+    bool const regex,
+    bool const invert)
 {
-    return SearchLog(column_id, text, current_index, true, ignore_case, regex);
+    return SearchLog(column_id, text, current_index, true, ignore_case, regex, invert);
 }
 
 std::optional<std::size_t> RegexTaggedTextFile::SearchPrevLog(
@@ -163,9 +166,10 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchPrevLog(
     std::string_view const text,
     std::size_t const current_index,
     bool const ignore_case,
-    bool const regex)
+    bool const regex,
+    bool const invert)
 {
-    return SearchLog(column_id, text, current_index, false, ignore_case, regex);
+    return SearchLog(column_id, text, current_index, false, ignore_case, regex, invert);
 }
 
 } // namespace Beaver::Plugins::Logs::RegexTaggedTextFile
