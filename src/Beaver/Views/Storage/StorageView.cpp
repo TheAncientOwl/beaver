@@ -5,7 +5,7 @@
 ///
 /// @file StorageView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.1
+/// @version 0.2
 /// @brief Implementation of @see StorageView.hpp.
 ///
 
@@ -72,6 +72,14 @@ StorageView::StorageView(
 void StorageView::OnAdd()
 {
     LOG_SCOPE("::OnAdd()");
+    m_reimport_dialog.SetSelectionCallback([this](Graphite::Common::UI::FileDialogResult const& result) {
+        if (result.was_selected && m_reimport_target)
+        {
+            auto target = *m_reimport_target;
+            m_application->As<BeaverApplication>()->RequestLogsImport(result.path, target.plugin_path);
+            m_reimport_target.reset();
+        }
+    });
 }
 
 void StorageView::OnIterate()
@@ -87,6 +95,17 @@ void StorageView::OnRender()
     ImGui::Begin(ICON_CI_ARCHIVE " Storage", &app_state.views_active.storage);
 
     auto const logs = m_application->As<BeaverApplication>()->GetImportedLogs();
+    auto const failed_message =
+        m_application->As<BeaverApplication>()->GetFailedStorageOperationMessage();
+    if (!failed_message.empty())
+    {
+        ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.25f, 1.0f), "%s", failed_message.c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton(ICON_CI_REFRESH " Retry"))
+        {
+            m_application->As<BeaverApplication>()->RetryFailedStorageOperation();
+        }
+    }
     if (logs.empty())
     {
         ImGui::TextDisabled("Logs you import will appear here.");
@@ -98,7 +117,7 @@ void StorageView::OnRender()
             ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg |
                 ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY))
     {
-        ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 75.0f);
+        ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 100.0f);
         ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 90.0f);
         ImGui::TableSetupColumn("Plugin", ImGuiTableColumnFlags_WidthFixed, 170.0f);
         ImGui::TableSetupColumn("Path", ImGuiTableColumnFlags_WidthStretch);
@@ -107,7 +126,7 @@ void StorageView::OnRender()
         for (std::size_t index = 0; index < logs.size(); ++index)
         {
             auto const& log = logs[index];
-            bool const log_available = std::filesystem::is_regular_file(log.path);
+            auto const source_status = Data::Logs::GetSourceFileStatus(log);
             bool const plugin_available =
                 log.plugin_path.empty()
                     ? app_state.logs_plugin.GetDisplayName() == log.plugin_display_name
@@ -119,17 +138,62 @@ void StorageView::OnRender()
                 m_application->As<BeaverApplication>()->PushNotification(
                     "Logs plugin is no longer available: " + log.plugin_path.string());
             }
+            if (source_status == Data::Logs::ESourceFileStatus::Changed &&
+                m_notified_source_files.insert(log.path.string() + ":changed").second)
+            {
+                m_application->As<BeaverApplication>()->PushNotification(
+                    "Source log changed since import. Reimport to refresh parsed storage: " +
+                    log.path.string());
+            }
+            else if (
+                source_status == Data::Logs::ESourceFileStatus::Missing &&
+                m_notified_source_files.insert(log.path.string() + ":missing").second)
+            {
+                m_application->As<BeaverApplication>()->PushNotification(
+                    "Source log is missing. Select a replacement to reimport: " + log.path.string());
+            }
 
             ImGui::TableNextRow();
             ImGui::PushID(static_cast<int>(index));
 
             ImGui::TableSetColumnIndex(0);
             ImGui::BeginDisabled(app_state.logs_progress.operation != ELogsOperation::None);
-            if (Graphite::Common::UI::IconButton(
-                    ICON_CI_PLAY, "Import with the original plugin", []() {}))
+            if (Graphite::Common::UI::IconButton(ICON_CI_PLAY, "Load cached parsed logs", []() {}))
             {
                 m_application->As<BeaverApplication>()->RequestLogsImport(
                     log.path, log.plugin_path, true, log.plugin_configuration);
+            }
+
+            if (source_status == Data::Logs::ESourceFileStatus::Changed ||
+                source_status == Data::Logs::ESourceFileStatus::Missing)
+            {
+                ImGui::SameLine();
+                if (Graphite::Common::UI::IconButton(
+                        source_status == Data::Logs::ESourceFileStatus::Changed ? ICON_CI_REFRESH
+                                                                                : ICON_CI_REPO_PULL,
+                        source_status == Data::Logs::ESourceFileStatus::Changed
+                            ? "Source changed: reimport from disk"
+                            : "Select replacement source and reimport",
+                        []() {}))
+                {
+                    if (source_status == Data::Logs::ESourceFileStatus::Changed)
+                    {
+                        m_application->As<BeaverApplication>()->RequestLogsImport(
+                            log.path, log.plugin_path);
+                    }
+                    else
+                    {
+                        m_reimport_target = log;
+                        m_reimport_dialog.Open(
+                            "Select Replacement Log",
+                            Graphite::Common::UI::EFileDialogMode::OpenFile,
+                            m_application->As<BeaverApplication>()->GetHomePath(),
+                            log.path.parent_path().empty()
+                                ? m_application->As<BeaverApplication>()->GetHomePath()
+                                : log.path.parent_path(),
+                            {{"Log Files", {".log", ".txt"}}, {"All Files", {".*"}}});
+                    }
+                }
             }
             ImGui::EndDisabled();
 
@@ -166,12 +230,21 @@ void StorageView::OnRender()
 
             ImGui::TableSetColumnIndex(3);
             auto const path = log.path.string();
-            if (!log_available)
+            if (source_status == Data::Logs::ESourceFileStatus::Missing)
             {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.35f, 0.35f, 1.0f));
             }
-            ImGui::TextUnformatted(path.c_str());
-            if (!log_available)
+            else if (source_status == Data::Logs::ESourceFileStatus::Changed)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.65f, 0.2f, 1.0f));
+            }
+            ImGui::TextUnformatted(
+                (path + (source_status == Data::Logs::ESourceFileStatus::Missing   ? " (missing)"
+                         : source_status == Data::Logs::ESourceFileStatus::Changed ? " (changed)"
+                                                                                   : ""))
+                    .c_str());
+            if (source_status == Data::Logs::ESourceFileStatus::Missing ||
+                source_status == Data::Logs::ESourceFileStatus::Changed)
             {
                 ImGui::PopStyleColor();
             }
@@ -183,6 +256,7 @@ void StorageView::OnRender()
         ImGui::EndTable();
     }
 
+    m_reimport_dialog.Render();
     ImGui::End();
 }
 

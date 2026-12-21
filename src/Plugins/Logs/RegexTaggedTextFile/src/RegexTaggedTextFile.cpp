@@ -5,7 +5,7 @@
 ///
 /// @file RegexTaggedTextFile.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.4
+/// @version 9.5
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -200,6 +200,21 @@ bool RegexTaggedTextFile::SetConfiguration(std::string_view const configuration)
         LOG_ERROR("::SetConfiguration(): invalid configuration: {}", error.what());
         return false;
     }
+}
+
+void RegexTaggedTextFile::ResetOperationCancellation()
+{
+    m_operation_cancelled.store(false, std::memory_order_relaxed);
+}
+
+void RegexTaggedTextFile::RequestOperationCancellation()
+{
+    m_operation_cancelled.store(true, std::memory_order_relaxed);
+}
+
+bool RegexTaggedTextFile::IsOperationCancellationRequested() const
+{
+    return m_operation_cancelled.load(std::memory_order_relaxed);
 }
 
 bool RegexTaggedTextFile::ImportConfiguration(std::filesystem::path const& path)

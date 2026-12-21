@@ -5,7 +5,7 @@
 ///
 /// @file ApplyFilters.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.8
+/// @version 9.9
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -198,6 +198,7 @@ void RegexTaggedTextFile::ApplyFilters(
 
     auto const filters = FilterImpl::Convert(_filters);
     auto const highlight_only = FilterImpl::Convert(_highlight_only);
+    auto const previous_match_counts = m_filter_match_counts;
     LOG_INFO("::ApplyFilters(): Active filters size: {}", filters.size());
     LOG_INFO("::ApplyFilters(): HighlightOnly-Active filters size: {}", highlight_only.size());
     m_filter_match_counts.clear();
@@ -235,6 +236,10 @@ void RegexTaggedTextFile::ApplyFilters(
                         bool const completed = storage->ReadRowsViews(
                             [this, &filters, &highlight_only, &filtered_logs, &highlighted_logs, &match_counts](
                                 std::size_t const log_id, std::vector<std::string_view> const& row) {
+                                if (IsOperationCancellationRequested())
+                                {
+                                    return false;
+                                }
                                 m_logs_operation_progress.fetch_add(1, std::memory_order_relaxed);
 
                                 Beaver::API::LogsPlugin::UniqueID highlight_id{
@@ -306,8 +311,10 @@ void RegexTaggedTextFile::ApplyFilters(
                 filter_task.get();
             if (!completed)
             {
+                m_filter_match_counts = previous_match_counts;
                 m_logs_operation_progress = 0;
                 m_logs_operation_target = 0;
+                m_filter_match_counts.clear();
                 return;
             }
             filtered_logs.insert(

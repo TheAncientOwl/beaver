@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.8
+/// @version 2.9
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
@@ -612,16 +612,14 @@ protected:
         EXPECT_EQ(all_total, m_generated_logs.size());
         EXPECT_EQ(
             logs_plugin.GetFilterMatchCount(filter_id),
-            static_cast<std::size_t>(
-                std::ranges::count_if(m_generated_logs, [](auto const& log) {
-                    return LogEntry::GetLevel(log) == "error";
-                })));
+            static_cast<std::size_t>(std::ranges::count_if(m_generated_logs, [](auto const& log) {
+                return LogEntry::GetLevel(log) == "error";
+            })));
         EXPECT_EQ(
             logs_plugin.GetFilterMatchCount(highlight_id),
-            static_cast<std::size_t>(
-                std::ranges::count_if(m_generated_logs, [](auto const& log) {
-                    return LogEntry::GetLevel(log) == "debug";
-                })));
+            static_cast<std::size_t>(std::ranges::count_if(m_generated_logs, [](auto const& log) {
+                return LogEntry::GetLevel(log) == "debug";
+            })));
 
         struct Rows
         {
@@ -684,6 +682,35 @@ protected:
             unit == Beaver::API::LogsPlugin::ELogsOperationUnit::Logs ||
             unit == Beaver::API::LogsPlugin::ELogsOperationUnit::Bytes ||
             unit == Beaver::API::LogsPlugin::ELogsOperationUnit::None);
+    }
+
+    void RunTestOperationCancellation()
+    {
+        auto& logs_plugin = m_wrapper->GetLogsPlugin();
+        logs_plugin.ResetOperationCancellation();
+        EXPECT_FALSE(logs_plugin.IsOperationCancellationRequested());
+
+        logs_plugin.RequestOperationCancellation();
+        EXPECT_TRUE(logs_plugin.IsOperationCancellationRequested());
+
+        auto const header = logs_plugin.GetTableHeader();
+        auto const level_column = std::find_if(header.begin(), header.end(), [](auto const& column) {
+            return column.display_name == "Level";
+        });
+        ASSERT_NE(level_column, header.end());
+        EXPECT_FALSE(
+            logs_plugin.SearchNextLog(level_column->id, "info", logs_plugin.GetTotalLogs() - 1)
+                .has_value());
+
+        auto const total_before_filter = logs_plugin.GetTotalLogs();
+        logs_plugin.ApplyFilters({}, {});
+        EXPECT_EQ(logs_plugin.GetTotalLogs(), total_before_filter);
+
+        logs_plugin.ImportLogs(m_wrapper->GetImportLogsFilePath());
+        EXPECT_EQ(logs_plugin.GetTotalLogs(), 0);
+
+        logs_plugin.ResetOperationCancellation();
+        EXPECT_FALSE(logs_plugin.IsOperationCancellationRequested());
     }
 
     void RunTestEnableDisableLifecycle()
@@ -772,6 +799,10 @@ protected:
     TEST_F(TWrapper##_LogsPluginTest, TestOperationStatus)                                     \
     {                                                                                          \
         this->RunTestOperationStatus();                                                        \
+    }                                                                                          \
+    TEST_F(TWrapper##_LogsPluginTest, TestOperationCancellation)                               \
+    {                                                                                          \
+        this->RunTestOperationCancellation();                                                  \
     }                                                                                          \
     TEST_F(TWrapper##_LogsPluginTest, TestEnableDisableLifecycle)                              \
     {                                                                                          \

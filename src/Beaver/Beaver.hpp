@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Beaver business logic entry point.
 ///
 
@@ -49,10 +49,13 @@ public:
         bool const load_parsed = false,
         std::string plugin_configuration = {});
     bool RequestLogsExport(std::filesystem::path const& path);
+    bool CancelLogsOperation();
 
     std::vector<Data::Logs::ImportedLog> GetImportedLogs() const;
     bool RemoveImportedLog(Data::Logs::ImportedLog const& log);
     std::uintmax_t GetImportedLogsStorageSize(Data::Logs::ImportedLog const& log);
+    bool RetryFailedStorageOperation();
+    std::string GetFailedStorageOperationMessage() const;
 
     void PushNotification(std::string message, std::string title = {});
     std::vector<Notification> TakeNotifications();
@@ -81,7 +84,12 @@ public: // Persistence
 private:
     void UseSentinelLogsPlugin();
     void RecordImportedLog(Data::Logs::ImportedLog log);
-    void RunLogsImport(std::filesystem::path log_path, Data::Logs::ImportedLog history_entry, bool load_parsed);
+    void RunLogsImport(
+        std::filesystem::path log_path,
+        Data::Logs::ImportedLog history_entry,
+        bool load_parsed,
+        Data::Logs::ImportedLog failed_retry_log,
+        bool failed_retry_load_parsed);
     void RunLogsExport(std::filesystem::path path);
 
     void OnInit() override;
@@ -91,6 +99,23 @@ private:
     mutable std::mutex m_imported_logs_mutex{};
     mutable std::mutex m_notifications_mutex{};
     std::vector<Notification> m_notifications{};
+
+    enum class EStorageRetryOperation : std::uint8_t
+    {
+        None = 0,
+        Load = 1,
+        Delete = 2
+    };
+    struct StorageRetry
+    {
+        EStorageRetryOperation operation{EStorageRetryOperation::None};
+        Data::Logs::ImportedLog log{};
+        bool load_parsed{};
+    };
+    mutable std::mutex m_storage_retry_mutex{};
+    StorageRetry m_storage_retry{};
+    void SetStorageRetry(StorageRetry retry);
+    void ClearStorageRetry();
 };
 
 } // namespace Beaver::Application

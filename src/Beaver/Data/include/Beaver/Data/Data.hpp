@@ -5,7 +5,7 @@
 ///
 /// @file Data.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.18
+/// @version 0.19
 /// @brief General data.
 ///
 
@@ -125,7 +125,20 @@ struct ImportedLog
     std::string plugin_display_name{};
     std::string plugin_directory_name{};
     std::string plugin_configuration{};
+    std::uintmax_t source_size{};
+    std::int64_t source_last_write_time{};
 };
+
+enum class ESourceFileStatus : std::uint8_t
+{
+    Available = 0,
+    Missing = 1,
+    Changed = 2,
+    Unknown = 3
+};
+
+void CaptureSourceFileMetadata(ImportedLog& log);
+ESourceFileStatus GetSourceFileStatus(ImportedLog const& log);
 
 void UpsertImportedLog(std::vector<ImportedLog>& logs, ImportedLog log);
 bool RemoveImportedLog(std::vector<ImportedLog>& logs, std::filesystem::path const& path);

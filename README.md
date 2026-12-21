@@ -59,6 +59,8 @@ The GUI communicates with the backend entirely through a standardized plugin int
 - **Import Storage:** Persistent log history with on-disk sizes, plugin metadata, and reload/remove actions.
 - **Configuration Portability:** Import and export filter tabs and regex-plugin configuration as JSON.
 - **Text Export:** Export the currently filtered logs as a plain-text file.
+- **Operation Recovery:** Cancel long-running imports, filters, and searches; retry failed
+  storage actions; detect changed or missing source logs from Storage.
 - **Selection and Copy:** Select contiguous log rows and copy them with `Ctrl/Cmd+C`.
 - **All Logs Context:** Keep a virtualized unfiltered log window open and click a filtered
   result to locate it in the original log sequence.
@@ -105,6 +107,9 @@ public:
     virtual std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const = 0;
     virtual std::string GetConfiguration() const = 0;
     virtual bool SetConfiguration(std::string_view configuration) = 0;
+    virtual void ResetOperationCancellation() = 0;
+    virtual void RequestOperationCancellation() = 0;
+    virtual bool IsOperationCancellationRequested() const = 0;
 
     // Filtering, searching, navigation, and range-based row retrieval
     virtual void ApplyFilters(std::span<Filter const> filters,

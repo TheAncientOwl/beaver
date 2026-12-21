@@ -5,7 +5,7 @@
 ///
 /// @file SearchNextLog.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.2
+/// @version 0.3
 /// @brief Search next log with global filter
 ///
 
@@ -51,6 +51,9 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
         return std::nullopt;
     }
 
+    m_logs_operation_target = m_filtered_logs.size();
+    m_logs_operation_progress = 0;
+
     auto const column_index =
         static_cast<std::size_t>(std::distance(m_imported_logs_header.begin(), column_it));
     static constexpr std::size_t batch_size{256};
@@ -75,6 +78,10 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
 
         for (auto const& storage : m_sqlite_storages)
         {
+            if (IsOperationCancellationRequested())
+            {
+                return std::nullopt;
+            }
             if (!storage->ReadRowsByIDsInto(ranges, out_rows))
             {
                 LOG_ERROR("::SearchLog(): Failed to read logs for regex search");
@@ -85,6 +92,7 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
         for (std::size_t step = 0; step < rows.size(); ++step)
         {
             auto const offset = forward ? step : rows.size() - step - 1;
+            m_logs_operation_progress.fetch_add(1, std::memory_order_relaxed);
             auto const& row = rows[offset];
             if (column_index >= row.size())
             {
@@ -107,6 +115,10 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
         {
             for (std::size_t batch_begin = begin; batch_begin < end; batch_begin += batch_size)
             {
+                if (IsOperationCancellationRequested())
+                {
+                    return std::nullopt;
+                }
                 if (auto const found =
                         search_batch(batch_begin, std::min(end, batch_begin + batch_size)))
                 {
@@ -118,6 +130,10 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
         {
             for (auto batch_end = end; batch_end > begin;)
             {
+                if (IsOperationCancellationRequested())
+                {
+                    return std::nullopt;
+                }
                 auto const batch_begin =
                     batch_end > begin + batch_size ? batch_end - batch_size : begin;
                 if (auto const found = search_batch(batch_begin, batch_end))
@@ -130,6 +146,7 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
         return std::nullopt;
     };
 
+    std::optional<std::size_t> result{};
     if (forward)
     {
         auto const start = current_index >= m_filtered_logs.size()
@@ -137,17 +154,25 @@ std::optional<std::size_t> RegexTaggedTextFile::SearchLog(
                                : std::min(current_index + 1, m_filtered_logs.size());
         if (auto const found = search_range(start, m_filtered_logs.size()))
         {
-            return found;
+            result = found;
         }
-        return search_range(0, start);
+        if (!result)
+        {
+            result = search_range(0, start);
+        }
     }
-
-    auto const end = std::min(current_index, m_filtered_logs.size());
-    if (auto const found = search_range(0, end))
+    else
     {
-        return found;
+        auto const end = std::min(current_index, m_filtered_logs.size());
+        result = search_range(0, end);
+        if (!result)
+        {
+            result = search_range(end, m_filtered_logs.size());
+        }
     }
-    return search_range(end, m_filtered_logs.size());
+    m_logs_operation_progress = 0;
+    m_logs_operation_target = 0;
+    return IsOperationCancellationRequested() ? std::nullopt : result;
 }
 
 std::optional<std::size_t> RegexTaggedTextFile::SearchNextLog(

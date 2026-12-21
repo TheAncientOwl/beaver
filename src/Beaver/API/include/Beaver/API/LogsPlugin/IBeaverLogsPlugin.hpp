@@ -5,7 +5,7 @@
 ///
 /// @file IBeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.7
+/// @version 1.9
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -76,6 +76,9 @@ public:
     virtual std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const = 0;
     virtual std::string GetConfiguration() const = 0;
     virtual bool SetConfiguration(std::string_view configuration) = 0;
+    virtual void ResetOperationCancellation() = 0;
+    virtual void RequestOperationCancellation() = 0;
+    virtual bool IsOperationCancellationRequested() const = 0;
 
     ///
     /// @brief Get the next log index relative to current item.
@@ -417,6 +420,20 @@ public:
                 +[](void* instance, Safe::StringView const configuration) {                                \
                     auto* plugin = static_cast<Plugin*>(instance);                                         \
                     return plugin->SetConfiguration(Adapter::ToNative(configuration));                     \
+                },                                                                                         \
+                                                                                                           \
+            .ResetOperationCancellation =                                                                  \
+                +[](void* instance) { static_cast<Plugin*>(instance)->ResetOperationCancellation(); },     \
+                                                                                                           \
+            .RequestOperationCancellation =                                                                \
+                +[](void* instance) {                                                                      \
+                    static_cast<Plugin*>(instance)->RequestOperationCancellation();                        \
+                },                                                                                         \
+                                                                                                           \
+            .IsOperationCancellationRequested =                                                            \
+                +[](void const* instance) {                                                                \
+                    return static_cast<std::uint8_t>(                                                      \
+                        static_cast<Plugin const*>(instance)->IsOperationCancellationRequested());         \
                 },                                                                                         \
                                                                                                            \
             .DeleteLogs =                                                                                  \

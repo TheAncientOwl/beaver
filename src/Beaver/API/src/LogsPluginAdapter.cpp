@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAdapter.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.5
+/// @version 1.7
 /// @brief Implementation of @see LogsPluginAdapter.hpp
 ///
 
@@ -124,6 +124,28 @@ bool LogsPluginAdapter::SetConfiguration(std::string_view const configuration)
     return m_api.SetConfiguration(
         m_api.instance,
         ABI::Safe::StringView{.data = configuration.data(), .size = configuration.size()});
+}
+
+void LogsPluginAdapter::ResetOperationCancellation()
+{
+    if (m_api.ResetOperationCancellation != nullptr)
+    {
+        m_api.ResetOperationCancellation(m_api.instance);
+    }
+}
+
+void LogsPluginAdapter::RequestOperationCancellation()
+{
+    if (m_api.RequestOperationCancellation != nullptr)
+    {
+        m_api.RequestOperationCancellation(m_api.instance);
+    }
+}
+
+bool LogsPluginAdapter::IsOperationCancellationRequested() const
+{
+    return m_api.IsOperationCancellationRequested != nullptr &&
+           m_api.IsOperationCancellationRequested(m_api.instance) != 0;
 }
 
 bool LogsPluginAdapter::DeleteLogs(std::filesystem::path const& path)

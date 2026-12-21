@@ -5,7 +5,7 @@
 ///
 /// @file StorageView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.1
+/// @version 0.2
 /// @brief View for managing parsed logs storage.
 ///
 
@@ -15,6 +15,7 @@
 
 #include "Beaver.hpp"
 #include "Graphite/Application/Views/TSoftCloseableView.hpp"
+#include "Graphite/Common/UI/FileDialog.hpp"
 
 namespace Beaver::Application::Views {
 
@@ -39,6 +40,9 @@ public:
 
 private:
     std::unordered_set<std::string> m_notified_missing_plugins{};
+    std::unordered_set<std::string> m_notified_source_files{};
+    Graphite::Common::UI::FileDialog m_reimport_dialog{};
+    std::optional<Data::Logs::ImportedLog> m_reimport_target{};
 };
 
 } // namespace Beaver::Application::Views

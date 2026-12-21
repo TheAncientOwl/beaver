@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.9
+/// @version 1.0
 /// @brief Unit tests
 ///
 
@@ -13,6 +13,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 
 #include "Beaver/API/LogsPlugin/Private/ABI/Adapter.hpp"
@@ -333,6 +334,35 @@ TEST(BeaverApplicationDataTest, WritesParsedColumnsForTextExport)
     Beaver::Application::Data::Logs::WriteTextExportRow(output, values, std::nullopt);
 
     EXPECT_EQ(output.str(), "ERROR\tfailed\n");
+}
+
+TEST(BeaverApplicationDataTest, DetectsMissingAndChangedSourceFiles)
+{
+    auto const path = std::filesystem::temp_directory_path() /
+                      ("beaver_source_status_" + std::to_string(std::random_device{}()));
+    {
+        std::ofstream file{path, std::ios::binary};
+        file << "first";
+    }
+
+    Beaver::Application::Data::Logs::ImportedLog log{.path = path};
+    Beaver::Application::Data::Logs::CaptureSourceFileMetadata(log);
+    EXPECT_EQ(
+        Beaver::Application::Data::Logs::GetSourceFileStatus(log),
+        Beaver::Application::Data::Logs::ESourceFileStatus::Available);
+
+    {
+        std::ofstream file{path, std::ios::binary | std::ios::trunc};
+        file << "changed content";
+    }
+    EXPECT_EQ(
+        Beaver::Application::Data::Logs::GetSourceFileStatus(log),
+        Beaver::Application::Data::Logs::ESourceFileStatus::Changed);
+
+    std::filesystem::remove(path);
+    EXPECT_EQ(
+        Beaver::Application::Data::Logs::GetSourceFileStatus(log),
+        Beaver::Application::Data::Logs::ESourceFileStatus::Missing);
 }
 
 TEST(BeaverSentinelPluginTest, ReportsSentinelIdentityAndEmptyData)

@@ -5,7 +5,7 @@
 ///
 /// @file BaseView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.12
+/// @version 0.13
 /// @brief Implementation of @see BaseView.hpp.
 ///
 
@@ -323,10 +323,13 @@ void BaseView::OnRender()
         ImVec4 border_color = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
         border_color.w = 0.65f;
         ImGui::PushStyleColor(ImGuiCol_Border, border_color);
-        ImGui::PushID(static_cast<int>(index));
+        char window_label[48]{};
+        char close_label[64]{};
+        std::snprintf(window_label, sizeof(window_label), "##beaver-notification-%zu", index);
+        std::snprintf(close_label, sizeof(close_label), "X##close-beaver-notification-%zu", index);
         bool open = true;
         ImGui::Begin(
-            "##notification",
+            window_label,
             nullptr,
             ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize |
                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav |
@@ -351,7 +354,7 @@ void BaseView::OnRender()
         ImGui::TextDisabled("%s", remaining_text);
         ImGui::SameLine();
         ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - close_button_size);
-        open = !ImGui::Button("X##close", ImVec2(close_button_size, close_button_size));
+        open = !ImGui::Button(close_label, ImVec2(close_button_size, close_button_size));
         ImGui::SetCursorPos(content_start);
 
         float const wrap_position =
@@ -366,7 +369,6 @@ void BaseView::OnRender()
         ImGui::PopTextWrapPos();
         y += ImGui::GetWindowSize().y + ImGui::GetStyle().ItemSpacing.y;
         ImGui::End();
-        ImGui::PopID();
         ImGui::PopStyleColor();
         ImGui::PopStyleVar();
         if (!open)

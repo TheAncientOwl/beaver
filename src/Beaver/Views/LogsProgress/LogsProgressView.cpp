@@ -5,7 +5,7 @@
 ///
 /// @file LogsProgressView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.3
+/// @version 0.4
 /// @brief Main view responsible for rendering import progress.
 ///
 
@@ -94,6 +94,10 @@ void LogsProgressView::OnRender()
 
     case Beaver::Application::ELogsOperation::Search:
         render_progress(ICON_CI_SEARCH, "Searched", app_state.logs_plugin.GetLogsOperationTarget());
+        break;
+
+    case Beaver::Application::ELogsOperation::Export:
+        ImGui::TextUnformatted(ICON_CI_EXPORT " Exporting logs...");
         break;
 
     default:

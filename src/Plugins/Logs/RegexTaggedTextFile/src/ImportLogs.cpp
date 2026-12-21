@@ -5,7 +5,7 @@
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.15
+/// @version 9.16
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -406,7 +406,8 @@ public:
         std::size_t const batch_capacity,
         std::size_t const target_slice_bytes,
         std::atomic<std::size_t>& logs_operation_progress,
-        std::atomic<std::size_t>& unparsed_logs_count)
+        std::atomic<std::size_t>& unparsed_logs_count,
+        std::atomic<bool>& cancellation_requested)
         : m_shared_regex(shared_regex)
         , m_row_fields_count(row_fields_count)
         , m_sqlite_storages(sqlite_storages)
@@ -414,6 +415,7 @@ public:
         , m_batch_capacity(batch_capacity)
         , m_logs_operation_progress(logs_operation_progress)
         , m_unparsed_logs_count(unparsed_logs_count)
+        , m_cancellation_requested(cancellation_requested)
     {
         LOG_SCOPE("::GlobalLogsImporter()");
         m_tasks_per_shard.reserve(mapped_file_slices.size());
@@ -526,7 +528,7 @@ public:
                     chunk->task_id = task.task_id;
                     chunk->local_chunk_idx = local_chunk_idx++;
 
-                    while (ptr < slice_end)
+                    while (ptr < slice_end && !m_cancellation_requested.load(std::memory_order_relaxed))
                     {
                         const char* newline = static_cast<const char*>(
                             std::memchr(ptr, '\n', static_cast<std::size_t>(slice_end - ptr)));
@@ -613,6 +615,7 @@ private:
     std::size_t m_initial_pool_size;
     std::atomic<std::size_t>& m_logs_operation_progress;
     std::atomic<std::size_t>& m_unparsed_logs_count;
+    std::atomic<bool>& m_cancellation_requested;
 
     std::vector<std::size_t> m_tasks_per_shard{};
     std::vector<ParserTask> m_all_tasks{};
@@ -710,7 +713,8 @@ void RegexTaggedTextFile::ImportLogs(std::filesystem::path const& path)
             static_cast<std::size_t>(m_settings.import_params.batch_capacity),
             static_cast<std::size_t>(m_settings.import_params.file_target_slice_mb) * 1024 * 1024,
             m_logs_operation_progress,
-            unparsed_logs_count);
+            unparsed_logs_count,
+            m_operation_cancelled);
 
         importer.Run();
         auto const unparsed_count = unparsed_logs_count.load(std::memory_order_relaxed);
@@ -724,6 +728,19 @@ void RegexTaggedTextFile::ImportLogs(std::filesystem::path const& path)
         {
             m_imported_logs_header.pop_back();
         }
+    }
+
+    if (IsOperationCancellationRequested())
+    {
+        m_sqlite_storages.clear();
+        std::error_code error{};
+        std::filesystem::remove_all(MakeDatabasePath(path), error);
+        m_filtered_logs.clear();
+        m_total_logs_imported = 0;
+        m_logs_operation_progress = 0;
+        m_logs_operation_target = 0;
+        LOG_INFO("::ImportLogs(): Import cancelled");
+        return;
     }
 
     {
@@ -838,6 +855,10 @@ bool RegexTaggedTextFile::LoadLogs(std::filesystem::path const& path)
 
             for (auto const& shard : manifest.at("shards"))
             {
+                if (IsOperationCancellationRequested())
+                {
+                    throw std::runtime_error("load cancelled");
+                }
                 auto const offset = shard.at("id_offset").get<std::size_t>();
                 auto const row_count = shard.at("row_count").get<std::size_t>();
                 auto storage = std::make_unique<SQLiteStorage>();
@@ -854,6 +875,10 @@ bool RegexTaggedTextFile::LoadLogs(std::filesystem::path const& path)
                 m_filtered_logs.reserve(m_filtered_logs.size() + row_count);
                 for (std::size_t index = 0; index < row_count; ++index)
                 {
+                    if (IsOperationCancellationRequested())
+                    {
+                        throw std::runtime_error("load cancelled");
+                    }
                     m_filtered_logs.emplace_back(offset + index);
                 }
                 m_sqlite_storages.push_back(std::move(storage));
@@ -896,6 +921,10 @@ bool RegexTaggedTextFile::LoadLogs(std::filesystem::path const& path)
             auto const& tags = m_regex_tags.GetFront();
             for (auto const& [index, shard_path] : shards)
             {
+                if (IsOperationCancellationRequested())
+                {
+                    throw std::runtime_error("load cancelled");
+                }
                 auto const offset = index * 1'000'000'000'000ULL;
                 auto storage = std::make_unique<SQLiteStorage>();
                 if (!storage->OpenExisting(shard_path, fields, offset))
@@ -923,6 +952,10 @@ bool RegexTaggedTextFile::LoadLogs(std::filesystem::path const& path)
                 m_filtered_logs.reserve(m_filtered_logs.size() + row_count);
                 for (std::size_t row = 0; row < row_count; ++row)
                 {
+                    if (IsOperationCancellationRequested())
+                    {
+                        throw std::runtime_error("load cancelled");
+                    }
                     m_filtered_logs.emplace_back(offset + row);
                 }
                 m_sqlite_storages.push_back(std::move(storage));

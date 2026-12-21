@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Do nothing...
 ///
 
@@ -35,6 +35,9 @@ public:
     std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const override;
     std::string GetConfiguration() const override;
     bool SetConfiguration(std::string_view configuration) override;
+    void ResetOperationCancellation() override;
+    void RequestOperationCancellation() override;
+    bool IsOperationCancellationRequested() const override;
 
     std::optional<std::size_t> GetNextLog(
         Graphite::Common::Utility::UniqueID const& filter_id,

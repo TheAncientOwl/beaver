@@ -6,7 +6,7 @@
 ///
 /// @file DummyLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.18
+/// @version 0.19
 /// @brief Implementation of @see DummyLogsPlugin.hpp
 ///
 /// --------------------------------------------------------------------------
@@ -219,6 +219,21 @@ bool DummyLogsPlugin::SetConfiguration(std::string_view const /*configuration*/)
     return false;
 }
 
+void DummyLogsPlugin::ResetOperationCancellation()
+{
+    m_operation_cancelled.store(false, std::memory_order_relaxed);
+}
+
+void DummyLogsPlugin::RequestOperationCancellation()
+{
+    m_operation_cancelled.store(true, std::memory_order_relaxed);
+}
+
+bool DummyLogsPlugin::IsOperationCancellationRequested() const
+{
+    return m_operation_cancelled.load(std::memory_order_relaxed);
+}
+
 void DummyLogsPlugin::ApplyFilters(
     std::span<Beaver::API::LogsPlugin::Filter const> const filters,
     std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only)
@@ -262,6 +277,10 @@ void DummyLogsPlugin::ApplyFilters(
 
     for (std::size_t source_index = 0; source_index < m_logs.size(); ++source_index)
     {
+        if (IsOperationCancellationRequested())
+        {
+            return;
+        }
         auto const& log = m_logs[source_index];
         for (auto const& filter : active_filters)
         {

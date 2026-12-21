@@ -5,7 +5,7 @@
 ///
 /// @file MainMenuView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.6
+/// @version 0.7
 /// @brief Render App's menu.
 ///
 

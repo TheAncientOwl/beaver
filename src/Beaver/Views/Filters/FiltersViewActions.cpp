@@ -5,7 +5,7 @@
 ///
 /// @file FiltersView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.24
+/// @version 0.25
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -535,6 +535,7 @@ void handle<EFilterActionType::ApplyFilters>(AppState& application_state, Payloa
     LOG_INFO("::handle<ApplyFilters>(): HighlightOnly-Active filters size: {}", highlight_only.size());
 
     payload.reset_imported_logs_data();
+    application_state.logs_plugin.ResetOperationCancellation();
     application_state.logs_progress.operation = ELogsOperation::Filter;
     application_state.logs_progress.start_time = std::chrono::steady_clock::now();
     application_state.logs_progress.end_time = std::nullopt;
@@ -543,8 +544,16 @@ void handle<EFilterActionType::ApplyFilters>(AppState& application_state, Payloa
                              filters = std::move(filters),
                              highlight_only = std::move(highlight_only)]() {
         application_state.logs_plugin.ApplyFilters(std::move(filters), std::move(highlight_only));
+        bool const cancelled = application_state.logs_plugin.IsOperationCancellationRequested();
         application_state.logs_progress.operation = ELogsOperation::None;
         application_state.logs_progress.end_time = std::chrono::steady_clock::now();
+        if (cancelled)
+        {
+            application_state.filters.metadata.UpdateBackBufferCopyLocking(
+                [](FiltersGeneralMetadata& metadata) {
+                    metadata[EFiltersMetadataFlag::Applied] = false;
+                });
+        }
     }}};
     worker.detach();
 
@@ -558,15 +567,25 @@ void handle<EFilterActionType::DisableFilters>(
     Payloads::DisableFilters const& payload)
 {
     LOG_SCOPE("::handle<DisableFilters>()");
+    bool const was_applied =
+        application_state.filters.metadata.GetBack()[EFiltersMetadataFlag::Applied];
     payload.reset_imported_logs_data();
+    application_state.logs_plugin.ResetOperationCancellation();
     application_state.logs_progress.operation = Beaver::Application::ELogsOperation::DisableFilter;
     application_state.logs_progress.start_time = std::chrono::steady_clock::now();
     application_state.logs_progress.end_time = std::nullopt;
 
-    auto worker{std::thread{[&application_state]() {
+    auto worker{std::thread{[&application_state, was_applied]() {
         application_state.logs_plugin.DisableFilters();
         application_state.logs_progress.operation = Beaver::Application::ELogsOperation::None;
         application_state.logs_progress.end_time = std::chrono::steady_clock::now();
+        if (application_state.logs_plugin.IsOperationCancellationRequested())
+        {
+            application_state.filters.metadata.UpdateBackBufferCopyLocking(
+                [was_applied](FiltersGeneralMetadata& metadata) {
+                    metadata[EFiltersMetadataFlag::Applied] = was_applied;
+                });
+        }
     }}};
     worker.detach();
 

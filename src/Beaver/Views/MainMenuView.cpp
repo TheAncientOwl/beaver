@@ -5,7 +5,7 @@
 ///
 /// @file MainMenuView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.26
+/// @version 0.29
 /// @brief Implementation of @see MainMenuView.hpp.
 ///
 
@@ -215,8 +215,16 @@ void MainMenuView::RenderMenu()
 
                 ImGui::SameLine();
                 auto const padding_side{10.0f};
+                bool const is_cancellable =
+                    app_state.logs_progress.operation == ELogsOperation::Import ||
+                    app_state.logs_progress.operation == ELogsOperation::Filter ||
+                    app_state.logs_progress.operation == ELogsOperation::DisableFilter ||
+                    app_state.logs_progress.operation == ELogsOperation::Search;
+                float const cancel_width =
+                    is_cancellable ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x : 0.0f;
                 float const remaining_width = right_side_x - ImGui::GetCursorPosX() -
-                                              ImGui::GetStyle().ItemSpacing.x - padding_side * 2;
+                                              ImGui::GetStyle().ItemSpacing.x - padding_side * 2 -
+                                              cancel_width;
 
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX() + padding_side);
                 Graphite::Common::UI::ProgressBar(
@@ -245,11 +253,36 @@ void MainMenuView::RenderMenu()
                     ICON_CI_SEARCH, "Searched", app_state.logs_plugin.GetLogsOperationTarget());
                 break;
 
+            case Beaver::Application::ELogsOperation::Export:
+                ImGui::SameLine();
+                ImGui::TextUnformatted(ICON_CI_EXPORT " Exporting logs...");
+                break;
+
             default:
                 LOG_WARN(
                     "Not handled Beaver::Application::ELogsOperation::{}",
                     static_cast<std::uint8_t>(app_state.logs_progress.operation));
                 break;
+            }
+
+            if (app_state.logs_progress.operation == ELogsOperation::Import ||
+                app_state.logs_progress.operation == ELogsOperation::Filter ||
+                app_state.logs_progress.operation == ELogsOperation::DisableFilter ||
+                app_state.logs_progress.operation == ELogsOperation::Search)
+            {
+                ImGui::SameLine();
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.65f, 0.10f, 0.10f, 0.65f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.80f, 0.12f, 0.12f, 0.90f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.55f, 0.08f, 0.08f, 0.95f));
+                ImGui::BeginDisabled(app_state.logs_plugin.IsOperationCancellationRequested());
+                bool const cancel_clicked = ImGui::Button(ICON_CI_CLOSE "##cancel-logs-operation");
+                ImGui::EndDisabled();
+                Graphite::Common::UI::ItemHoverTooltip("Cancel operation");
+                ImGui::PopStyleColor(3);
+                if (cancel_clicked)
+                {
+                    m_application->As<BeaverApplication>()->CancelLogsOperation();
+                }
             }
         }
 

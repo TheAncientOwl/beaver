@@ -5,12 +5,13 @@
 ///
 /// @file RegexTaggedTextFile.hpp
 /// @author Alexandru Delegeanu
-/// @version 9.6
+/// @version 9.7
 /// @brief Use regex to split log txt line to columns. Store data to flat files
 ///
 
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -48,6 +49,9 @@ public:
     std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const override final;
     std::string GetConfiguration() const override final;
     bool SetConfiguration(std::string_view configuration) override final;
+    void ResetOperationCancellation() override final;
+    void RequestOperationCancellation() override final;
+    bool IsOperationCancellationRequested() const override final;
     bool ImportConfiguration(std::filesystem::path const& path);
     bool ExportConfiguration(std::filesystem::path const& path);
 
@@ -124,6 +128,7 @@ private:
     std::optional<std::filesystem::path> m_last_imported_logs_path{};
     std::vector<Beaver::API::LogsPlugin::ColumnDetails> m_imported_logs_header{};
     std::atomic<std::size_t> m_logs_operation_progress{0};
+    std::atomic<bool> m_operation_cancelled{false};
     std::size_t m_logs_operation_target{0};
     Beaver::API::LogsPlugin::ELogsOperationUnit m_logs_operation_unit{
         Beaver::API::LogsPlugin::ELogsOperationUnit::Logs};

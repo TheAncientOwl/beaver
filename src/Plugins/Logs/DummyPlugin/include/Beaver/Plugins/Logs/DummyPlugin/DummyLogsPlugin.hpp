@@ -5,10 +5,11 @@
 ///
 /// @file DummyLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.16
+/// @version 0.17
 /// @brief Dummy implementation of a LogsPlugin
 ///
 
+#include <atomic>
 #include <unordered_map>
 #include <vector>
 
@@ -37,6 +38,9 @@ public:
     std::filesystem::path GetLogsStoragePath(std::filesystem::path const& path) const override;
     std::string GetConfiguration() const override;
     bool SetConfiguration(std::string_view configuration) override;
+    void ResetOperationCancellation() override;
+    void RequestOperationCancellation() override;
+    bool IsOperationCancellationRequested() const override;
 
     std::optional<std::size_t> GetNextLog(
         Beaver::API::LogsPlugin::UniqueID const& filter_id,
@@ -89,6 +93,7 @@ private:
     std::vector<Beaver::API::LogsPlugin::OwningLogRow> m_filtered_logs;
     std::vector<Beaver::API::LogsPlugin::OwningLogRowMetadata> m_all_logs_metadata;
     std::unordered_map<Beaver::API::LogsPlugin::UniqueID, std::size_t> m_filter_match_counts{};
+    std::atomic<bool> m_operation_cancelled{false};
 };
 
 } // namespace Beaver::LogsPlugin::DummyLogsPlugin

@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Do nothing...
 ///
 
@@ -83,6 +83,19 @@ std::string SentinelLogsPlugin::GetConfiguration() const
 }
 
 bool SentinelLogsPlugin::SetConfiguration(std::string_view const /*configuration*/)
+{
+    return false;
+}
+
+void SentinelLogsPlugin::ResetOperationCancellation()
+{
+}
+
+void SentinelLogsPlugin::RequestOperationCancellation()
+{
+}
+
+bool SentinelLogsPlugin::IsOperationCancellationRequested() const
 {
     return false;
 }
@@ -405,6 +418,15 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
             +[](void* instance, Safe::StringView const configuration) {
                 return static_cast<Plugin*>(instance)->SetConfiguration(
                     Adapter::ToNative(configuration));
+            },
+        .ResetOperationCancellation =
+            +[](void* instance) { static_cast<Plugin*>(instance)->ResetOperationCancellation(); },
+        .RequestOperationCancellation =
+            +[](void* instance) { static_cast<Plugin*>(instance)->RequestOperationCancellation(); },
+        .IsOperationCancellationRequested =
+            +[](void const* instance) {
+                return static_cast<std::uint8_t>(
+                    static_cast<Plugin const*>(instance)->IsOperationCancellationRequested());
             },
         .DeleteLogs =
             +[](void* instance, Safe::StringView const path) {

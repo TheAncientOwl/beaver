@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.31
+/// @version 0.32
 /// @brief Implementation of @see Beaver.hpp.
 ///
 /// --------------------------------------------------------------------------
@@ -261,7 +261,9 @@ void BeaverApplication::LoadImportedLogsFromDisk()
                     .storage_path = item.value("storage_path", ""),
                     .plugin_display_name = item.value("plugin_display_name", "Unknown plugin"),
                     .plugin_directory_name = item.value("plugin_directory_name", ""),
-                    .plugin_configuration = item.value("plugin_configuration", "")});
+                    .plugin_configuration = item.value("plugin_configuration", ""),
+                    .source_size = item.value("source_size", std::uintmax_t{0}),
+                    .source_last_write_time = item.value("source_last_write_time", std::int64_t{0})});
         }
     }
     catch (std::exception const& e)
@@ -287,7 +289,9 @@ void BeaverApplication::SaveImportedLogsToDisk() const
                     {"storage_path", log.storage_path.string()},
                     {"plugin_display_name", log.plugin_display_name},
                     {"plugin_directory_name", log.plugin_directory_name},
-                    {"plugin_configuration", log.plugin_configuration}});
+                    {"plugin_configuration", log.plugin_configuration},
+                    {"source_size", log.source_size},
+                    {"source_last_write_time", log.source_last_write_time}});
         }
     }
 
@@ -469,20 +473,30 @@ bool BeaverApplication::RequestLogsImport(
         return false;
     }
 
+    StorageRetry failed_retry{
+        .operation = EStorageRetryOperation::Load,
+        .log =
+            Data::Logs::ImportedLog{
+                .path = log_path, .plugin_path = plugin_path, .plugin_configuration = plugin_configuration},
+        .load_parsed = load_parsed};
+
     if (!plugin_path.empty() && !std::filesystem::is_regular_file(plugin_path))
     {
+        SetStorageRetry(failed_retry);
         PushNotification(std::format("Logs plugin is no longer available: {}", plugin_path.string()));
         return false;
     }
 
     if (!load_parsed && !std::filesystem::is_regular_file(log_path))
     {
+        SetStorageRetry(failed_retry);
         PushNotification(std::format("Log file is no longer available: {}", log_path.string()));
         return false;
     }
 
     if (!plugin_path.empty() && !LoadLogsPlugin(plugin_path))
     {
+        SetStorageRetry(failed_retry);
         return false;
     }
 
@@ -494,8 +508,12 @@ bool BeaverApplication::RequestLogsImport(
         .plugin_directory_name = std::string{m_app_state.logs_plugin.GetDirectoryName()},
         .plugin_configuration = load_parsed ? std::move(plugin_configuration)
                                             : m_app_state.logs_plugin.GetConfiguration()};
+    Data::Logs::CaptureSourceFileMetadata(history_entry);
+    failed_retry.log = history_entry;
+    failed_retry.load_parsed = load_parsed;
 
     ResetImportedLogsData();
+    m_app_state.logs_plugin.ResetOperationCancellation();
     m_app_state.logs_progress.operation = ELogsOperation::Import;
     m_app_state.logs_progress.start_time = std::chrono::steady_clock::now();
     m_app_state.logs_progress.end_time = std::nullopt;
@@ -504,8 +522,17 @@ bool BeaverApplication::RequestLogsImport(
             metadata[Data::Filters::EFiltersMetadataFlag::Applied] = false;
         });
 
-    std::thread{[this, log_path, history_entry = std::move(history_entry), load_parsed]() mutable {
-        RunLogsImport(std::move(log_path), std::move(history_entry), load_parsed);
+    std::thread{[this,
+                 log_path,
+                 history_entry = std::move(history_entry),
+                 load_parsed,
+                 failed_retry = std::move(failed_retry)]() mutable {
+        RunLogsImport(
+            std::move(log_path),
+            std::move(history_entry),
+            load_parsed,
+            std::move(failed_retry.log),
+            failed_retry.load_parsed);
     }}.detach();
 
     return true;
@@ -531,6 +558,24 @@ bool BeaverApplication::RequestLogsExport(std::filesystem::path const& path)
     m_app_state.logs_progress.end_time = std::nullopt;
 
     std::thread{[this, path]() mutable { RunLogsExport(std::move(path)); }}.detach();
+    return true;
+}
+
+bool BeaverApplication::CancelLogsOperation()
+{
+    auto const operation = m_app_state.logs_progress.operation;
+    if (operation == ELogsOperation::None)
+    {
+        return false;
+    }
+    if (operation != ELogsOperation::Import && operation != ELogsOperation::Filter &&
+        operation != ELogsOperation::Search && operation != ELogsOperation::DisableFilter)
+    {
+        return false;
+    }
+
+    m_app_state.logs_plugin.RequestOperationCancellation();
+    PushNotification("Cancellation requested.");
     return true;
 }
 
@@ -598,7 +643,9 @@ void BeaverApplication::RunLogsExport(std::filesystem::path path)
 void BeaverApplication::RunLogsImport(
     std::filesystem::path log_path,
     Data::Logs::ImportedLog history_entry,
-    bool const load_parsed)
+    bool const load_parsed,
+    Data::Logs::ImportedLog failed_retry_log,
+    bool const failed_retry_load_parsed)
 {
     LOG_SCOPE("::RunLogsImport()");
     LOG_INFO("Importing log file: \"{}\"", log_path);
@@ -632,10 +679,20 @@ void BeaverApplication::RunLogsImport(
         {
             app_state.logs_plugin.ImportLogs(log_path);
         }
+        if (app_state.logs_plugin.IsOperationCancellationRequested())
+        {
+            app_state.logs.table_header.clear();
+            PushNotification(std::format("Cancelled importing: {}", log_path.string()));
+            ClearStorageRetry();
+            m_app_state.logs_progress.operation = ELogsOperation::None;
+            m_app_state.logs_progress.end_time = std::chrono::steady_clock::now();
+            return;
+        }
         auto const table_header = app_state.logs_plugin.GetTableHeader();
         app_state.logs.table_header.assign(table_header.begin(), table_header.end());
 
         RecordImportedLog(std::move(history_entry));
+        ClearStorageRetry();
 
         app_state.logs.visible.UpdateBackBufferSwap(
             [row_size = app_state.logs.table_header.size()](Data::Logs::VisibleLogs& visible) {
@@ -713,6 +770,11 @@ void BeaverApplication::RunLogsImport(
     }
     catch (std::exception const& e)
     {
+        SetStorageRetry(
+            StorageRetry{
+                .operation = EStorageRetryOperation::Load,
+                .log = std::move(failed_retry_log),
+                .load_parsed = failed_retry_load_parsed});
         LOG_ERROR("::RunLogsImport(): failed to import '{}': {}", log_path, e.what());
         PushNotification(std::format("Failed to import logs: {}", e.what()));
     }
@@ -752,10 +814,12 @@ bool BeaverApplication::RemoveImportedLog(Data::Logs::ImportedLog const& log)
 {
     if (!log.plugin_path.empty() && !LoadLogsPlugin(log.plugin_path))
     {
+        SetStorageRetry(StorageRetry{.operation = EStorageRetryOperation::Delete, .log = log});
         return false;
     }
     if (!m_app_state.logs_plugin.DeleteLogs(log.path))
     {
+        SetStorageRetry(StorageRetry{.operation = EStorageRetryOperation::Delete, .log = log});
         PushNotification("Failed to delete parsed logs storage.");
         return false;
     }
@@ -769,8 +833,55 @@ bool BeaverApplication::RemoveImportedLog(Data::Logs::ImportedLog const& log)
     if (removed)
     {
         SaveImportedLogsToDisk();
+        ClearStorageRetry();
     }
     return removed;
+}
+
+bool BeaverApplication::RetryFailedStorageOperation()
+{
+    StorageRetry retry{};
+    {
+        std::lock_guard lock{m_storage_retry_mutex};
+        retry = m_storage_retry;
+    }
+
+    if (retry.operation == EStorageRetryOperation::Load)
+    {
+        return RequestLogsImport(
+            retry.log.path, retry.log.plugin_path, retry.load_parsed, retry.log.plugin_configuration);
+    }
+    if (retry.operation == EStorageRetryOperation::Delete)
+    {
+        return RemoveImportedLog(retry.log);
+    }
+    return false;
+}
+
+std::string BeaverApplication::GetFailedStorageOperationMessage() const
+{
+    std::lock_guard lock{m_storage_retry_mutex};
+    switch (m_storage_retry.operation)
+    {
+    case EStorageRetryOperation::Load:
+        return "Last storage load failed.";
+    case EStorageRetryOperation::Delete:
+        return "Last storage delete failed.";
+    default:
+        return {};
+    }
+}
+
+void BeaverApplication::SetStorageRetry(StorageRetry retry)
+{
+    std::lock_guard lock{m_storage_retry_mutex};
+    m_storage_retry = std::move(retry);
+}
+
+void BeaverApplication::ClearStorageRetry()
+{
+    std::lock_guard lock{m_storage_retry_mutex};
+    m_storage_retry = {};
 }
 
 std::uintmax_t BeaverApplication::GetImportedLogsStorageSize(Data::Logs::ImportedLog const& log)

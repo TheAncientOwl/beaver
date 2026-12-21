@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableViewActions.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.13
+/// @version 0.14
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -14,6 +14,8 @@
 #include "Beaver/Data/AppState.hpp"
 #include "Beaver/Data/Formatters.hpp" // IWYU pragma: keep <for Range>
 #include "Graphite/Logger.hpp"
+
+#include <thread>
 
 DEFINE_LOG_SCOPE(Beaver::Application::Views::LogsTableView::Actions);
 USE_LOG_SCOPE(Beaver::Application::Views::LogsTableView::Actions);
@@ -244,16 +246,30 @@ void handle<ELogsViewActionViewType::SearchLog>(
         return;
     }
 
-    application_state.logs.searched_log.UpdateBackBufferCopyLocking(
-        [&](Data::Logs::SearchedLog& searched_log) {
-            searched_log.index = application_state.logs_plugin.SearchNextLog(
-                payload.search_column_id,
-                payload.search_text,
-                total_logs - 1,
-                payload.search_ignore_case,
-                payload.search_regex,
-                payload.search_invert);
-        });
+    if (application_state.logs_progress.operation != ELogsOperation::None)
+    {
+        return;
+    }
+    application_state.logs_plugin.ResetOperationCancellation();
+    application_state.logs_progress.operation = ELogsOperation::Search;
+    application_state.logs_progress.start_time = std::chrono::steady_clock::now();
+    application_state.logs_progress.end_time = std::nullopt;
+    std::thread{[&application_state, payload, current_index = total_logs - 1]() mutable {
+        auto const match = application_state.logs_plugin.SearchNextLog(
+            payload.search_column_id,
+            payload.search_text,
+            current_index,
+            payload.search_ignore_case,
+            payload.search_regex,
+            payload.search_invert);
+        if (!application_state.logs_plugin.IsOperationCancellationRequested())
+        {
+            application_state.logs.searched_log.UpdateBackBufferCopyLocking(
+                [match](Data::Logs::SearchedLog& searched_log) { searched_log.index = match; });
+        }
+        application_state.logs_progress.operation = ELogsOperation::None;
+        application_state.logs_progress.end_time = std::chrono::steady_clock::now();
+    }}.detach();
 }
 
 template <>
@@ -268,18 +284,32 @@ void handle<ELogsViewActionViewType::SearchNextLog>(
         return;
     }
 
-    application_state.logs.searched_log.UpdateBackBufferCopyLocking(
-        [&](Data::Logs::SearchedLog& searched_log) {
-            auto const current_index = searched_log.index.value_or(total_logs - 1);
-            searched_log.index = application_state.logs_plugin.SearchNextLog(
-                payload.search_column_id,
-                payload.search_text,
-                current_index,
-                payload.search_ignore_case,
-                payload.search_regex,
-                payload.search_invert);
-            LOG_INFO("::handle<SearchNextLog>(): log index == {}", searched_log.index);
-        });
+    if (application_state.logs_progress.operation != ELogsOperation::None)
+    {
+        return;
+    }
+    auto const current_index =
+        application_state.logs.searched_log.GetBack().index.value_or(total_logs - 1);
+    application_state.logs_plugin.ResetOperationCancellation();
+    application_state.logs_progress.operation = ELogsOperation::Search;
+    application_state.logs_progress.start_time = std::chrono::steady_clock::now();
+    application_state.logs_progress.end_time = std::nullopt;
+    std::thread{[&application_state, payload, current_index]() {
+        auto const match = application_state.logs_plugin.SearchNextLog(
+            payload.search_column_id,
+            payload.search_text,
+            current_index,
+            payload.search_ignore_case,
+            payload.search_regex,
+            payload.search_invert);
+        if (!application_state.logs_plugin.IsOperationCancellationRequested())
+        {
+            application_state.logs.searched_log.UpdateBackBufferCopyLocking(
+                [match](Data::Logs::SearchedLog& searched_log) { searched_log.index = match; });
+        }
+        application_state.logs_progress.operation = ELogsOperation::None;
+        application_state.logs_progress.end_time = std::chrono::steady_clock::now();
+    }}.detach();
 }
 
 template <>
@@ -294,16 +324,31 @@ void handle<ELogsViewActionViewType::SearchPrevLog>(
         return;
     }
 
-    application_state.logs.searched_log.UpdateBackBufferCopyLocking(
-        [&](Data::Logs::SearchedLog& searched_log) {
-            searched_log.index = application_state.logs_plugin.SearchPrevLog(
-                payload.search_column_id,
-                payload.search_text,
-                searched_log.index.value_or(0),
-                payload.search_ignore_case,
-                payload.search_regex,
-                payload.search_invert);
-        });
+    if (application_state.logs_progress.operation != ELogsOperation::None)
+    {
+        return;
+    }
+    auto const current_index = application_state.logs.searched_log.GetBack().index.value_or(0);
+    application_state.logs_plugin.ResetOperationCancellation();
+    application_state.logs_progress.operation = ELogsOperation::Search;
+    application_state.logs_progress.start_time = std::chrono::steady_clock::now();
+    application_state.logs_progress.end_time = std::nullopt;
+    std::thread{[&application_state, payload, current_index]() {
+        auto const match = application_state.logs_plugin.SearchPrevLog(
+            payload.search_column_id,
+            payload.search_text,
+            current_index,
+            payload.search_ignore_case,
+            payload.search_regex,
+            payload.search_invert);
+        if (!application_state.logs_plugin.IsOperationCancellationRequested())
+        {
+            application_state.logs.searched_log.UpdateBackBufferCopyLocking(
+                [match](Data::Logs::SearchedLog& searched_log) { searched_log.index = match; });
+        }
+        application_state.logs_progress.operation = ELogsOperation::None;
+        application_state.logs_progress.end_time = std::chrono::steady_clock::now();
+    }}.detach();
 }
 
 template <>
