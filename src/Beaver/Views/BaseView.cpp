@@ -5,10 +5,12 @@
 ///
 /// @file BaseView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.9
+/// @version 0.11
 /// @brief Implementation of @see BaseView.hpp.
 ///
 
+#include <cmath>
+#include <cstdio>
 #include <filesystem>
 
 #include "BaseView.hpp"
@@ -215,9 +217,13 @@ void BaseView::OnRender()
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_None);
 
     auto const now = ImGui::GetTime();
-    for (auto& message : m_application->As<BeaverApplication>()->TakeNotifications())
+    for (auto& notification : m_application->As<BeaverApplication>()->TakeNotifications())
     {
-        m_notifications.push_back(Notification{.message = std::move(message), .expires_at = now + 6.0});
+        m_notifications.push_back(
+            Notification{
+                .title = std::move(notification.title),
+                .message = std::move(notification.message),
+                .expires_at = now + 6.0});
     }
 
     std::erase_if(m_notifications, [now](Notification const& notification) {
@@ -234,19 +240,60 @@ void BaseView::OnRender()
                 y),
             ImGuiCond_Always,
             ImVec2(1.0f, 0.0f));
-        ImGui::SetNextWindowSizeConstraints(ImVec2(280.0f, 0.0f), ImVec2(520.0f, 180.0f));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(420.0f, 0.0f), ImVec2(680.0f, 220.0f));
         ImGui::SetNextWindowBgAlpha(0.94f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.5f);
+        ImVec4 border_color = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
+        border_color.w = 0.65f;
+        ImGui::PushStyleColor(ImGuiCol_Border, border_color);
         ImGui::PushID(static_cast<int>(index));
+        bool open = true;
         ImGui::Begin(
             "##notification",
             nullptr,
-            ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+            ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize |
                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav |
-                ImGuiWindowFlags_NoFocusOnAppearing);
+                ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoCollapse |
+                ImGuiWindowFlags_NoDocking);
+
+        auto const content_start = ImGui::GetCursorPos();
+        float const close_button_size = ImGui::GetFrameHeight();
+        double const remaining_seconds = std::max(0.0, m_notifications[index].expires_at - now);
+        char remaining_text[16];
+        std::snprintf(
+            remaining_text,
+            sizeof(remaining_text),
+            "%ds",
+            static_cast<int>(std::ceil(remaining_seconds)));
+        float const countdown_width = ImGui::CalcTextSize(remaining_text).x;
+        float const controls_width =
+            countdown_width + ImGui::GetStyle().ItemSpacing.x + close_button_size;
+
+        ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - controls_width);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", remaining_text);
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - close_button_size);
+        open = !ImGui::Button("X##close", ImVec2(close_button_size, close_button_size));
+        ImGui::SetCursorPos(content_start);
+
+        float const wrap_position =
+            ImGui::GetWindowContentRegionMax().x - controls_width - ImGui::GetStyle().ItemSpacing.x;
+        ImGui::PushTextWrapPos(wrap_position);
+        if (!m_notifications[index].title.empty())
+        {
+            ImGui::TextUnformatted(m_notifications[index].title.c_str());
+            ImGui::Spacing();
+        }
         ImGui::TextWrapped("%s", m_notifications[index].message.c_str());
+        ImGui::PopTextWrapPos();
         y += ImGui::GetWindowSize().y + ImGui::GetStyle().ItemSpacing.y;
         ImGui::End();
         ImGui::PopID();
+        ImGui::PopStyleColor();
+        ImGui::PopStyleVar();
+        if (!open)
+            m_notifications[index].expires_at = now;
     }
 }
 

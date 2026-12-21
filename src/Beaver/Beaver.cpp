@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.27
+/// @version 0.28
 /// @brief Implementation of @see Beaver.hpp.
 ///
 /// --------------------------------------------------------------------------
@@ -703,13 +703,13 @@ void BeaverApplication::RecordImportedLog(Data::Logs::ImportedLog log)
     SaveImportedLogsToDisk();
 }
 
-void BeaverApplication::PushNotification(std::string message)
+void BeaverApplication::PushNotification(std::string message, std::string title)
 {
     std::lock_guard lock{m_notifications_mutex};
-    m_notifications.push_back(std::move(message));
+    m_notifications.push_back(Notification{.message = std::move(message), .title = std::move(title)});
 }
 
-std::vector<std::string> BeaverApplication::TakeNotifications()
+std::vector<BeaverApplication::Notification> BeaverApplication::TakeNotifications()
 {
     std::lock_guard lock{m_notifications_mutex};
     auto notifications = std::move(m_notifications);

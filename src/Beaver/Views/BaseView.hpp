@@ -5,7 +5,7 @@
 ///
 /// @file BaseView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.5
+/// @version 0.6
 /// @brief Render App's menu.
 ///
 
@@ -37,6 +37,7 @@ public:
 private:
     struct Notification
     {
+        std::string title{};
         std::string message{};
         double expires_at{};
     };

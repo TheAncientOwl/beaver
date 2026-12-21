@@ -5,13 +5,15 @@
 ///
 /// @file Beaver.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.9
+/// @version 0.10
 /// @brief Beaver business logic entry point.
 ///
 
 #pragma once
 
 #include <mutex>
+#include <string>
+#include <vector>
 
 #include "Beaver/Data/AppState.hpp"
 #include "Graphite/Application/TGraphiteApplication.hpp"
@@ -22,6 +24,12 @@ class BeaverApplication : public Graphite::Application::TGraphiteApplication<App
 {
 public:
     using Ptr = Graphite::Application::TGraphiteApplication<AppState, EBeaverAction>::Ptr;
+
+    struct Notification
+    {
+        std::string message{};
+        std::string title{};
+    };
 
     ~BeaverApplication();
 
@@ -45,8 +53,8 @@ public:
     bool RemoveImportedLog(Data::Logs::ImportedLog const& log);
     std::uintmax_t GetImportedLogsStorageSize(Data::Logs::ImportedLog const& log);
 
-    void PushNotification(std::string message);
-    std::vector<std::string> TakeNotifications();
+    void PushNotification(std::string message, std::string title = {});
+    std::vector<Notification> TakeNotifications();
 
 private:
     friend class Graphite::Application::TGraphiteApplication<AppState, EBeaverAction>;
@@ -80,7 +88,7 @@ private:
 
     mutable std::mutex m_imported_logs_mutex{};
     mutable std::mutex m_notifications_mutex{};
-    std::vector<std::string> m_notifications{};
+    std::vector<Notification> m_notifications{};
 };
 
 } // namespace Beaver::Application
