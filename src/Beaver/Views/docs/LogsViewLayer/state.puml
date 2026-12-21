@@ -11,11 +11,14 @@ package "Actions" {
     enum ELogsViewActionViewType {
         + None
         + UpdateVisibleLogs
+        + UpdateAllVisibleLogs
+        + LocateAllLog
     }
     
     struct LogsTableViewActionPayload {
         + type : ELogsViewActionViewType
         + visible_logs_indices : vector<Range>
+        + source_index : size_t
     }
 }
 
@@ -28,6 +31,13 @@ package "View" {
     }
     LogsTableView --|> "TSoftCloseableView<AppState, EBeaverAction>" : inherits
     LogsTableView --|> "TDispatcher<LogsTableView, LogsTableViewAction, LogsTableViewActionPayload>" : implements
+
+    struct AllLogsView {
+        + application : Ptr
+        + is_active : bool
+    }
+    AllLogsView --|> "TSoftCloseableView<AppState, EBeaverAction>" : inherits
+    AllLogsView --|> "TDispatcher<AllLogsView, LogsTableViewAction, LogsTableViewActionPayload>" : implements
 }
 
 }

@@ -5,7 +5,7 @@
 ///
 /// @file IBeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.5
+/// @version 1.6
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -40,12 +40,16 @@ using LogRowMetadata = Private::ABI::Safe::LogRowMetadata;
 using OwningLogRow = Private::ABI::Unsafe::LogRow;
 using OwningLogRowMetadata = Private::ABI::Unsafe::LogRowMetadata;
 using ELogsOperationUnit = Private::ABI::Safe::ELogsOperationUnit;
+using ELogsScope = Private::ABI::Safe::ELogsScope;
 using WriteLogRowDataFn = Private::ABI::Safe::WriteLogRowDataFn;
 using WriteLogRowMetadataFn = Private::ABI::Safe::WriteLogRowMetadataFn;
 
 namespace Adapter {
 
-LogRowMetadata MakeMetadata(UniqueID const filter_id, UniqueID const highlight_filter_id) noexcept;
+LogRowMetadata MakeMetadata(
+    UniqueID const filter_id,
+    UniqueID const highlight_filter_id,
+    std::size_t const source_index = 0) noexcept;
 
 } // namespace Adapter
 
@@ -137,9 +141,9 @@ public:
     virtual std::span<ColumnDetails const> GetTableHeader() const = 0;
 
     ///
-    /// @brief Get the Total Filtered Logs.
+    /// @brief Get the total logs in the requested scope.
     ///
-    virtual std::size_t GetTotalLogs() const = 0;
+    virtual std::size_t GetTotalLogs(ELogsScope const scope = ELogsScope::Filtered) const = 0;
 
     ///
     /// @brief Request logs.
@@ -152,7 +156,8 @@ public:
         std::span<Range const> const ranges,
         Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
         Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
-        void* user_data) = 0;
+        void* user_data,
+        ELogsScope const scope = ELogsScope::Filtered) = 0;
 
     ///
     /// @brief Helper function to tell the total of logs in import file
@@ -350,18 +355,22 @@ public:
                 },                                                                                         \
                                                                                                            \
             .GetTotalLogs =                                                                                \
-                +[](void const* instance) {                                                                \
-                    return static_cast<Plugin const*>(instance)->GetTotalLogs();                           \
+                +[](void const* instance, Safe::ELogsScope const scope) {                                  \
+                    return static_cast<Plugin const*>(instance)->GetTotalLogs(scope);                      \
                 },                                                                                         \
                                                                                                            \
             .GetLogs =                                                                                     \
-                +[](void* instance, Safe::RangesSpan const ranges, Safe::LogRowWriter writer) {            \
+                +[](void* instance,                                                                        \
+                    Safe::RangesSpan const ranges,                                                         \
+                    Safe::LogRowWriter writer,                                                             \
+                    Safe::ELogsScope const scope) {                                                        \
                     auto* plugin = static_cast<Plugin*>(instance);                                         \
                     plugin->GetLogs(                                                                       \
                         Adapter::ToNative(ranges),                                                         \
                         writer.write_data,                                                                 \
                         writer.write_metadata,                                                             \
-                        writer.user_data);                                                                 \
+                        writer.user_data,                                                                  \
+                        scope);                                                                            \
                 },                                                                                         \
                                                                                                            \
             .GetLogsOperationTarget =                                                                      \

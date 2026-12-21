@@ -5,7 +5,7 @@
 ///
 /// @file Unsafe.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief ABI Unsafe data structures
 ///
 
@@ -63,6 +63,7 @@ struct LogRowMetadata
 {
     Graphite::Common::Utility::UniqueID filter_id{Graphite::Common::Utility::UniqueID::GetDefault()};
     Graphite::Common::Utility::UniqueID highlight_id{Graphite::Common::Utility::UniqueID::GetDefault()};
+    std::size_t source_index{};
 };
 
 struct LogRow

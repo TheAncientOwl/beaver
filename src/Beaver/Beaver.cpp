@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.28
+/// @version 0.29
 /// @brief Implementation of @see Beaver.hpp.
 ///
 /// --------------------------------------------------------------------------
@@ -28,6 +28,7 @@
 #include "Views/Dev/DevView.hpp"
 #include "Views/Filters/FiltersView.hpp"
 #include "Views/Filters/FiltersViewActions.hpp"
+#include "Views/LogsTable/AllLogsView.hpp"
 #include "Views/LogsTable/LogsTableView.hpp"
 #include "Views/MainMenuView.hpp"
 #include "Views/Settings/Modules/Theme.hpp"
@@ -180,6 +181,7 @@ void BeaverApplication::OnInit()
     AddView<Views::StorageView>(shared_from_this(), 6);
 
     AddView<Views::LogsTableView>(shared_from_this(), 10);
+    AddView<Views::AllLogsView>(shared_from_this(), 11);
 
     AddView<Views::FiltersView>(shared_from_this(), 20);
 }
@@ -349,16 +351,26 @@ void BeaverApplication::ResetImportedLogsData()
         [](Beaver::Application::Data::Logs::SearchedLog& searched_log) {
             searched_log.index = std::nullopt;
         });
+    m_app_state.logs.located_log.UpdateBackBufferCopyLocking(
+        [](Beaver::Application::Data::Logs::LocatedLog& located_log) {
+            located_log.index = std::nullopt;
+            ++located_log.request_id;
+        });
 
     /// @note we have to <clear, swap & clear again> to get rid of front artifacts
     /// that are being swapped on back the first time
 
     m_app_state.logs.visible.UpdateBackBufferSwap(
         [](auto&) {}, [](Beaver::Application::Data::Logs::VisibleLogs& back) { back.logs.clear(); });
+    m_app_state.logs.all_visible.UpdateBackBufferSwap(
+        [](auto&) {}, [](Beaver::Application::Data::Logs::VisibleLogs& back) { back.logs.clear(); });
 
     m_app_state.logs.visible.SyncFrontBufferSwap();
+    m_app_state.logs.all_visible.SyncFrontBufferSwap();
 
     m_app_state.logs.visible.UpdateBackBufferSwap(
+        [](auto&) {}, [](Beaver::Application::Data::Logs::VisibleLogs& back) { back.logs.clear(); });
+    m_app_state.logs.all_visible.UpdateBackBufferSwap(
         [](auto&) {}, [](Beaver::Application::Data::Logs::VisibleLogs& back) { back.logs.clear(); });
 }
 

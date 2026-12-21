@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.37
+/// @version 0.38
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -369,6 +369,14 @@ void LogsTableView::RenderLogsTable()
                     bool const toggle_selection = ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeySuper;
                     if (row_hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
                     {
+                        if (app_state.views_active.all_logs_view)
+                        {
+                            Dispatch(
+                                Actions::LogsTableView::LogsTableViewActionPayload{
+                                    .type = Actions::LogsTableView::ELogsViewActionViewType::LocateAllLog,
+                                    .source_index = row.metadata.source_index});
+                        }
+
                         auto const row_text = Data::Logs::JoinLogRow(
                             row_index, row.data, app_state.app_options.show_logs_table_idx);
 
@@ -533,8 +541,7 @@ void LogsTableView::RenderSearchToolbar(
     float const comparison_button_width =
         ImGui::CalcTextSize("!=").x + ImGui::GetStyle().FramePadding.x * 2.0f;
     if (ImGui::Button(
-            search_invert ? "!=" : "=",
-            ImVec2(comparison_button_width, ImGui::GetFrameHeight())))
+            search_invert ? "!=" : "=", ImVec2(comparison_button_width, ImGui::GetFrameHeight())))
     {
         m_search_invert = !m_search_invert;
     }

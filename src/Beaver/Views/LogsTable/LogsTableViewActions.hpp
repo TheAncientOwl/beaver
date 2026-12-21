@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableViewActions.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.4
+/// @version 0.5
 /// @brief Actions of @see LogsTableView.hpp
 ///
 
@@ -23,6 +23,8 @@ enum class ELogsViewActionViewType : std::uint8_t
     SearchNextLog = 3,
     SearchPrevLog = 4,
     ClearSearch = 5,
+    UpdateAllVisibleLogs = 6,
+    LocateAllLog = 7,
 };
 
 struct LogsTableViewActionPayload
@@ -35,6 +37,7 @@ struct LogsTableViewActionPayload
     bool search_ignore_case{true};
     bool search_regex{true};
     bool search_invert{false};
+    std::size_t source_index{};
 };
 
 namespace Utility {

@@ -6,7 +6,7 @@
 ///
 /// @file DummyLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.16
+/// @version 0.17
 /// @brief Implementation of @see DummyLogsPlugin.hpp
 ///
 /// --------------------------------------------------------------------------
@@ -135,6 +135,8 @@ DummyLogsPlugin::DummyLogsPlugin()
         m_logs.push_back(std::move(entry));
         m_filtered_logs.push_back({m_logs.back(), {}});
     }
+
+    DisableFilters();
 }
 
 void DummyLogsPlugin::OnEnable(Beaver::API::LogsPlugin::OnEnableData const& /*data*/)
@@ -213,11 +215,17 @@ void DummyLogsPlugin::ApplyFilters(
     LOG_INFO("::ApplyFilters(): HighlightOnly-Active filters size: {}", active_highlight_only.size());
 
     m_filtered_logs.clear();
+    m_all_logs_metadata.resize(m_logs.size());
+    for (std::size_t index = 0; index < m_all_logs_metadata.size(); ++index)
+    {
+        m_all_logs_metadata[index] = {.source_index = index};
+    }
 
     std::vector<std::uint8_t> priorities{};
 
-    for (auto const& log : m_logs)
+    for (std::size_t source_index = 0; source_index < m_logs.size(); ++source_index)
     {
+        auto const& log = m_logs[source_index];
         for (auto const& filter : active_filters)
         {
             bool matches{true};
@@ -243,7 +251,8 @@ void DummyLogsPlugin::ApplyFilters(
                 m_filtered_logs.emplace_back(
                     log,
                     Beaver::API::LogsPlugin::OwningLogRowMetadata{
-                        .filter_id = filter.id, .highlight_id = filter.id});
+                        .filter_id = filter.id, .highlight_id = filter.id, .source_index = source_index});
+                m_all_logs_metadata[source_index] = m_filtered_logs.back().metadata;
 
                 priorities.push_back(filter.priority);
                 break;
@@ -293,11 +302,43 @@ void DummyLogsPlugin::ApplyFilters(
             if (matches)
             {
                 filtered_log.metadata.highlight_id = highlight_filter.id;
+                m_all_logs_metadata[filtered_log.metadata.source_index].highlight_id =
+                    highlight_filter.id;
                 break;
             }
         }
 
         ++idx;
+    }
+
+    for (std::size_t source_index = 0; source_index < m_logs.size(); ++source_index)
+    {
+        auto& metadata = m_all_logs_metadata[source_index];
+        if (metadata.filter_id != Beaver::API::LogsPlugin::UniqueID::GetDefault())
+            continue;
+
+        for (auto const& highlight_filter : active_highlight_only)
+        {
+            bool matches{true};
+            for (auto const& condition : highlight_filter.conditions)
+            {
+                auto const& target = m_logs[source_index][condition.column_index];
+                bool const equals =
+                    condition[Beaver::API::LogsPlugin::EConditionFlag::IsRegex]
+                        ? std::regex_match(target, std::get<std::regex>(condition.condition))
+                        : target == std::get<std::string>(condition.condition);
+                if (condition[Beaver::API::LogsPlugin::EConditionFlag::IsEquals] != equals)
+                {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches)
+            {
+                metadata.highlight_id = highlight_filter.id;
+                break;
+            }
+        }
     }
 }
 
@@ -305,9 +346,12 @@ void DummyLogsPlugin::DisableFilters()
 {
     m_filtered_logs.clear();
 
-    for (auto const& log : m_logs)
+    m_all_logs_metadata.resize(m_logs.size());
+    for (std::size_t source_index = 0; source_index < m_logs.size(); ++source_index)
     {
-        m_filtered_logs.push_back({.data = log, .metadata = {}});
+        auto& metadata = m_all_logs_metadata[source_index];
+        metadata = {.source_index = source_index};
+        m_filtered_logs.push_back({.data = m_logs[source_index], .metadata = metadata});
     }
 }
 
@@ -322,16 +366,17 @@ std::span<Beaver::API::LogsPlugin::ColumnDetails const> DummyLogsPlugin::GetTabl
     return s_table_header;
 }
 
-std::size_t DummyLogsPlugin::GetTotalLogs() const
+std::size_t DummyLogsPlugin::GetTotalLogs(Beaver::API::LogsPlugin::ELogsScope const scope) const
 {
-    return m_filtered_logs.size();
+    return scope == Beaver::API::LogsPlugin::ELogsScope::All ? m_logs.size() : m_filtered_logs.size();
 }
 
 void DummyLogsPlugin::GetLogs(
     std::span<Beaver::API::LogsPlugin::Range const> const ranges,
     Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
     Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
-    void* user_data)
+    void* user_data,
+    Beaver::API::LogsPlugin::ELogsScope const scope)
 {
     LOG_SCOPE("::GetLogs()");
 
@@ -339,26 +384,30 @@ void DummyLogsPlugin::GetLogs(
     {
         LOG_TRACE("::GetLogs(): begin {} | end {}", range.begin, range.end);
 
-        if (m_filtered_logs.empty() || range.begin >= m_filtered_logs.size())
+        bool const all_logs = scope == Beaver::API::LogsPlugin::ELogsScope::All;
+        auto const total_logs = all_logs ? m_logs.size() : m_filtered_logs.size();
+        if (total_logs == 0 || range.begin >= total_logs)
         {
             LOG_TRACE(
                 "::GetLogs(): empty == {} | begin over size == {}",
-                m_filtered_logs.empty(),
-                range.begin >= m_filtered_logs.size());
+                total_logs == 0,
+                range.begin >= total_logs);
 
             continue;
         }
 
-        auto const end_idx = std::min(range.end, m_filtered_logs.size());
+        auto const end_idx = std::min(range.end, total_logs);
 
         for (std::size_t idx = range.begin; idx < end_idx; ++idx)
         {
-            auto const& source_row = m_filtered_logs[idx];
+            auto const* source_data = all_logs ? &m_logs[idx] : &m_filtered_logs[idx].data;
+            auto const* source_metadata =
+                all_logs ? &m_all_logs_metadata[idx] : &m_filtered_logs[idx].metadata;
 
             std::vector<Beaver::API::LogsPlugin::LogRowItem> row_data{};
-            row_data.reserve(source_row.data.size());
+            row_data.reserve(source_data->size());
 
-            for (auto const& value : source_row.data)
+            for (auto const& value : *source_data)
             {
                 row_data.push_back({.data = value.data(), .size = value.size()});
             }
@@ -369,7 +418,7 @@ void DummyLogsPlugin::GetLogs(
             write_data(user_data, idx, &safe_data);
 
             auto const metadata{Beaver::API::LogsPlugin::Adapter::MakeMetadata(
-                source_row.metadata.filter_id, source_row.metadata.highlight_id)};
+                source_metadata->filter_id, source_metadata->highlight_id, source_metadata->source_index)};
             GRAPHITE_ASSERT(
                 write_metadata != nullptr, "Received nullptr write_metadata function pointer");
             write_metadata(user_data, idx, &metadata);
@@ -506,8 +555,7 @@ std::optional<std::size_t> DummyLogsPlugin::SearchNextLog(
         {
             return false;
         }
-        bool const matches =
-            std::regex_search(m_filtered_logs[index].data[column_index], regex);
+        bool const matches = std::regex_search(m_filtered_logs[index].data[column_index], regex);
         return matches != invert;
     };
 
@@ -560,9 +608,8 @@ std::optional<std::size_t> DummyLogsPlugin::SearchPrevLog(
     }
 
     auto matches = [&](std::size_t const index) {
-        bool const matches =
-            column_index < m_filtered_logs[index].data.size() &&
-            std::regex_search(m_filtered_logs[index].data[column_index], regex);
+        bool const matches = column_index < m_filtered_logs[index].data.size() &&
+                             std::regex_search(m_filtered_logs[index].data[column_index], regex);
         return matches != invert;
     };
 

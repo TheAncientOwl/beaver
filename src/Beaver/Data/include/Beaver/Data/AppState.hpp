@@ -5,7 +5,7 @@
 ///
 /// @file AppState.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.24
+/// @version 0.25
 /// @brief Application state.
 ///
 
@@ -63,6 +63,7 @@ struct AppState
     struct
     {
         bool logs_view{true};
+        bool all_logs_view{true};
         bool debug{true};
         bool filters{true};
         bool settings{true};
@@ -74,9 +75,11 @@ struct AppState
     {
         std::vector<Data::Logs::ImportedLog> imported{};
         Graphite::Common::DataStructures::TSwapDoubleBuffer<Data::Logs::VisibleLogs> visible{};
+        Graphite::Common::DataStructures::TSwapDoubleBuffer<Data::Logs::VisibleLogs> all_visible{};
         std::vector<Beaver::API::LogsPlugin::ColumnDetails> table_header{};
 
         Graphite::Common::DataStructures::TCopyLockingDoubleBuffer<Data::Logs::SearchedLog> searched_log{};
+        Graphite::Common::DataStructures::TCopyLockingDoubleBuffer<Data::Logs::LocatedLog> located_log{};
     } logs{};
 
     struct

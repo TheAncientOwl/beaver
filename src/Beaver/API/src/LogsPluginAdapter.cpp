@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAdapter.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.3
+/// @version 1.4
 /// @brief Implementation of @see LogsPluginAdapter.hpp
 ///
 
@@ -152,21 +152,17 @@ std::uintmax_t LogsPluginAdapter::GetLogsStorageSize(std::filesystem::path const
             .data = reinterpret_cast<char const*>(path_string.data()), .size = path_string.size()});
 }
 
-std::filesystem::path LogsPluginAdapter::GetLogsStoragePath(
-    std::filesystem::path const& path) const
+std::filesystem::path LogsPluginAdapter::GetLogsStoragePath(std::filesystem::path const& path) const
 {
     if (m_api.GetLogsStoragePath == nullptr)
     {
         return {};
     }
     auto const path_string = path.u8string();
-    return std::filesystem::path{
-        ABI::Adapter::ToNative(
-            m_api.GetLogsStoragePath(
-                m_api.instance,
-                ABI::Safe::StringView{
-                    .data = reinterpret_cast<char const*>(path_string.data()),
-                    .size = path_string.size()}))};
+    return std::filesystem::path{ABI::Adapter::ToNative(m_api.GetLogsStoragePath(
+        m_api.instance,
+        ABI::Safe::StringView{
+            .data = reinterpret_cast<char const*>(path_string.data()), .size = path_string.size()}))};
 }
 
 std::optional<std::size_t> LogsPluginAdapter::GetNextLog(
@@ -342,22 +338,24 @@ std::span<Beaver::API::LogsPlugin::ColumnDetails const> LogsPluginAdapter::GetTa
     return m_table_header;
 }
 
-std::size_t LogsPluginAdapter::GetTotalLogs() const
+std::size_t LogsPluginAdapter::GetTotalLogs(ELogsScope const scope) const
 {
-    return m_api.GetTotalLogs(m_api.instance);
+    return m_api.GetTotalLogs(m_api.instance, scope);
 }
 
 void LogsPluginAdapter::GetLogs(
     std::span<ABI::Safe::Range const> const ranges,
     Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
     Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
-    void* user_data)
+    void* user_data,
+    ELogsScope const scope)
 {
     m_api.GetLogs(
         m_api.instance,
         ABI::Safe::RangesSpan{.data = ranges.data(), .size = ranges.size()},
         ABI::Safe::LogRowWriter{
-            .user_data = user_data, .write_data = write_data, .write_metadata = write_metadata});
+            .user_data = user_data, .write_data = write_data, .write_metadata = write_metadata},
+        scope);
 }
 
 std::size_t LogsPluginAdapter::GetLogsOperationTarget() const

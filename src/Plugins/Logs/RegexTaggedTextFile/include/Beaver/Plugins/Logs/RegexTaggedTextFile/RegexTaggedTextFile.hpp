@@ -5,13 +5,14 @@
 ///
 /// @file RegexTaggedTextFile.hpp
 /// @author Alexandru Delegeanu
-/// @version 9.4
+/// @version 9.5
 /// @brief Use regex to split log txt line to columns. Store data to flat files
 ///
 
 #pragma once
 
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
@@ -78,13 +79,17 @@ public:
 
     std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const override;
 
-    std::size_t GetTotalLogs() const override final;
+    std::size_t GetTotalLogs(
+        Beaver::API::LogsPlugin::ELogsScope const scope =
+            Beaver::API::LogsPlugin::ELogsScope::Filtered) const override final;
 
     void GetLogs(
         std::span<Beaver::API::LogsPlugin::Range const> const ranges,
         Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
         Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
-        void* user_data) override;
+        void* user_data,
+        Beaver::API::LogsPlugin::ELogsScope const scope =
+            Beaver::API::LogsPlugin::ELogsScope::Filtered) override;
 
     std::size_t GetLogsOperationTarget() const override final;
     std::size_t GetLogsOperationProgress() const override final;
@@ -124,6 +129,7 @@ private:
 
     std::vector<std::unique_ptr<SQLiteStorage>> m_sqlite_storages{};
     std::vector<Data::FilteredLog> m_filtered_logs{};
+    std::unordered_map<std::size_t, Beaver::API::LogsPlugin::UniqueID> m_highlight_only_by_log_id{};
     std::size_t m_total_logs_imported{0};
 
     Data::Settings m_settings{};

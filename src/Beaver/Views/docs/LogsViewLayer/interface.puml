@@ -20,6 +20,14 @@ package "LogsTableView" {
         + OnRemove(): void override
         - RenderLogsTable(): void
     }
+
+    class AllLogsView {
+        + <static>GetViewName(): string_view
+        + IsActive(): bool override
+        + SetIsActive(bool): void override
+        + GetDisplayName(): string_view override
+        - RenderLogsTable(): void
+    }
 }
 
 package "Action Handler" {

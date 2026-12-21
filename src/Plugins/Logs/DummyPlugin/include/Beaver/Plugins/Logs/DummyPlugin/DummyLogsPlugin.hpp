@@ -5,7 +5,7 @@
 ///
 /// @file DummyLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.14
+/// @version 0.15
 /// @brief Dummy implementation of a LogsPlugin
 ///
 
@@ -65,13 +65,17 @@ public:
 
     std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const override;
 
-    std::size_t GetTotalLogs() const override;
+    std::size_t GetTotalLogs(
+        Beaver::API::LogsPlugin::ELogsScope const scope =
+            Beaver::API::LogsPlugin::ELogsScope::Filtered) const override;
 
     void GetLogs(
         std::span<Beaver::API::LogsPlugin::Range const> const ranges,
         Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
         Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
-        void* user_data) override;
+        void* user_data,
+        Beaver::API::LogsPlugin::ELogsScope const scope =
+            Beaver::API::LogsPlugin::ELogsScope::Filtered) override;
 
     std::size_t GetLogsOperationTarget() const override;
     std::size_t GetLogsOperationProgress() const override;
@@ -80,6 +84,7 @@ public:
 private:
     std::vector<std::vector<std::string>> m_logs;
     std::vector<Beaver::API::LogsPlugin::OwningLogRow> m_filtered_logs;
+    std::vector<Beaver::API::LogsPlugin::OwningLogRowMetadata> m_all_logs_metadata;
 };
 
 } // namespace Beaver::LogsPlugin::DummyLogsPlugin

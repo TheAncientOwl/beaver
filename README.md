@@ -59,6 +59,8 @@ The GUI communicates with the backend entirely through a standardized plugin int
 - **Import Storage:** Persistent log history with on-disk sizes, plugin metadata, and reload/remove actions.
 - **Configuration Portability:** Import and export filter tabs and regex-plugin configuration as JSON.
 - **Selection and Copy:** Select contiguous log rows and copy them with `Ctrl/Cmd+C`.
+- **All Logs Context:** Keep a virtualized unfiltered log window open and click a filtered
+  result to locate it in the original log sequence.
 - **Cached Reloads:** Reopen parsed SQLite storage without reparsing the source log.
 - **Cross-Platform Desktop App:** Built for native speeds across macOS, Windows, and Linux.
 
@@ -108,11 +110,12 @@ public:
                               std::span<Filter const> highlight_only) = 0;
     virtual void DisableFilters() = 0;
     virtual std::span<ColumnDetails const> GetTableHeader() const = 0;
-    virtual std::size_t GetTotalLogs() const = 0;
+    virtual std::size_t GetTotalLogs(ELogsScope scope = ELogsScope::Filtered) const = 0;
     virtual void GetLogs(std::span<Range const> ranges,
                          WriteLogRowDataFn write_data,
                          WriteLogRowMetadataFn write_metadata,
-                         void* user_data) = 0;
+                         void* user_data,
+                         ELogsScope scope = ELogsScope::Filtered) = 0;
 
     // Thread-safe operation progress
     virtual std::size_t GetLogsOperationTarget() const = 0;
@@ -126,6 +129,9 @@ BEAVER_REGISTER_LOGS_PLUGIN(MyLogsPlugin);
 See the authoritative
 [`IBeaverLogsPlugin`](src/Beaver/API/include/Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp)
 declaration for navigation/search methods and exact types.
+
+Row metadata includes the original source index so the application can synchronize a
+filtered result with the complete **All Logs** view without disabling filters.
 
 ## 🚀 Building & Development
 

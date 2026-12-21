@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableViewActions.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.12
+/// @version 0.13
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -155,6 +155,84 @@ void handle<ELogsViewActionViewType::UpdateVisibleLogs>(
 }
 
 template <>
+void handle<ELogsViewActionViewType::UpdateAllVisibleLogs>(
+    AppState& application_state,
+    LogsTableViewActionPayload const& payload)
+{
+    LOG_SCOPE("::handle<UpdateAllVisibleLogs>()");
+    std::vector<Beaver::API::LogsPlugin::Range> final_request_indices{};
+    auto const& visible_logs = application_state.logs.all_visible.GetBack().logs;
+    for (auto const& range : payload.visible_logs_indices)
+    {
+        if (!visible_logs.contains(range.begin) || !visible_logs.contains(range.end - 1))
+        {
+            final_request_indices.emplace_back(range);
+        }
+    }
+    final_request_indices = Utility::MergeRanges(final_request_indices);
+
+    application_state.logs.all_visible.UpdateBackBufferSwap(
+        [payload](VisibleLogs& visible_logs_chunk) {
+            if (payload.visible_logs_indices.empty())
+                return;
+
+            std::erase_if(
+                visible_logs_chunk.logs, [&indices = payload.visible_logs_indices](auto const& item) {
+                    return std::none_of(
+                        indices.begin(), indices.end(), [index = item.first](auto const& interval) {
+                            return index >= interval.begin && index < interval.end;
+                        });
+                });
+        },
+        [&final_request_indices,
+         &logs_plugin = application_state.logs_plugin](VisibleLogs& visible_logs_chunk) {
+            if (final_request_indices.empty())
+                return;
+
+            logs_plugin.GetLogs(
+                final_request_indices,
+                +[](void* user_data,
+                    std::size_t const index,
+                    Beaver::API::LogsPlugin::Private::ABI::Safe::LogRowData const* data) {
+                    auto& logs = *static_cast<decltype(visible_logs_chunk.logs)*>(user_data);
+                    auto& log = logs[index];
+                    log.data.clear();
+                    log.data.reserve(data->size);
+                    for (auto const& value : std::span{data->data, data->size})
+                        log.data.emplace_back(value.data, value.size);
+                },
+                +[](void* user_data,
+                    std::size_t const index,
+                    Beaver::API::LogsPlugin::Private::ABI::Safe::LogRowMetadata const* metadata) {
+                    auto& logs = *static_cast<decltype(visible_logs_chunk.logs)*>(user_data);
+                    logs[index].metadata =
+                        Beaver::API::LogsPlugin::Private::ABI::Adapter::ToNative(*metadata);
+                },
+                &visible_logs_chunk.logs,
+                Beaver::API::LogsPlugin::ELogsScope::All);
+        });
+}
+
+template <>
+void handle<ELogsViewActionViewType::LocateAllLog>(
+    AppState& application_state,
+    LogsTableViewActionPayload const& payload)
+{
+    if (!application_state.views_active.all_logs_view ||
+        payload.source_index >=
+            application_state.logs_plugin.GetTotalLogs(Beaver::API::LogsPlugin::ELogsScope::All))
+    {
+        return;
+    }
+
+    application_state.logs.located_log.UpdateBackBufferCopyLocking(
+        [source_index = payload.source_index](Data::Logs::LocatedLog& located_log) {
+            located_log.index = source_index;
+            ++located_log.request_id;
+        });
+}
+
+template <>
 void handle<ELogsViewActionViewType::SearchLog>(
     AppState& application_state,
     LogsTableViewActionPayload const& payload)
@@ -266,6 +344,14 @@ void HandleLogsTableViewsViewAction(AppState& application_state, LogsTableViewAc
     }
     case ELogsViewActionViewType::ClearSearch: {
         handle<ELogsViewActionViewType::ClearSearch>(application_state, action);
+        break;
+    }
+    case ELogsViewActionViewType::UpdateAllVisibleLogs: {
+        handle<ELogsViewActionViewType::UpdateAllVisibleLogs>(application_state, action);
+        break;
+    }
+    case ELogsViewActionViewType::LocateAllLog: {
+        handle<ELogsViewActionViewType::LocateAllLog>(application_state, action);
         break;
     }
     default: {

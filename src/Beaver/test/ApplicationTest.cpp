@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.5
+/// @version 0.6
 /// @brief Unit tests
 ///
 
@@ -168,6 +168,7 @@ TEST(BeaverApplicationStateTest, AppStateStartsWithExpectedDefaults)
 
     EXPECT_EQ(state.filters.tabs.GetFront().size(), 0);
     EXPECT_EQ(state.views_active.logs_view, true);
+    EXPECT_EQ(state.views_active.all_logs_view, true);
     EXPECT_EQ(state.views_active.debug, true);
     EXPECT_EQ(state.views_active.filters, true);
     EXPECT_EQ(state.views_active.settings, true);
@@ -175,6 +176,22 @@ TEST(BeaverApplicationStateTest, AppStateStartsWithExpectedDefaults)
     EXPECT_EQ(state.views_active.storage, true);
     EXPECT_EQ(state.app_options.show_logs_table_idx, true);
     EXPECT_EQ(state.logs_progress.operation, Beaver::Application::ELogsOperation::None);
+}
+
+TEST(BeaverLogsActionsTest, DoesNotLocateWhenAllLogsViewIsClosed)
+{
+    Beaver::Application::AppState state{};
+    state.views_active.all_logs_view = false;
+
+    Beaver::Application::Views::Actions::LogsTableView::HandleLogsTableViewsViewAction(
+        state,
+        Beaver::Application::Views::Actions::LogsTableView::LogsTableViewActionPayload{
+            .type = Beaver::Application::Views::Actions::LogsTableView::ELogsViewActionViewType::LocateAllLog,
+            .source_index = 42});
+
+    state.logs.located_log.SyncFrontBufferCopy();
+    EXPECT_FALSE(state.logs.located_log.GetFront().index);
+    EXPECT_EQ(state.logs.located_log.GetFront().request_id, 0);
 }
 
 TEST(BeaverApplicationDataTest, UpsertsImportedLogsByPath)

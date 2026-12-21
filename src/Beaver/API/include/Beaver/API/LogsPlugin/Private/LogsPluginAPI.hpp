@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAPI.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.3
+/// @version 1.4
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -72,9 +72,13 @@ struct LogsPluginAPI
 
     ABI::Safe::ColumnsDetailsSpan (*GetTableHeader)(void const* instance);
 
-    std::size_t (*GetTotalLogs)(void const* instance);
+    std::size_t (*GetTotalLogs)(void const* instance, ABI::Safe::ELogsScope const scope);
 
-    void (*GetLogs)(void* instance, ABI::Safe::RangesSpan const ranges, ABI::Safe::LogRowWriter writer);
+    void (*GetLogs)(
+        void* instance,
+        ABI::Safe::RangesSpan const ranges,
+        ABI::Safe::LogRowWriter writer,
+        ABI::Safe::ELogsScope const scope);
 
     std::size_t (*GetLogsOperationTarget)(void const* instance);
     ABI::Safe::ELogsOperationUnit (*GetLogsOperationUnit)(void const* instance);

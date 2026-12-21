@@ -5,7 +5,7 @@
 ///
 /// @file ApplyFilters.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.6
+/// @version 9.7
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -214,7 +214,8 @@ void RegexTaggedTextFile::ApplyFilters(
         LOG_SCOPE("::ApplyFilters(): filtering");
 
         using FilteredLogs = std::vector<Data::FilteredLog>;
-        using FilterResult = std::pair<bool, FilteredLogs>;
+        using HighlightedLogs = std::vector<std::pair<std::size_t, Beaver::API::LogsPlugin::UniqueID>>;
+        using FilterResult = std::tuple<bool, FilteredLogs, HighlightedLogs>;
         std::vector<std::future<FilterResult>> filter_tasks{};
         filter_tasks.reserve(m_sqlite_storages.size());
 
@@ -226,42 +227,65 @@ void RegexTaggedTextFile::ApplyFilters(
                     [this, storage = storage.get(), &filters, &highlight_only]() -> FilterResult {
                         LOG_SCOPE("::ApplyFilters::Thread::{}()", std::this_thread::get_id());
                         FilteredLogs filtered_logs;
+                        HighlightedLogs highlighted_logs;
                         bool const completed = storage->ReadRowsViews(
-                            [this, &filters, &highlight_only, &filtered_logs](
+                            [this, &filters, &highlight_only, &filtered_logs, &highlighted_logs](
                                 std::size_t const log_id, std::vector<std::string_view> const& row) {
                                 m_logs_operation_progress.fetch_add(1, std::memory_order_relaxed);
 
+                                Beaver::API::LogsPlugin::UniqueID highlight_id{
+                                    Beaver::API::LogsPlugin::UniqueID::GetDefault()};
+                                std::uint8_t highlight_priority{};
+                                bool has_highlight{false};
+
+                                for (auto const& highlight_filter : highlight_only)
+                                {
+                                    if (FilterImpl::MatchesFilter(highlight_filter, row))
+                                    {
+                                        highlight_id = highlight_filter.id;
+                                        highlight_priority = highlight_filter.priority;
+                                        has_highlight = true;
+                                        break;
+                                    }
+                                }
+
+                                bool matched_filter{false};
                                 for (auto const& filter : filters)
                                 {
                                     if (FilterImpl::MatchesFilter(filter, row))
                                     {
-                                        Beaver::API::LogsPlugin::UniqueID highlight_id{filter.id};
-                                        auto highlight_priority{filter.priority};
-
-                                        for (auto const& highlight_filter : highlight_only)
-                                        {
-                                            if (highlight_filter.priority > highlight_priority &&
-                                                FilterImpl::MatchesFilter(highlight_filter, row))
-                                            {
-                                                highlight_id = highlight_filter.id;
-                                                highlight_priority = highlight_filter.priority;
-                                            }
-                                        }
+                                        if (!has_highlight || filter.priority >= highlight_priority)
+                                            highlight_id = filter.id;
 
                                         filtered_logs.emplace_back(log_id, filter.id, highlight_id);
+                                        matched_filter = true;
                                         break;
                                     }
                                 }
+
+                                if (!matched_filter && has_highlight)
+                                {
+                                    highlighted_logs.emplace_back(log_id, highlight_id);
+                                }
+
+                                if (filters.empty())
+                                {
+                                    filtered_logs.emplace_back(
+                                        log_id,
+                                        Beaver::API::LogsPlugin::UniqueID::GetDefault(),
+                                        highlight_id);
+                                }
                                 return true;
                             });
-                        return {completed, std::move(filtered_logs)};
+                        return {completed, std::move(filtered_logs), std::move(highlighted_logs)};
                     }));
         }
 
         FilteredLogs filtered_logs{};
+        m_highlight_only_by_log_id.clear();
         for (auto& filter_task : filter_tasks)
         {
-            auto [completed, storage_logs] = filter_task.get();
+            auto [completed, storage_logs, storage_highlights] = filter_task.get();
             if (!completed)
             {
                 m_logs_operation_progress = 0;
@@ -272,6 +296,10 @@ void RegexTaggedTextFile::ApplyFilters(
                 filtered_logs.end(),
                 std::make_move_iterator(storage_logs.begin()),
                 std::make_move_iterator(storage_logs.end()));
+            for (auto& [log_id, highlight_id] : storage_highlights)
+            {
+                m_highlight_only_by_log_id.emplace(log_id, std::move(highlight_id));
+            }
         }
         m_filtered_logs = std::move(filtered_logs);
     }

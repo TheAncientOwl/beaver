@@ -5,7 +5,7 @@
 ///
 /// @file DisableFilters.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.1
+/// @version 9.2
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -21,6 +21,7 @@ namespace Beaver::Plugins::Logs::RegexTaggedTextFile {
 void RegexTaggedTextFile::DisableFilters()
 {
     LOG_SCOPE("::DisableFilters()");
+    m_highlight_only_by_log_id.clear();
 
     if (!static_cast<bool>(m_last_imported_logs_path))
     {

@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.9
+/// @version 0.10
 /// @brief Do nothing...
 ///
 
@@ -105,7 +105,7 @@ std::span<Beaver::API::LogsPlugin::ColumnDetails const> SentinelLogsPlugin::GetT
     return {};
 }
 
-std::size_t SentinelLogsPlugin::GetTotalLogs() const
+std::size_t SentinelLogsPlugin::GetTotalLogs(Beaver::API::LogsPlugin::ELogsScope const /*scope*/) const
 {
     LOG_SCOPE("::GetTotalLogs()");
     return 0;
@@ -115,7 +115,8 @@ void SentinelLogsPlugin::GetLogs(
     std::span<ABI::Safe::Range const> const /* ranges */,
     Beaver::API::LogsPlugin::WriteLogRowDataFn /* write_data */,
     Beaver::API::LogsPlugin::WriteLogRowMetadataFn /* write_metadata */,
-    void* /* user_data */)
+    void* /* user_data */,
+    Beaver::API::LogsPlugin::ELogsScope const /*scope*/)
 {
     LOG_SCOPE("::GetLogs()");
 }
@@ -343,16 +344,23 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
             },
 
         .GetTotalLogs =
-            +[](void const* instance) {
-                return static_cast<Plugin const*>(instance)->GetTotalLogs();
+            +[](void const* instance, Safe::ELogsScope const scope) {
+                return static_cast<Plugin const*>(instance)->GetTotalLogs(scope);
             },
 
         .GetLogs =
-            +[](void* instance, Safe::RangesSpan const ranges, Safe::LogRowWriter writer) {
+            +[](void* instance,
+                Safe::RangesSpan const ranges,
+                Safe::LogRowWriter writer,
+                Safe::ELogsScope const scope) {
                 auto* plugin = static_cast<Plugin*>(instance);
 
                 plugin->GetLogs(
-                    Adapter::ToNative(ranges), writer.write_data, writer.write_metadata, writer.user_data);
+                    Adapter::ToNative(ranges),
+                    writer.write_data,
+                    writer.write_metadata,
+                    writer.user_data,
+                    scope);
             },
 
         .GetLogsOperationTarget =

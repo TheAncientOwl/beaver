@@ -5,7 +5,7 @@
 ///
 /// @file GetTotalLogs.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.0
+/// @version 9.1
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -18,9 +18,10 @@ USE_LOG_SCOPE(Beaver::Plugins::Logs::RegexTaggedTextFile::GetTotalLogs);
 
 namespace Beaver::Plugins::Logs::RegexTaggedTextFile {
 
-std::size_t RegexTaggedTextFile::GetTotalLogs() const
+std::size_t RegexTaggedTextFile::GetTotalLogs(Beaver::API::LogsPlugin::ELogsScope const scope) const
 {
-    return m_filtered_logs.size();
+    return scope == Beaver::API::LogsPlugin::ELogsScope::All ? m_total_logs_imported
+                                                             : m_filtered_logs.size();
 }
 
 } // namespace Beaver::Plugins::Logs::RegexTaggedTextFile

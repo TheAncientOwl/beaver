@@ -5,7 +5,7 @@
 ///
 /// @file Interface.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief Implementation of @see IBeaverLogsPlugin.hpp
 ///
 
@@ -17,7 +17,10 @@ namespace Beaver::API::LogsPlugin {
 
 namespace Adapter {
 
-LogRowMetadata MakeMetadata(UniqueID const filter_id, UniqueID const highlight_filter_id) noexcept
+LogRowMetadata MakeMetadata(
+    UniqueID const filter_id,
+    UniqueID const highlight_filter_id,
+    std::size_t const source_index) noexcept
 {
     LogRowMetadata metadata{};
 
@@ -26,6 +29,7 @@ LogRowMetadata MakeMetadata(UniqueID const filter_id, UniqueID const highlight_f
         metadata.highlight_id.data,
         highlight_filter_id.Data().data(),
         sizeof(metadata.highlight_id.data));
+    metadata.source_index = source_index;
 
     return metadata;
 }

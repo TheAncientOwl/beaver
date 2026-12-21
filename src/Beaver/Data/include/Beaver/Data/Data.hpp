@@ -5,7 +5,7 @@
 ///
 /// @file Data.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.16
+/// @version 0.17
 /// @brief General data.
 ///
 
@@ -136,6 +136,12 @@ struct SharedFilterMetadata
 struct SearchedLog
 {
     std::optional<std::size_t> index{std::nullopt};
+};
+
+struct LocatedLog
+{
+    std::optional<std::size_t> index{std::nullopt};
+    std::uint64_t request_id{};
 };
 
 }; // namespace Logs

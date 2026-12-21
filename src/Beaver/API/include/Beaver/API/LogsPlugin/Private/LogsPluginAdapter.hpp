@@ -5,7 +5,7 @@
 ///
 /// @file BeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.3
+/// @version 1.4
 /// @brief Host implementation of @see IBeaverLogsPlugin.hpp
 ///
 
@@ -80,13 +80,14 @@ public:
 
     std::span<ColumnDetails const> GetTableHeader() const override;
 
-    std::size_t GetTotalLogs() const override;
+    std::size_t GetTotalLogs(ELogsScope const scope = ELogsScope::Filtered) const override;
 
     void GetLogs(
         std::span<ABI::Safe::Range const> const ranges,
         Beaver::API::LogsPlugin::WriteLogRowDataFn write_data,
         Beaver::API::LogsPlugin::WriteLogRowMetadataFn write_metadata,
-        void* user_data) override;
+        void* user_data,
+        ELogsScope const scope = ELogsScope::Filtered) override;
 
     std::size_t GetLogsOperationTarget() const override;
 

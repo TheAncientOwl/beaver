@@ -5,7 +5,7 @@
 ///
 /// @file Adapter.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief ABI Safe/Unsafe data adapters
 ///
 
@@ -82,7 +82,9 @@ Unsafe::ColumnDetails ToNative(Safe::ColumnDetails const& column)
 Unsafe::LogRowMetadata ToNative(Safe::LogRowMetadata const& metadata)
 {
     return Unsafe::LogRowMetadata{
-        .filter_id = ToNative(metadata.filter_id), .highlight_id = ToNative(metadata.highlight_id)};
+        .filter_id = ToNative(metadata.filter_id),
+        .highlight_id = ToNative(metadata.highlight_id),
+        .source_index = metadata.source_index};
 }
 
 Graphite::Common::Utility::UniqueID ToNative(Safe::UniqueID const& id) noexcept
@@ -157,7 +159,9 @@ Safe::ColumnDetails ToSafe(Unsafe::ColumnDetails const& column)
 Safe::LogRowMetadata ToSafe(Unsafe::LogRowMetadata const& metadata)
 {
     return Safe::LogRowMetadata{
-        .filter_id = ToSafe(metadata.filter_id), .highlight_id = ToSafe(metadata.highlight_id)};
+        .filter_id = ToSafe(metadata.filter_id),
+        .highlight_id = ToSafe(metadata.highlight_id),
+        .source_index = metadata.source_index};
 }
 
 Safe::UniqueID ToSafe(Graphite::Common::Utility::UniqueID const& id) noexcept

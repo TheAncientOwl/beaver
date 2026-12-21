@@ -5,7 +5,7 @@
 ///
 /// @file Safe.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief ABI Safe data structures
 ///
 
@@ -31,6 +31,12 @@ enum class ELogsOperationUnit : std::uint8_t
     None = 0,
     Logs = 1,
     Bytes = 2
+};
+
+enum class ELogsScope : std::uint8_t
+{
+    Filtered = 0,
+    All = 1,
 };
 
 struct StringView
@@ -108,6 +114,7 @@ struct LogRowMetadata
 {
     UniqueID filter_id;
     UniqueID highlight_id;
+    std::size_t source_index;
 };
 
 struct StringViewsSpan

@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.6
+/// @version 2.7
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
@@ -23,6 +23,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
@@ -543,12 +544,7 @@ protected:
             });
         ASSERT_NE(expected_not_query_index, m_generated_logs.end());
         auto const inverted_match = logs_plugin.SearchNextLog(
-            level_column->id,
-            query,
-            logs_plugin.GetTotalLogs() - 1,
-            true,
-            true,
-            true);
+            level_column->id, query, logs_plugin.GetTotalLogs() - 1, true, true, true);
         ASSERT_TRUE(inverted_match.has_value());
         EXPECT_EQ(
             *inverted_match,
@@ -568,6 +564,103 @@ protected:
 
         logs_plugin.DisableFilters();
         EXPECT_EQ(logs_plugin.GetTotalLogs(), initial_total);
+    }
+
+    void RunTestAllLogsScopeAndSourceMapping()
+    {
+        auto& logs_plugin = m_wrapper->GetLogsPlugin();
+        auto const header = logs_plugin.GetTableHeader();
+        auto const level_column = std::find_if(header.begin(), header.end(), [](auto const& column) {
+            return column.display_name == "Level";
+        });
+        ASSERT_NE(level_column, header.end());
+
+        auto const level_column_index =
+            static_cast<std::size_t>(std::distance(header.begin(), level_column));
+        auto const filter_id = Beaver::API::LogsPlugin::UniqueID::Generate();
+        auto const highlight_id = Beaver::API::LogsPlugin::UniqueID::Generate();
+
+        Beaver::API::LogsPlugin::Private::ABI::Unsafe::Condition error_condition;
+        error_condition.column_index = level_column_index;
+        error_condition.data = "error";
+        error_condition[Beaver::API::LogsPlugin::EConditionFlag::IsEquals] = true;
+        error_condition[Beaver::API::LogsPlugin::EConditionFlag::IsCaseSensitive] = true;
+
+        Beaver::API::LogsPlugin::Filter error_filter;
+        error_filter.id = filter_id;
+        error_filter.conditions = {error_condition};
+        error_filter.priority = 10;
+
+        Beaver::API::LogsPlugin::Private::ABI::Unsafe::Condition debug_condition;
+        debug_condition.column_index = level_column_index;
+        debug_condition.data = "debug";
+        debug_condition[Beaver::API::LogsPlugin::EConditionFlag::IsEquals] = true;
+        debug_condition[Beaver::API::LogsPlugin::EConditionFlag::IsCaseSensitive] = true;
+
+        Beaver::API::LogsPlugin::Filter debug_highlight;
+        debug_highlight.id = highlight_id;
+        debug_highlight.conditions = {debug_condition};
+        debug_highlight.priority = 20;
+        debug_highlight.highlight_only = true;
+
+        logs_plugin.ApplyFilters(std::array{error_filter}, std::array{debug_highlight});
+
+        auto const filtered_total = logs_plugin.GetTotalLogs();
+        auto const all_total = logs_plugin.GetTotalLogs(Beaver::API::LogsPlugin::ELogsScope::All);
+        EXPECT_GT(filtered_total, 0);
+        EXPECT_LT(filtered_total, all_total);
+        EXPECT_EQ(all_total, m_generated_logs.size());
+
+        struct Rows
+        {
+            std::unordered_map<std::size_t, std::size_t> source_by_view{};
+            std::unordered_map<std::size_t, Beaver::API::LogsPlugin::Private::ABI::Unsafe::LogRowMetadata>
+                metadata_by_view{};
+        } filtered_rows;
+
+        logs_plugin.GetLogs(
+            std::array{Beaver::API::LogsPlugin::Range{.begin = 0, .end = filtered_total}},
+            +[](void*, std::size_t, Beaver::API::LogsPlugin::LogRowData const*) {},
+            +[](void* user_data,
+                std::size_t const index,
+                Beaver::API::LogsPlugin::LogRowMetadata const* metadata) {
+                auto& rows = *static_cast<Rows*>(user_data);
+                rows.source_by_view[index] = metadata->source_index;
+                rows.metadata_by_view[index] =
+                    Beaver::API::LogsPlugin::Private::ABI::Adapter::ToNative(*metadata);
+            },
+            &filtered_rows);
+
+        for (auto const& [view_index, source_index] : filtered_rows.source_by_view)
+        {
+            ASSERT_LT(source_index, m_generated_logs.size());
+            EXPECT_EQ(LogEntry::GetLevel(m_generated_logs[source_index]), "error")
+                << "filtered view index " << view_index;
+            EXPECT_EQ(filtered_rows.metadata_by_view.at(view_index).filter_id, filter_id);
+        }
+
+        std::unordered_map<std::size_t, Beaver::API::LogsPlugin::Private::ABI::Unsafe::LogRowMetadata> all_metadata;
+        logs_plugin.GetLogs(
+            std::array{Beaver::API::LogsPlugin::Range{.begin = 0, .end = all_total}},
+            +[](void*, std::size_t, Beaver::API::LogsPlugin::LogRowData const*) {},
+            +[](void* user_data,
+                std::size_t const index,
+                Beaver::API::LogsPlugin::LogRowMetadata const* metadata) {
+                auto& rows = *static_cast<decltype(all_metadata)*>(user_data);
+                rows[index] = Beaver::API::LogsPlugin::Private::ABI::Adapter::ToNative(*metadata);
+            },
+            &all_metadata,
+            Beaver::API::LogsPlugin::ELogsScope::All);
+
+        for (std::size_t index = 0; index < all_total; ++index)
+        {
+            ASSERT_TRUE(all_metadata.contains(index));
+            EXPECT_EQ(all_metadata.at(index).source_index, index);
+            if (LogEntry::GetLevel(m_generated_logs[index]) == "debug")
+            {
+                EXPECT_EQ(all_metadata.at(index).highlight_id, highlight_id);
+            }
+        }
     }
 
     void RunTestOperationStatus()
@@ -659,6 +752,10 @@ protected:
     TEST_F(TWrapper##_LogsPluginTest, TestFilterLifecycle)                                     \
     {                                                                                          \
         this->RunTestFilterLifecycle();                                                        \
+    }                                                                                          \
+    TEST_F(TWrapper##_LogsPluginTest, TestAllLogsScopeAndSourceMapping)                        \
+    {                                                                                          \
+        this->RunTestAllLogsScopeAndSourceMapping();                                           \
     }                                                                                          \
     TEST_F(TWrapper##_LogsPluginTest, TestOperationStatus)                                     \
     {                                                                                          \
