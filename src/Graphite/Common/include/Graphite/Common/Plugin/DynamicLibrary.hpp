@@ -5,7 +5,7 @@
 ///
 /// @file DynamicLibrary.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.2
+/// @version 1.3
 /// @brief DLL utility class.
 ///
 
@@ -13,16 +13,20 @@
 
 #include <filesystem>
 
-namespace Graphite::Common::Plugin {
-
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX // Prevent Windows.h from defining min/max macros
 #endif
 #include <windows.h>
-using LibHandle = HMODULE;
 #else
 #include <dlfcn.h>
+#endif
+
+namespace Graphite::Common::Plugin {
+
+#if defined(_WIN32)
+using LibHandle = HMODULE;
+#else
 using LibHandle = void*;
 #endif
 
