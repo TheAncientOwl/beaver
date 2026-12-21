@@ -5,7 +5,7 @@
 ///
 /// @file MainMenuView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.5
+/// @version 0.6
 /// @brief Render App's menu.
 ///
 
@@ -37,6 +37,7 @@ private:
     void RenderMenu();
 
     Graphite::Common::UI::FileDialog m_file_dialog;
+    Graphite::Common::UI::FileDialog m_export_file_dialog;
     std::filesystem::path m_last_file_dialog_path;
 };
 

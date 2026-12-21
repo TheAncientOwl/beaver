@@ -5,7 +5,7 @@
 ///
 /// @file Data.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.3
+/// @version 0.4
 /// @brief Implementation of @see BeaverData/Data.hpp::Tabs.
 ///
 
@@ -46,6 +46,30 @@ std::string JoinLogRow(
         output += field;
     }
     return output;
+}
+
+void WriteTextExportRow(
+    std::ostream& output,
+    std::span<Beaver::API::LogsPlugin::Private::ABI::Safe::StringView const> const values,
+    std::optional<std::size_t> const raw_log_column)
+{
+    if (raw_log_column && *raw_log_column < values.size())
+    {
+        auto const& value = values[*raw_log_column];
+        output.write(value.data, static_cast<std::streamsize>(value.size));
+    }
+    else
+    {
+        for (std::size_t index = 0; index < values.size(); ++index)
+        {
+            if (index != 0)
+            {
+                output.put('\t');
+            }
+            output.write(values[index].data, static_cast<std::streamsize>(values[index].size));
+        }
+    }
+    output.put('\n');
 }
 
 void UpsertImportedLog(std::vector<ImportedLog>& logs, ImportedLog log)

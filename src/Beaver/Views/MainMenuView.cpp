@@ -5,7 +5,7 @@
 ///
 /// @file MainMenuView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.25
+/// @version 0.26
 /// @brief Implementation of @see MainMenuView.hpp.
 ///
 
@@ -63,6 +63,14 @@ void MainMenuView::OnAdd()
             m_application->As<Beaver::Application::BeaverApplication>()->RequestLogsImport(result.path);
         }
     });
+    m_export_file_dialog.SetSelectionCallback(
+        [this](Graphite::Common::UI::FileDialogResult const& result) {
+            if (result.was_selected)
+            {
+                m_application->As<Beaver::Application::BeaverApplication>()->RequestLogsExport(
+                    result.path);
+            }
+        });
 }
 
 void MainMenuView::OnIterate()
@@ -78,6 +86,7 @@ void MainMenuView::OnRender()
         m_application->GetApplicationState().logs_progress.operation !=
         Beaver::Application::ELogsOperation::None);
     m_file_dialog.Render();
+    m_export_file_dialog.Render();
     ImGui::EndDisabled();
 
     RenderMenu();
@@ -102,6 +111,21 @@ void MainMenuView::RenderMenu()
                     Graphite::Common::UI::EFileDialogMode::OpenFile,
                     m_last_file_dialog_path);
             }
+            ImGui::BeginDisabled(
+                m_application->GetApplicationState().logs.table_header.empty() ||
+                m_application->GetApplicationState().logs_progress.operation !=
+                    Beaver::Application::ELogsOperation::None);
+            if (ImGui::MenuItem(ICON_CI_EXPORT " Export Logs..."))
+            {
+                m_export_file_dialog.Open(
+                    ICON_CI_EXPORT " Export Logs",
+                    Graphite::Common::UI::EFileDialogMode::SaveFile,
+                    m_last_file_dialog_path,
+                    m_last_file_dialog_path,
+                    {{"Text Files", {".txt"}}},
+                    "logs.txt");
+            }
+            ImGui::EndDisabled();
             ImGui::EndMenu();
         }
 

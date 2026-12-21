@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.43
+/// @version 0.44
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -126,7 +126,11 @@ void LogsTableView::OnRender()
     }
     RenderSearchToolbar(app_state.logs_plugin.GetTableHeader());
 
-    if (app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None)
+    if (app_state.logs_progress.operation == Beaver::Application::ELogsOperation::Export)
+    {
+        ImGui::TextUnformatted(ICON_CI_EXPORT " Exporting logs...");
+    }
+    else if (app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None)
     {
         m_autofit_columns_on_load = true;
 
@@ -620,15 +624,12 @@ void LogsTableView::RenderSearchToolbar(
 
     ImGui::SameLine();
     ImGui::BeginDisabled(operation_in_progress);
-    auto const total_logs =
-        m_application->GetApplicationState().logs_plugin.GetTotalLogs(
-            Beaver::API::LogsPlugin::ELogsScope::All);
-    auto const total_logs_label =
-        UIHelpers::FormatLogsCount(total_logs) + " total logs";
+    auto const total_logs = m_application->GetApplicationState().logs_plugin.GetTotalLogs(
+        Beaver::API::LogsPlugin::ELogsScope::All);
+    auto const total_logs_label = UIHelpers::FormatLogsCount(total_logs) + " total logs";
     float const total_logs_width =
         ImGui::CalcTextSize(total_logs_label.c_str()).x + ImGui::GetStyle().ItemSpacing.x;
-    ImGui::SetNextItemWidth(
-        std::max(80.0f, ImGui::GetContentRegionAvail().x - total_logs_width));
+    ImGui::SetNextItemWidth(std::max(80.0f, ImGui::GetContentRegionAvail().x - total_logs_width));
     bool const enter_pressed = ImGui::InputTextWithHint(
         "##log_search_pattern",
         m_search_regex ? "Regex..." : "Text...",

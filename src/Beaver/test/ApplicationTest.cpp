@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.8
+/// @version 0.9
 /// @brief Unit tests
 ///
 
@@ -13,6 +13,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 
 #include "Beaver/API/LogsPlugin/Private/ABI/Adapter.hpp"
 #include "Beaver/Common/Utility/Math.hpp"
@@ -300,6 +301,38 @@ TEST(BeaverApplicationDataTest, JoinsLogRowFieldsWithSpaces)
     EXPECT_EQ(
         Beaver::Application::Data::Logs::JoinLogRow(12, fields, false),
         "1000000 Channel3 debug payload");
+}
+
+TEST(BeaverApplicationDataTest, WritesRawLogForTextExport)
+{
+    std::string_view const timestamp{"2026-01-01 12:00:00"};
+    std::string_view const raw{"2026-01-01 12:00:00 ERROR failed"};
+    std::vector values{
+        Beaver::API::LogsPlugin::Private::ABI::Safe::StringView{
+            .data = timestamp.data(), .size = timestamp.size()},
+        Beaver::API::LogsPlugin::Private::ABI::Safe::StringView{
+            .data = raw.data(), .size = raw.size()}};
+    std::ostringstream output{};
+
+    Beaver::Application::Data::Logs::WriteTextExportRow(output, values, 1);
+
+    EXPECT_EQ(output.str(), "2026-01-01 12:00:00 ERROR failed\n");
+}
+
+TEST(BeaverApplicationDataTest, WritesParsedColumnsForTextExport)
+{
+    std::string_view const level{"ERROR"};
+    std::string_view const payload{"failed"};
+    std::vector values{
+        Beaver::API::LogsPlugin::Private::ABI::Safe::StringView{
+            .data = level.data(), .size = level.size()},
+        Beaver::API::LogsPlugin::Private::ABI::Safe::StringView{
+            .data = payload.data(), .size = payload.size()}};
+    std::ostringstream output{};
+
+    Beaver::Application::Data::Logs::WriteTextExportRow(output, values, std::nullopt);
+
+    EXPECT_EQ(output.str(), "ERROR\tfailed\n");
 }
 
 TEST(BeaverSentinelPluginTest, ReportsSentinelIdentityAndEmptyData)

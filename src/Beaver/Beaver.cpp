@@ -5,15 +5,18 @@
 ///
 /// @file Beaver.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.30
+/// @version 0.31
 /// @brief Implementation of @see Beaver.hpp.
 ///
 /// --------------------------------------------------------------------------
 
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <thread>
 #include <unordered_map>
+
+#include <nlohmann/json.hpp>
 
 #include "IconsCodicons.h"
 #include "imgui.h"
@@ -74,6 +77,13 @@ inline void from_json(nlohmann::json const& j, Highlight& h)
 } // namespace Beaver::API::LogsPlugin::Private::ABI::Unsafe
 
 namespace Beaver::Application {
+
+struct TextLogsExportWriter
+{
+    std::ofstream* file{};
+    std::optional<std::size_t> raw_log_column{};
+    std::size_t written_rows{};
+};
 
 BeaverApplication::BeaverApplication(
     Graphite::Application::WindowConfiguration window_configuration,
@@ -499,6 +509,90 @@ bool BeaverApplication::RequestLogsImport(
     }}.detach();
 
     return true;
+}
+
+bool BeaverApplication::RequestLogsExport(std::filesystem::path const& path)
+{
+    LOG_SCOPE("::RequestLogsExport()");
+
+    if (m_app_state.logs_progress.operation != ELogsOperation::None)
+    {
+        PushNotification("Another logs operation is already in progress.");
+        return false;
+    }
+    if (m_app_state.logs.table_header.empty())
+    {
+        PushNotification("Load logs before exporting.");
+        return false;
+    }
+
+    m_app_state.logs_progress.operation = ELogsOperation::Export;
+    m_app_state.logs_progress.start_time = std::chrono::steady_clock::now();
+    m_app_state.logs_progress.end_time = std::nullopt;
+
+    std::thread{[this, path]() mutable { RunLogsExport(std::move(path)); }}.detach();
+    return true;
+}
+
+void BeaverApplication::RunLogsExport(std::filesystem::path path)
+{
+    LOG_SCOPE("::RunLogsExport()");
+
+    try
+    {
+        std::ofstream file{path, std::ios::binary | std::ios::trunc};
+        if (!file.is_open())
+        {
+            throw std::runtime_error(std::format("Cannot open '{}'", path.string()));
+        }
+
+        std::optional<std::size_t> raw_log_column{};
+        for (std::size_t index = 0; index < m_app_state.logs.table_header.size(); ++index)
+        {
+            if (m_app_state.logs.table_header[index].display_name.starts_with("Raw Log"))
+            {
+                raw_log_column = index;
+                break;
+            }
+        }
+
+        auto const total_rows = m_app_state.logs_plugin.GetTotalLogs();
+        TextLogsExportWriter writer{.file = &file, .raw_log_column = raw_log_column};
+        static constexpr std::size_t chunk_size{10'000};
+
+        for (std::size_t begin = 0; begin < total_rows; begin += chunk_size)
+        {
+            auto const end = std::min(begin + chunk_size, total_rows);
+            auto const range = Beaver::API::LogsPlugin::Range{.begin = begin, .end = end};
+            m_app_state.logs_plugin.GetLogs(
+                std::span{&range, 1},
+                +[](void* user_data,
+                    std::size_t const,
+                    Beaver::API::LogsPlugin::Private::ABI::Safe::LogRowData const* data) {
+                    auto& writer = *static_cast<TextLogsExportWriter*>(user_data);
+                    auto const values = std::span{data->data, data->size};
+                    Data::Logs::WriteTextExportRow(*writer.file, values, writer.raw_log_column);
+                    ++writer.written_rows;
+                },
+                +[](void*, std::size_t, Beaver::API::LogsPlugin::LogRowMetadata const*) {},
+                &writer);
+        }
+
+        if (!file)
+        {
+            throw std::runtime_error(std::format("Cannot write '{}'", path.string()));
+        }
+
+        PushNotification(std::format("Exported {} logs to {}", writer.written_rows, path.string()));
+    }
+    catch (std::exception const& error)
+    {
+        LOG_ERROR("::RunLogsExport(): {}", error.what());
+        PushNotification(std::format("Failed to export logs: {}", error.what()));
+    }
+
+    m_app_state.logs_progress.operation = ELogsOperation::None;
+    m_app_state.logs_progress.end_time = std::chrono::steady_clock::now();
 }
 
 void BeaverApplication::RunLogsImport(

@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.10
+/// @version 0.11
 /// @brief Beaver business logic entry point.
 ///
 
@@ -48,6 +48,7 @@ public:
         std::filesystem::path const& plugin_path = {},
         bool const load_parsed = false,
         std::string plugin_configuration = {});
+    bool RequestLogsExport(std::filesystem::path const& path);
 
     std::vector<Data::Logs::ImportedLog> GetImportedLogs() const;
     bool RemoveImportedLog(Data::Logs::ImportedLog const& log);
@@ -81,6 +82,7 @@ private:
     void UseSentinelLogsPlugin();
     void RecordImportedLog(Data::Logs::ImportedLog log);
     void RunLogsImport(std::filesystem::path log_path, Data::Logs::ImportedLog history_entry, bool load_parsed);
+    void RunLogsExport(std::filesystem::path path);
 
     void OnInit() override;
     void OnShutdown() override;

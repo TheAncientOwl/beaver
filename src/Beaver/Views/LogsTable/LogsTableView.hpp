@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.10
+/// @version 0.11
 /// @brief Main view responsible for rendering logs table.
 ///
 

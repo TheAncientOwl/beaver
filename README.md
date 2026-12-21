@@ -58,6 +58,7 @@ The GUI communicates with the backend entirely through a standardized plugin int
 - **Dynamic Chunking:** On-demand range requests (`GetLogs`) for smooth virtualized table rendering.
 - **Import Storage:** Persistent log history with on-disk sizes, plugin metadata, and reload/remove actions.
 - **Configuration Portability:** Import and export filter tabs and regex-plugin configuration as JSON.
+- **Text Export:** Export the currently filtered logs as a plain-text file.
 - **Selection and Copy:** Select contiguous log rows and copy them with `Ctrl/Cmd+C`.
 - **All Logs Context:** Keep a virtualized unfiltered log window open and click a filtered
   result to locate it in the original log sequence.

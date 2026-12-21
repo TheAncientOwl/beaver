@@ -5,7 +5,7 @@
 ///
 /// @file AppState.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.25
+/// @version 0.26
 /// @brief Application state.
 ///
 
@@ -36,7 +36,8 @@ enum class ELogsOperation : std::uint8_t
     Import = 1,
     Filter = 2,
     DisableFilter = 3,
-    Search = 4
+    Search = 4,
+    Export = 5
 };
 
 struct AppState

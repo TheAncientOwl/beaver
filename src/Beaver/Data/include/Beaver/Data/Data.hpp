@@ -5,7 +5,7 @@
 ///
 /// @file Data.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.17
+/// @version 0.18
 /// @brief General data.
 ///
 
@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <span>
 #include <string>
 #include <vector>
@@ -106,6 +107,10 @@ struct FiltersGeneralMetadata
 namespace Logs {
 
 std::string JoinLogRow(std::size_t row_index, std::span<std::string const> fields, bool const include_index);
+void WriteTextExportRow(
+    std::ostream& output,
+    std::span<Beaver::API::LogsPlugin::Private::ABI::Safe::StringView const> values,
+    std::optional<std::size_t> raw_log_column);
 
 struct VisibleLogs
 {
