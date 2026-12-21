@@ -5,7 +5,7 @@
 ///
 /// @file AllLogsView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.3
+/// @version 0.4
 /// @brief Implementation of @see AllLogsView.hpp.
 
 #include "AllLogsView.hpp"
@@ -220,7 +220,10 @@ void AllLogsView::RenderLogsTable()
         for (auto row_idx = clipper.DisplayStart; row_idx < clipper.DisplayEnd; ++row_idx)
         {
             ImGui::TableNextRow();
-            ImVec2 const row_min = ImGui::GetCursorScreenPos();
+            auto const table = ImGui::GetCurrentTable();
+            ImRect row_rect = table->BgClipRect;
+            row_rect.Min.y = std::max(row_rect.Min.y, table->RowPosY1);
+            row_rect.Max.y = std::min(row_rect.Max.y, table->RowPosY1 + row_height);
             auto const row_index = static_cast<std::size_t>(row_idx);
             auto const row_it = front_buffer.logs.find(row_index);
             if (row_it == front_buffer.logs.end())
@@ -276,9 +279,22 @@ void AllLogsView::RenderLogsTable()
                     render_field(row.data[field_index]);
             }
 
-            ImVec2 const row_max = {
-                ImGui::GetWindowPos().x + ImGui::GetWindowSize().x, row_min.y + row_height};
-            bool const hovered = ImGui::IsMouseHoveringRect(row_min, row_max);
+            if (selected)
+            {
+                ImVec4 border_color = ImGui::GetStyleColorVec4(ImGuiCol_HeaderActive);
+                border_color.w *= 0.65f;
+                ImGui::TablePushBackgroundChannel();
+                ImGui::GetWindowDrawList()->AddRect(
+                    ImVec2(row_rect.Min.x + 0.5f, row_rect.Min.y + 0.5f),
+                    ImVec2(row_rect.Max.x - 0.5f, row_rect.Max.y - 0.5f),
+                    ImGui::GetColorU32(border_color),
+                    0.0f,
+                    0,
+                    1.0f);
+                ImGui::TablePopBackgroundChannel();
+            }
+
+            bool const hovered = ImGui::IsMouseHoveringRect(row_rect.Min, row_rect.Max, false);
             bool const toggle = ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeySuper;
             if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
             {
