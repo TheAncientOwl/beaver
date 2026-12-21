@@ -5,7 +5,7 @@
 ///
 /// @file BaseView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Implementation of @see BaseView.hpp.
 ///
 
@@ -37,19 +37,19 @@ Collapsed=0
 
 [Window][ Logs]
 Pos=0,22
-Size=950,364
+Size=950,400
 Collapsed=0
 DockId=0x00000001,0
 
 [Window][ Dev]
 Pos=0,22
-Size=950,364
+Size=950,400
 Collapsed=0
-DockId=0x00000001,2
+DockId=0x00000001,5
 
 [Window][ Filters]
-Pos=0,388
-Size=950,362
+Pos=0,424
+Size=950,326
 Collapsed=0
 DockId=0x00000002,0
 
@@ -66,7 +66,7 @@ DockId=0x00000001,3
 
 [Window][ Settings]
 Pos=0,22
-Size=950,364
+Size=950,400
 Collapsed=0
 DockId=0x00000001,1
 
@@ -118,14 +118,67 @@ DockId=0x00000001,3
 
 [Window][ About]
 Pos=0,22
-Size=950,364
+Size=950,400
+Collapsed=0
+DockId=0x00000001,4
+
+[Window][Load Last Opened Logs?]
+Pos=194,205
+Size=286,121
+Collapsed=0
+
+[Window][ Storage]
+Pos=0,22
+Size=950,515
+Collapsed=0
+DockId=0x00000001,4
+
+[Window][ Storage]
+Pos=0,22
+Size=950,400
+Collapsed=0
+DockId=0x00000001,2
+
+[Window][Storage Log Actions]
+Pos=115,266
+Size=720,240
+Collapsed=0
+
+[Window][Export Regex Configurator]
+Pos=60,60
+Size=700,500
+Collapsed=0
+
+[Window][Import Regex Configurator]
+Pos=60,60
+Size=700,500
+Collapsed=0
+
+[Window][Export Filter Tab]
+Pos=60,60
+Size=700,500
+Collapsed=0
+
+[Window][Import Filter Tab]
+Pos=60,60
+Size=700,500
+Collapsed=0
+
+[Window][Import Log Plugins]
+Pos=60,60
+Size=700,500
+Collapsed=0
+
+[Window][ All Logs]
+Pos=0,22
+Size=950,400
 Collapsed=0
 DockId=0x00000001,3
 
 [Table][0xB237F4D5,2]
 RefScale=16
-Column 0  Width=249
-Column 1  Width=575
+Column 0  Width=218
+Column 1  Width=678
 
 [Table][0x4DE70969,4]
 RefScale=16
@@ -149,18 +202,42 @@ Column 2  Width=59
 Column 3  Width=37
 Column 4  Width=5811
 
-[Table][0x1BE8D7FC,5]
+[Table][0x7A39EE19,4]
 RefScale=16
-Column 0  Width=51
-Column 1  Width=66
-Column 2  Width=59
-Column 3  Width=37
-Column 4  Width=5571
+Column 0  Weight=1.0000
+Column 1  Width=44
+Column 2  Width=139
+Column 3  Width=241
+
+[Table][0x4EC2A0CA,4]
+RefScale=16
+Column 0  Width=58
+Column 1  Width=44
+Column 2  Width=139
+Column 3  Weight=1.0000
+
+[Table][0x9651F4F1,6]
+RefScale=16
+Column 0  Width=117
+Column 1  Width=37
+Column 2  Width=66
+Column 3  Width=59
+Column 4  Width=37
+Column 5  Width=7150
+
+[Table][0x1BE8D7FC,6]
+RefScale=16
+Column 0  Width=117
+Column 1  Width=37
+Column 2  Width=66
+Column 3  Width=59
+Column 4  Width=37
+Column 5  Width=7150
 
 [Docking][Data]
-DockSpace   ID=0x08BD597D Window=0x1BBC0F80 Pos=0,22 Size=950,728 Split=Y Selected=0xF82A8BBB
-  DockNode  ID=0x00000001 Parent=0x08BD597D SizeRef=950,364 CentralNode=1 Selected=0xF82A8BBB
-  DockNode  ID=0x00000002 Parent=0x08BD597D SizeRef=950,362 Selected=0x28C6CA5A
+DockSpace   ID=0x08BD597D Window=0x1BBC0F80 Pos=606,274 Size=950,728 Split=Y Selected=0xF82A8BBB
+  DockNode  ID=0x00000001 Parent=0x08BD597D SizeRef=950,400 CentralNode=1 Selected=0xF82A8BBB
+  DockNode  ID=0x00000002 Parent=0x08BD597D SizeRef=950,326 Selected=0x28C6CA5A
 
 )";
 
