@@ -5,7 +5,7 @@
 ///
 /// @file RegexTaggedTextFile.hpp
 /// @author Alexandru Delegeanu
-/// @version 9.5
+/// @version 9.6
 /// @brief Use regex to split log txt line to columns. Store data to flat files
 ///
 
@@ -76,6 +76,7 @@ public:
         std::span<Beaver::API::LogsPlugin::Filter const> const filters,
         std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only) override;
     void DisableFilters() override final;
+    std::size_t GetFilterMatchCount(Beaver::API::LogsPlugin::UniqueID const& filter_id) const override final;
 
     std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const override;
 
@@ -130,6 +131,7 @@ private:
     std::vector<std::unique_ptr<SQLiteStorage>> m_sqlite_storages{};
     std::vector<Data::FilteredLog> m_filtered_logs{};
     std::unordered_map<std::size_t, Beaver::API::LogsPlugin::UniqueID> m_highlight_only_by_log_id{};
+    std::unordered_map<Beaver::API::LogsPlugin::UniqueID, std::size_t> m_filter_match_counts{};
     std::size_t m_total_logs_imported{0};
 
     Data::Settings m_settings{};

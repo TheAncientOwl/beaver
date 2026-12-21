@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.10
+/// @version 0.11
 /// @brief Do nothing...
 ///
 
@@ -97,6 +97,12 @@ void SentinelLogsPlugin::ApplyFilters(
 void SentinelLogsPlugin::DisableFilters()
 {
     LOG_SCOPE("::DisableFilters()");
+}
+
+std::size_t SentinelLogsPlugin::GetFilterMatchCount(
+    Graphite::Common::Utility::UniqueID const& /*filter_id*/) const
+{
+    return 0;
 }
 
 std::span<Beaver::API::LogsPlugin::ColumnDetails const> SentinelLogsPlugin::GetTableHeader() const
@@ -325,6 +331,12 @@ Beaver::API::LogsPlugin::Private::LogsPluginAPI Create()
             },
 
         .DisableFilters = +[](void* instance) { static_cast<Plugin*>(instance)->DisableFilters(); },
+
+        .GetFilterMatchCount =
+            +[](void const* instance, Safe::UniqueID const filter_id) {
+                return static_cast<Plugin const*>(instance)->GetFilterMatchCount(
+                    Adapter::ToNative(filter_id));
+            },
 
         .GetTableHeader =
             +[](void const* instance) {

@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAPI.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.4
+/// @version 1.5
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -69,6 +69,8 @@ struct LogsPluginAPI
         ABI::Safe::FiltersSpan const highlight_only);
 
     void (*DisableFilters)(void* instance);
+
+    std::size_t (*GetFilterMatchCount)(void const* instance, ABI::Safe::UniqueID const filter_id);
 
     ABI::Safe::ColumnsDetailsSpan (*GetTableHeader)(void const* instance);
 

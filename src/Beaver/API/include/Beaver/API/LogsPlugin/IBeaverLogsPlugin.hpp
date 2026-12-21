@@ -5,7 +5,7 @@
 ///
 /// @file IBeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.6
+/// @version 1.7
 /// @brief Plugin interface of Beaver logs logic (parse/select/filter/...).
 ///
 
@@ -134,6 +134,11 @@ public:
     /// @brief This should mark the filters as disabled.
     ///
     virtual void DisableFilters() = 0;
+
+    ///
+    /// @brief Get the number of rows matched by a filter during the last ApplyFilters call.
+    ///
+    virtual std::size_t GetFilterMatchCount(UniqueID const& filter_id) const = 0;
 
     ///
     /// @brief Get the Table Header.
@@ -347,6 +352,12 @@ public:
                                                                                                            \
             .DisableFilters =                                                                              \
                 +[](void* instance) { static_cast<Plugin*>(instance)->DisableFilters(); },                 \
+                                                                                                           \
+            .GetFilterMatchCount =                                                                         \
+                +[](void const* instance, Safe::UniqueID const filter_id) {                                \
+                    return static_cast<Plugin const*>(instance)->GetFilterMatchCount(                      \
+                        Adapter::ToNative(filter_id));                                                     \
+                },                                                                                         \
                                                                                                            \
             .GetTableHeader =                                                                              \
                 +[](void const* instance) {                                                                \

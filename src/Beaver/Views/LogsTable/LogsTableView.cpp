@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.42
+/// @version 0.43
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -25,6 +25,16 @@ USE_LOG_SCOPE(Beaver::Application::Views::LogsTableView);
 namespace Beaver::Application::Views {
 
 namespace UIHelpers {
+
+std::string FormatLogsCount(std::size_t const count)
+{
+    auto formatted = std::to_string(count);
+    for (auto position = formatted.size(); position > 3; position -= 3)
+    {
+        formatted.insert(position - 3, 1, ',');
+    }
+    return formatted;
+}
 
 void PushFoundRowStyles()
 {
@@ -610,13 +620,23 @@ void LogsTableView::RenderSearchToolbar(
 
     ImGui::SameLine();
     ImGui::BeginDisabled(operation_in_progress);
-    ImGui::SetNextItemWidth(std::max(80.0f, ImGui::GetContentRegionAvail().x));
+    auto const total_logs =
+        m_application->GetApplicationState().logs_plugin.GetTotalLogs(
+            Beaver::API::LogsPlugin::ELogsScope::All);
+    auto const total_logs_label =
+        UIHelpers::FormatLogsCount(total_logs) + " total logs";
+    float const total_logs_width =
+        ImGui::CalcTextSize(total_logs_label.c_str()).x + ImGui::GetStyle().ItemSpacing.x;
+    ImGui::SetNextItemWidth(
+        std::max(80.0f, ImGui::GetContentRegionAvail().x - total_logs_width));
     bool const enter_pressed = ImGui::InputTextWithHint(
         "##log_search_pattern",
         m_search_regex ? "Regex..." : "Text...",
         &m_search_text,
         ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", total_logs_label.c_str());
 
     if (enter_pressed && !no_columns && !m_search_text.empty() && !operation_in_progress &&
         !search_clicked)

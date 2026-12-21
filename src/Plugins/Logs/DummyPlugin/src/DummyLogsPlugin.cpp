@@ -6,7 +6,7 @@
 ///
 /// @file DummyLogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.17
+/// @version 0.18
 /// @brief Implementation of @see DummyLogsPlugin.hpp
 ///
 /// --------------------------------------------------------------------------
@@ -49,6 +49,24 @@ struct ActiveFilter
     std::uint8_t priority{};
     std::vector<ComputedCondition> conditions{};
 };
+
+inline bool MatchesFilter(ActiveFilter const& filter, std::vector<std::string> const& log)
+{
+    for (auto const& condition : filter.conditions)
+    {
+        auto const& target{log[condition.column_index]};
+        bool const equals{
+            condition[Beaver::API::LogsPlugin::EConditionFlag::IsRegex]
+                ? std::regex_match(target, std::get<std::regex>(condition.condition))
+                : target == std::get<std::string>(condition.condition)};
+
+        if (condition[Beaver::API::LogsPlugin::EConditionFlag::IsEquals] != equals)
+        {
+            return false;
+        }
+    }
+    return true;
+}
 
 ///
 /// @note Conversion has to be done because of plugin specific regex implementation
@@ -214,6 +232,25 @@ void DummyLogsPlugin::ApplyFilters(
 
     LOG_INFO("::ApplyFilters(): HighlightOnly-Active filters size: {}", active_highlight_only.size());
 
+    m_filter_match_counts.clear();
+    for (auto const& log : m_logs)
+    {
+        for (auto const& filter : active_filters)
+        {
+            if (DummyImpl::MatchesFilter(filter, log))
+            {
+                ++m_filter_match_counts[filter.id];
+            }
+        }
+        for (auto const& filter : active_highlight_only)
+        {
+            if (DummyImpl::MatchesFilter(filter, log))
+            {
+                ++m_filter_match_counts[filter.id];
+            }
+        }
+    }
+
     m_filtered_logs.clear();
     m_all_logs_metadata.resize(m_logs.size());
     for (std::size_t index = 0; index < m_all_logs_metadata.size(); ++index)
@@ -262,7 +299,9 @@ void DummyLogsPlugin::ApplyFilters(
 
     if (active_filters.empty())
     {
+        auto match_counts = std::move(m_filter_match_counts);
         DisableFilters();
+        m_filter_match_counts = std::move(match_counts);
 
         priorities.clear();
         priorities.resize(m_filtered_logs.size());
@@ -344,6 +383,7 @@ void DummyLogsPlugin::ApplyFilters(
 
 void DummyLogsPlugin::DisableFilters()
 {
+    m_filter_match_counts.clear();
     m_filtered_logs.clear();
 
     m_all_logs_metadata.resize(m_logs.size());
@@ -353,6 +393,12 @@ void DummyLogsPlugin::DisableFilters()
         metadata = {.source_index = source_index};
         m_filtered_logs.push_back({.data = m_logs[source_index], .metadata = metadata});
     }
+}
+
+std::size_t DummyLogsPlugin::GetFilterMatchCount(Beaver::API::LogsPlugin::UniqueID const& filter_id) const
+{
+    auto const match = m_filter_match_counts.find(filter_id);
+    return match == m_filter_match_counts.cend() ? 0 : match->second;
 }
 
 std::span<Beaver::API::LogsPlugin::ColumnDetails const> DummyLogsPlugin::GetTableHeader() const

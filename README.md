@@ -109,6 +109,7 @@ public:
     virtual void ApplyFilters(std::span<Filter const> filters,
                               std::span<Filter const> highlight_only) = 0;
     virtual void DisableFilters() = 0;
+    virtual std::size_t GetFilterMatchCount(UniqueID const& filter_id) const = 0;
     virtual std::span<ColumnDetails const> GetTableHeader() const = 0;
     virtual std::size_t GetTotalLogs(ELogsScope scope = ELogsScope::Filtered) const = 0;
     virtual void GetLogs(std::span<Range const> ranges,

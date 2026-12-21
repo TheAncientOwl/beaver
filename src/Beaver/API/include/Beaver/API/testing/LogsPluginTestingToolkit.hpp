@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.7
+/// @version 2.8
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
@@ -610,6 +610,18 @@ protected:
         EXPECT_GT(filtered_total, 0);
         EXPECT_LT(filtered_total, all_total);
         EXPECT_EQ(all_total, m_generated_logs.size());
+        EXPECT_EQ(
+            logs_plugin.GetFilterMatchCount(filter_id),
+            static_cast<std::size_t>(
+                std::ranges::count_if(m_generated_logs, [](auto const& log) {
+                    return LogEntry::GetLevel(log) == "error";
+                })));
+        EXPECT_EQ(
+            logs_plugin.GetFilterMatchCount(highlight_id),
+            static_cast<std::size_t>(
+                std::ranges::count_if(m_generated_logs, [](auto const& log) {
+                    return LogEntry::GetLevel(log) == "debug";
+                })));
 
         struct Rows
         {

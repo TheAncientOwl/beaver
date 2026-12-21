@@ -5,10 +5,11 @@
 ///
 /// @file DummyLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.15
+/// @version 0.16
 /// @brief Dummy implementation of a LogsPlugin
 ///
 
+#include <unordered_map>
 #include <vector>
 
 #include "Beaver/API/LogsPlugin/IBeaverLogsPlugin.hpp"
@@ -63,6 +64,8 @@ public:
         std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only) override;
     void DisableFilters() override;
 
+    std::size_t GetFilterMatchCount(Beaver::API::LogsPlugin::UniqueID const& filter_id) const override;
+
     std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const override;
 
     std::size_t GetTotalLogs(
@@ -85,6 +88,7 @@ private:
     std::vector<std::vector<std::string>> m_logs;
     std::vector<Beaver::API::LogsPlugin::OwningLogRow> m_filtered_logs;
     std::vector<Beaver::API::LogsPlugin::OwningLogRowMetadata> m_all_logs_metadata;
+    std::unordered_map<Beaver::API::LogsPlugin::UniqueID, std::size_t> m_filter_match_counts{};
 };
 
 } // namespace Beaver::LogsPlugin::DummyLogsPlugin

@@ -5,7 +5,7 @@
 ///
 /// @file SentinelLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.10
+/// @version 0.11
 /// @brief Do nothing...
 ///
 
@@ -61,6 +61,8 @@ public:
         std::span<Beaver::API::LogsPlugin::Filter const> const filters,
         std::span<Beaver::API::LogsPlugin::Filter const> const highlight_only) override;
     void DisableFilters() override;
+
+    std::size_t GetFilterMatchCount(Graphite::Common::Utility::UniqueID const& filter_id) const override;
 
     std::span<Beaver::API::LogsPlugin::ColumnDetails const> GetTableHeader() const override;
 

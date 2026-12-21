@@ -5,7 +5,7 @@
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.14
+/// @version 9.15
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -628,6 +628,7 @@ void RegexTaggedTextFile::ImportLogs(std::filesystem::path const& path)
 
     m_filtered_logs = std::vector<Data::FilteredLog>{};
     m_highlight_only_by_log_id.clear();
+    m_filter_match_counts.clear();
     m_total_logs_imported = 0;
 
     m_regex_tags.SyncFrontBufferCopy();
@@ -810,6 +811,7 @@ bool RegexTaggedTextFile::LoadLogs(std::filesystem::path const& path)
     LOG_INFO("Loading parsed logs for {}", path);
 
     m_filtered_logs.clear();
+    m_filter_match_counts.clear();
     m_total_logs_imported = 0;
     m_sqlite_storages.clear();
     m_imported_logs_header.clear();

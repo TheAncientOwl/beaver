@@ -5,7 +5,7 @@
 ///
 /// @file FiltersView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.48
+/// @version 0.50
 /// @brief Implementation of @see FiltersView.hpp.
 ///
 
@@ -30,6 +30,16 @@ namespace Beaver::Application::Views {
 using namespace Beaver::Application::Data;
 
 namespace UIHelpers {
+
+std::string FormatCount(std::size_t const count)
+{
+    auto formatted = std::to_string(count);
+    for (auto position = formatted.size(); position > 3; position -= 3)
+    {
+        formatted.insert(position - 3, 1, ',');
+    }
+    return formatted;
+}
 
 enum class EColorPickerType : std::uint8_t
 {
@@ -186,8 +196,7 @@ bool ColorsPicker(
 
             ImGui::SetCursorScreenPos(ImVec2(cursor_pos.x + padding.x, cursor_pos.y + padding.y));
             ImGui::TextColored(
-                Graphite::Common::UI::GetReadableTextColor(
-                    colors.foreground, colors.background),
+                Graphite::Common::UI::GetReadableTextColor(colors.foreground, colors.background),
                 "%.*s",
                 static_cast<int>(preview.size()),
                 preview.data());
@@ -883,8 +892,7 @@ void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning
     ImGui::SameLine();
     ImGui::PushStyleColor(
         ImGuiCol_Text,
-        Graphite::Common::UI::GetReadableTextColor(
-            filter.colors.foreground, filter.colors.background));
+        Graphite::Common::UI::GetReadableTextColor(filter.colors.foreground, filter.colors.background));
     ImGui::PushStyleColor(ImGuiCol_FrameBg, filter.colors.background);
     if (Graphite::Common::UI::InputText("##filter_name", filter.name))
     {
@@ -917,6 +925,19 @@ void FiltersView::RenderFilter(Graphite::Common::Utility::UniqueID const& owning
         filter[EFilterFlag::IsHighlightOnly] = is_highlight_only;
         MarkFiltersMetadataDirty();
     }
+
+    ImGui::SameLine();
+    bool const filter_counts_ready =
+        m_application->GetApplicationState().logs_progress.operation ==
+            Beaver::Application::ELogsOperation::None &&
+        m_application->GetApplicationState()
+            .filters.metadata.GetFront()[Filters::EFiltersMetadataFlag::Applied];
+    auto const matches =
+        filter_counts_ready
+            ? m_application->GetApplicationState().logs_plugin.GetFilterMatchCount(filter.id)
+            : 0;
+    ImGui::TextDisabled(
+        "%s matches", filter_counts_ready ? UIHelpers::FormatCount(matches).c_str() : "--");
 
     ImGui::Separator();
 

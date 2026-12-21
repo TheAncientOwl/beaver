@@ -5,7 +5,7 @@
 ///
 /// @file BeaverLogsPlugin.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.4
+/// @version 1.5
 /// @brief Host implementation of @see IBeaverLogsPlugin.hpp
 ///
 
@@ -77,6 +77,8 @@ public:
         std::span<Filter const> const highlight_only) override;
 
     void DisableFilters() override;
+
+    std::size_t GetFilterMatchCount(UniqueID const& filter_id) const override;
 
     std::span<ColumnDetails const> GetTableHeader() const override;
 

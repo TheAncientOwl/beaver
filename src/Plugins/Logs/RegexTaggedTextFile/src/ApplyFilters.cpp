@@ -5,7 +5,7 @@
 ///
 /// @file ApplyFilters.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.7
+/// @version 9.8
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -200,6 +200,7 @@ void RegexTaggedTextFile::ApplyFilters(
     auto const highlight_only = FilterImpl::Convert(_highlight_only);
     LOG_INFO("::ApplyFilters(): Active filters size: {}", filters.size());
     LOG_INFO("::ApplyFilters(): HighlightOnly-Active filters size: {}", highlight_only.size());
+    m_filter_match_counts.clear();
 
     if (m_sqlite_storages.empty())
     {
@@ -215,21 +216,24 @@ void RegexTaggedTextFile::ApplyFilters(
 
         using FilteredLogs = std::vector<Data::FilteredLog>;
         using HighlightedLogs = std::vector<std::pair<std::size_t, Beaver::API::LogsPlugin::UniqueID>>;
-        using FilterResult = std::tuple<bool, FilteredLogs, HighlightedLogs>;
+        using MatchCounts = std::vector<std::size_t>;
+        using FilterResult = std::tuple<bool, FilteredLogs, HighlightedLogs, MatchCounts>;
         std::vector<std::future<FilterResult>> filter_tasks{};
         filter_tasks.reserve(m_sqlite_storages.size());
+        auto const filters_count = filters.size() + highlight_only.size();
 
         for (auto const& storage : m_sqlite_storages)
         {
             filter_tasks.emplace_back(
                 std::async(
                     std::launch::async,
-                    [this, storage = storage.get(), &filters, &highlight_only]() -> FilterResult {
+                    [this, storage = storage.get(), &filters, &highlight_only, filters_count]() -> FilterResult {
                         LOG_SCOPE("::ApplyFilters::Thread::{}()", std::this_thread::get_id());
                         FilteredLogs filtered_logs;
                         HighlightedLogs highlighted_logs;
+                        MatchCounts match_counts(filters_count, 0);
                         bool const completed = storage->ReadRowsViews(
-                            [this, &filters, &highlight_only, &filtered_logs, &highlighted_logs](
+                            [this, &filters, &highlight_only, &filtered_logs, &highlighted_logs, &match_counts](
                                 std::size_t const log_id, std::vector<std::string_view> const& row) {
                                 m_logs_operation_progress.fetch_add(1, std::memory_order_relaxed);
 
@@ -238,28 +242,36 @@ void RegexTaggedTextFile::ApplyFilters(
                                 std::uint8_t highlight_priority{};
                                 bool has_highlight{false};
 
-                                for (auto const& highlight_filter : highlight_only)
+                                for (std::size_t index = 0; index < highlight_only.size(); ++index)
                                 {
+                                    auto const& highlight_filter = highlight_only[index];
                                     if (FilterImpl::MatchesFilter(highlight_filter, row))
                                     {
-                                        highlight_id = highlight_filter.id;
-                                        highlight_priority = highlight_filter.priority;
-                                        has_highlight = true;
-                                        break;
+                                        ++match_counts[filters.size() + index];
+                                        if (!has_highlight)
+                                        {
+                                            highlight_id = highlight_filter.id;
+                                            highlight_priority = highlight_filter.priority;
+                                            has_highlight = true;
+                                        }
                                     }
                                 }
 
                                 bool matched_filter{false};
-                                for (auto const& filter : filters)
+                                for (std::size_t index = 0; index < filters.size(); ++index)
                                 {
+                                    auto const& filter = filters[index];
                                     if (FilterImpl::MatchesFilter(filter, row))
                                     {
-                                        if (!has_highlight || filter.priority >= highlight_priority)
-                                            highlight_id = filter.id;
+                                        ++match_counts[index];
+                                        if (!matched_filter)
+                                        {
+                                            if (!has_highlight || filter.priority >= highlight_priority)
+                                                highlight_id = filter.id;
 
-                                        filtered_logs.emplace_back(log_id, filter.id, highlight_id);
-                                        matched_filter = true;
-                                        break;
+                                            filtered_logs.emplace_back(log_id, filter.id, highlight_id);
+                                            matched_filter = true;
+                                        }
                                     }
                                 }
 
@@ -277,15 +289,21 @@ void RegexTaggedTextFile::ApplyFilters(
                                 }
                                 return true;
                             });
-                        return {completed, std::move(filtered_logs), std::move(highlighted_logs)};
+                        return {
+                            completed,
+                            std::move(filtered_logs),
+                            std::move(highlighted_logs),
+                            std::move(match_counts)};
                     }));
         }
 
         FilteredLogs filtered_logs{};
+        MatchCounts match_counts(filters_count, 0);
         m_highlight_only_by_log_id.clear();
         for (auto& filter_task : filter_tasks)
         {
-            auto [completed, storage_logs, storage_highlights] = filter_task.get();
+            auto [completed, storage_logs, storage_highlights, storage_match_counts] =
+                filter_task.get();
             if (!completed)
             {
                 m_logs_operation_progress = 0;
@@ -300,14 +318,34 @@ void RegexTaggedTextFile::ApplyFilters(
             {
                 m_highlight_only_by_log_id.emplace(log_id, std::move(highlight_id));
             }
+            for (std::size_t index = 0; index < match_counts.size(); ++index)
+            {
+                match_counts[index] += storage_match_counts[index];
+            }
         }
         m_filtered_logs = std::move(filtered_logs);
+        m_filter_match_counts.clear();
+        for (std::size_t index = 0; index < filters.size(); ++index)
+        {
+            m_filter_match_counts.emplace(filters[index].id, match_counts[index]);
+        }
+        for (std::size_t index = 0; index < highlight_only.size(); ++index)
+        {
+            m_filter_match_counts.emplace(
+                highlight_only[index].id, match_counts[filters.size() + index]);
+        }
     }
 
     LOG_INFO("::ApplyFilters(): Total filtered logs: {}", m_filtered_logs.size());
 
     m_logs_operation_progress = 0;
     m_logs_operation_target = 0;
+}
+
+std::size_t RegexTaggedTextFile::GetFilterMatchCount(Beaver::API::LogsPlugin::UniqueID const& filter_id) const
+{
+    auto const match = m_filter_match_counts.find(filter_id);
+    return match == m_filter_match_counts.cend() ? 0 : match->second;
 }
 
 } // namespace Beaver::Plugins::Logs::RegexTaggedTextFile

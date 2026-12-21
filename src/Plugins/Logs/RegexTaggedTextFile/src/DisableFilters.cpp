@@ -5,7 +5,7 @@
 ///
 /// @file DisableFilters.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.2
+/// @version 9.3
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -22,6 +22,7 @@ void RegexTaggedTextFile::DisableFilters()
 {
     LOG_SCOPE("::DisableFilters()");
     m_highlight_only_by_log_id.clear();
+    m_filter_match_counts.clear();
 
     if (!static_cast<bool>(m_last_imported_logs_path))
     {

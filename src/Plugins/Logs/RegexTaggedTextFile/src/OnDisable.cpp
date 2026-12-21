@@ -5,7 +5,7 @@
 ///
 /// @file OnDisable.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.2
+/// @version 9.3
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -25,6 +25,7 @@ void RegexTaggedTextFile::OnDisable(Beaver::API::LogsPlugin::OnDisableData const
     m_imported_logs_header.clear();
     m_filtered_logs.clear();
     m_highlight_only_by_log_id.clear();
+    m_filter_match_counts.clear();
     m_total_logs_imported = 0;
     m_sqlite_storages.clear();
 

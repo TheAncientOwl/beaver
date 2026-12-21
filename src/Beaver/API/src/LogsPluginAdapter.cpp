@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginAdapter.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.4
+/// @version 1.5
 /// @brief Implementation of @see LogsPluginAdapter.hpp
 ///
 
@@ -321,6 +321,15 @@ void LogsPluginAdapter::ApplyFilters(
 void LogsPluginAdapter::DisableFilters()
 {
     m_api.DisableFilters(m_api.instance);
+}
+
+std::size_t LogsPluginAdapter::GetFilterMatchCount(Graphite::Common::Utility::UniqueID const& filter_id) const
+{
+    if (m_api.GetFilterMatchCount == nullptr)
+    {
+        return 0;
+    }
+    return m_api.GetFilterMatchCount(m_api.instance, ABI::Adapter::ToSafe(filter_id));
 }
 
 std::span<Beaver::API::LogsPlugin::ColumnDetails const> LogsPluginAdapter::GetTableHeader() const
