@@ -5,7 +5,7 @@
 ///
 /// @file MetalRenderer.mm
 /// @author Alexandru Delegeanu
-/// @version 1.3
+/// @version 1.5
 /// @brief Implementation of @see MetalRenderer.hpp.
 ///
 
@@ -39,6 +39,33 @@ static void glfw_error_callback(int error, const char* description)
 }
 
 namespace Graphite::Application::Renderer::Backends::Metal {
+
+static void UpdatePlatformWindowDrawableSizes()
+{
+    ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
+
+    for (int index = 1; index < platform_io.Viewports.Size; ++index)
+    {
+        ImGuiViewport* viewport = platform_io.Viewports[index];
+        auto* window = static_cast<GLFWwindow*>(viewport->PlatformHandle);
+        if (window == nullptr)
+            continue;
+
+        NSWindow* native_window = glfwGetCocoaWindow(window);
+        auto* layer = static_cast<CAMetalLayer*>(native_window.contentView.layer);
+        if (layer == nullptr)
+            continue;
+
+        int framebuffer_width = 0;
+        int framebuffer_height = 0;
+        glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+
+        // The Metal backend's resize callback uses logical pixels. Refresh from
+        // GLFW's framebuffer dimensions because Retina viewports require physical pixels.
+        layer.contentsScale = native_window.backingScaleFactor;
+        layer.drawableSize = CGSizeMake(framebuffer_width, framebuffer_height);
+    }
+}
 
 MetalRenderer::MetalRenderer() : m_state{std::make_unique<State>()}, m_cleaned_up{false}
 {
@@ -80,6 +107,7 @@ void MetalRenderer::Init(Graphite::Application::WindowConfiguration const& windo
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     // Setup scaling
     ImGuiStyle& style = ImGui::GetStyle();
@@ -89,12 +117,20 @@ void MetalRenderer::Init(Graphite::Application::WindowConfiguration const& windo
     style.FontScaleDpi =
         main_scale; // Set initial font scale. (in docking branch: using io.ConfigDpiScaleFonts=true
                     // automatically overrides this for every window depending on the current monitor)
+    io.ConfigDpiScaleFonts = true;
+    io.ConfigDpiScaleViewports = true;
+
+    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    {
+        style.WindowRounding = 0.0f;
+        style.Colors[ImGuiCol_WindowBg].w = 1.0f;
+    }
 
     m_state->device = MTLCreateSystemDefaultDevice();
     m_state->commandQueue = [m_state->device newCommandQueue];
 
     // Setup Platform/Renderer backends
-    ImGui_ImplGlfw_InitForOpenGL(m_state->window, true);
+    ImGui_ImplGlfw_InitForOther(m_state->window, true);
     ImGui_ImplMetal_Init(m_state->device);
 
     NSWindow* nswin = glfwGetCocoaWindow(m_state->window);
@@ -149,6 +185,13 @@ void MetalRenderer::Render(std::shared_ptr<IRenderable> user_interface)
             // Rendering
             ImGui::Render();
             ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), commandBuffer, renderEncoder);
+
+            if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+            {
+                ImGui::UpdatePlatformWindows();
+                UpdatePlatformWindowDrawableSizes();
+                ImGui::RenderPlatformWindowsDefault();
+            }
 
             [renderEncoder popDebugGroup];
             [renderEncoder endEncoding];
