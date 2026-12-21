@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.29
+/// @version 0.30
 /// @brief Implementation of @see Beaver.hpp.
 ///
 /// --------------------------------------------------------------------------
@@ -148,9 +148,8 @@ void BeaverApplication::OnInit()
 
     SetupFonts();
 
-    Beaver::Application::Views::Modules::SettingsView::SetupImGuiDarkStyle();
-
-    Graphite::Common::Utility::Theme::LoadThemeFromJson(GetHomePath() / "theme.json");
+    Beaver::Application::Views::Modules::SettingsView::LoadSelectedTheme(
+        GetHomePath() / "theme.json");
 
     // Load previously used plugin path from configuration
 

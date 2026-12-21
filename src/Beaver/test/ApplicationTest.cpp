@@ -5,11 +5,14 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.7
+/// @version 0.8
 /// @brief Unit tests
 ///
 
 #include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
 
 #include "Beaver/API/LogsPlugin/Private/ABI/Adapter.hpp"
 #include "Beaver/Common/Utility/Math.hpp"
@@ -20,6 +23,7 @@
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
 #include "LogsTableViewActions.hpp"
+#include "Views/Settings/Modules/Theme.hpp"
 
 namespace {
 
@@ -87,13 +91,31 @@ TEST(BeaverApplicationUiTest, PreservesHighlightTextOnDarkTheme)
     ImGui::StyleColorsDark();
     ImVec4 const requested{1.0f, 0.2f, 0.8f, 1.0f};
 
-    auto const adjusted = Graphite::Common::UI::GetReadableTextColor(
-        requested, ImVec4{0.5f, 0.0f, 0.5f, 0.25f});
+    auto const adjusted =
+        Graphite::Common::UI::GetReadableTextColor(requested, ImVec4{0.5f, 0.0f, 0.5f, 0.25f});
 
     EXPECT_FLOAT_EQ(adjusted.x, requested.x);
     EXPECT_FLOAT_EQ(adjusted.y, requested.y);
     EXPECT_FLOAT_EQ(adjusted.z, requested.z);
     EXPECT_FLOAT_EQ(adjusted.w, requested.w);
+}
+
+TEST(BeaverApplicationUiTest, ReloadsSavedBuiltinFromCurrentDefinition)
+{
+    ImGuiContextScope context;
+    auto const path = std::filesystem::path(testing::TempDir()) / "beaver_saved_builtin_theme.json";
+    {
+        std::ofstream file(path);
+        ASSERT_TRUE(file.is_open());
+        file << R"({"name":"Light","colors":{"Text":[1.0,1.0,1.0,1.0]}})";
+    }
+
+    Beaver::Application::Views::Modules::SettingsView::LoadSelectedTheme(path);
+
+    auto const& style = ImGui::GetStyle();
+    EXPECT_GT(style.Colors[ImGuiCol_WindowBg].x, 0.9f);
+    EXPECT_LT(style.Colors[ImGuiCol_Text].x, 0.2f);
+    std::filesystem::remove(path);
 }
 
 TEST(BeaverApplicationDefaultStateTest, CreatesDefaultTabAndFilter)

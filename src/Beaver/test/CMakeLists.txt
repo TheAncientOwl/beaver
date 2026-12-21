@@ -5,6 +5,7 @@ add_executable(unit_tests__beaver_application
 target_include_directories(unit_tests__beaver_application PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../Views/Filters
     ${CMAKE_CURRENT_SOURCE_DIR}/../Views/LogsTable
+    ${CMAKE_CURRENT_SOURCE_DIR}/..
 )
 
 target_link_libraries(unit_tests__beaver_application PRIVATE

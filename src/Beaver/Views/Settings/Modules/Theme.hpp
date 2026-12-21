@@ -5,7 +5,7 @@
 ///
 /// @file Theme.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.4
+/// @version 0.5
 /// @brief Dev version of app theme.
 ///
 
@@ -15,6 +15,6 @@ namespace Beaver::Application::Views::Modules::SettingsView {
 
 void RenderTheme(std::filesystem::path const& theme_path);
 
-void SetupImGuiDarkStyle();
+void LoadSelectedTheme(std::filesystem::path const& theme_path);
 
 } // namespace Beaver::Application::Views::Modules::SettingsView
