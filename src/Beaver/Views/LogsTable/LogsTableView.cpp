@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.34
+/// @version 0.35
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -17,6 +17,7 @@
 
 #include "IconsCodicons.h"
 #include "imgui.h"
+#include "imgui_internal.h"
 
 DEFINE_LOG_SCOPE(Beaver::Application::Views::LogsTableView);
 USE_LOG_SCOPE(Beaver::Application::Views::LogsTableView);
@@ -117,6 +118,8 @@ void LogsTableView::OnRender()
 
     if (app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None)
     {
+        m_autofit_columns_on_load = true;
+
         auto const processed{app_state.logs_plugin.GetLogsOperationProgress()};
         auto const total{
             app_state.logs_progress.operation == Beaver::Application::ELogsOperation::Import
@@ -231,6 +234,13 @@ void LogsTableView::RenderLogsTable()
                 ImGuiTableFlags_Reorderable | ImGuiTableFlags_SizingFixedFit,
             outer_size))
     {
+        auto const& front_buffer = app_state.logs.visible.GetFront();
+        if (m_autofit_columns_on_load && !front_buffer.logs.empty())
+        {
+            ImGui::TableSetColumnWidthAutoAll(ImGui::GetCurrentTable());
+            m_autofit_columns_on_load = false;
+        }
+
         // 1. Render Table Header
         for (auto const& header : table_header)
         {
@@ -276,7 +286,6 @@ void LogsTableView::RenderLogsTable()
             clipper_row_height);
         clipper.Begin(static_cast<int>(app_state.logs_plugin.GetTotalLogs()), clipper_row_height);
 
-        auto const& front_buffer = app_state.logs.visible.GetFront();
         std::vector<Beaver::API::LogsPlugin::Range> ranges{};
 
         while (clipper.Step())

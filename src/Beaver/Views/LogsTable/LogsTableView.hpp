@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.8
+/// @version 0.9
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -57,6 +57,7 @@ private:
     std::map<std::size_t, std::string> m_selected_row_text{};
     std::optional<std::size_t> m_drag_selection_anchor{};
     std::optional<std::size_t> m_drag_selection_end{};
+    bool m_autofit_columns_on_load{true};
 };
 
 } // namespace Beaver::Application::Views
