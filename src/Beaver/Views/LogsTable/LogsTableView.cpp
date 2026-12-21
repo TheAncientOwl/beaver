@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.35
+/// @version 0.36
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -173,7 +173,7 @@ void LogsTableView::RenderLogsTable()
 
     auto const unparsed_header =
         std::find_if(table_header.begin(), table_header.end(), [](auto const& header) {
-            return header.display_name.starts_with("Unparsed");
+            return header.display_name.starts_with("Raw Log");
         });
     std::optional<std::size_t> unparsed_column_index{};
     if (unparsed_header != table_header.end())
@@ -206,7 +206,7 @@ void LogsTableView::RenderLogsTable()
 
     for (auto const& header : table_header)
     {
-        if (header.display_name.starts_with("Unparsed ("))
+        if (header.display_name.starts_with("Raw Log ("))
         {
             auto const count_begin = header.display_name.find('(') + 1;
             auto const count_end = header.display_name.find(')', count_begin);
@@ -215,7 +215,7 @@ void LogsTableView::RenderLogsTable()
                 count_end == std::string_view::npos ? std::string_view::npos : count_end - count_begin);
             ImGui::TextColored(
                 ImVec4(0.95f, 0.65f, 0.2f, 1.0f),
-                "%s log lines could not be parsed and are available in the Unparsed column.",
+                "%s log lines could not be parsed and are available in the Raw Log column.",
                 std::string{unparsed_count}.c_str());
             break;
         }

@@ -5,7 +5,7 @@
 ///
 /// @file RegexTaggedTextFile.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.3
+/// @version 9.4
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -278,7 +278,7 @@ void RegexTaggedTextFile::UpdateImportedLogsHeader(std::vector<std::shared_ptr<D
         }
     }
     m_imported_logs_header.push_back(
-        {.id = Beaver::API::LogsPlugin::UniqueID::Generate(), .display_name = "Unparsed"});
+        {.id = Beaver::API::LogsPlugin::UniqueID::Generate(), .display_name = "Raw Log"});
 }
 
 } // namespace Beaver::Plugins::Logs::RegexTaggedTextFile

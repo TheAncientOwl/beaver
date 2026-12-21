@@ -5,7 +5,7 @@
 ///
 /// @file ImportLogs.cpp
 /// @author Alexandru Delegeanu
-/// @version 9.12
+/// @version 9.13
 /// @brief Implementation @see RegexTaggedTextFile.hpp
 ///
 
@@ -715,7 +715,7 @@ void RegexTaggedTextFile::ImportLogs(std::filesystem::path const& path)
         if (unparsed_count > 0)
         {
             m_imported_logs_header.back().display_name =
-                "Unparsed (" + std::to_string(unparsed_count) + ")";
+                "Raw Log (" + std::to_string(unparsed_count) + ")";
             LOG_WARN("::ImportLogs(): {} log line(s) could not be parsed", unparsed_count);
         }
         else

@@ -5,7 +5,7 @@
 ///
 /// @file LogsPluginTestingToolkit.hpp
 /// @author Alexandru Delegeanu
-/// @version 2.4
+/// @version 2.5
 /// @brief Helper toolkit for testing IBeaverLogsPlugins
 ///
 
@@ -405,7 +405,7 @@ protected:
         EXPECT_TRUE(
             table_header.size() == m_generated_logs.front().size() ||
             (table_header.size() == m_generated_logs.front().size() + 1 &&
-             table_header.back().display_name.starts_with("Unparsed")));
+             table_header.back().display_name.starts_with("Raw Log")));
     }
 
     void RunTestGeneratedDataIntegrity()
