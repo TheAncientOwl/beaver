@@ -5,7 +5,7 @@
 ///
 /// @file Logger.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.21
+/// @version 1.22
 /// @brief Implementation of @see Logger.hpp.
 ///
 
@@ -152,8 +152,21 @@ std::filesystem::path Logger::GetConfigFilePath()
 
 const char* Logger::DefineLogScope(const char* scope)
 {
+    static constexpr auto gray = "\033[90m";
+    static constexpr auto cyan = "\033[96m";
+    static constexpr auto green = "\033[92m";
+    static constexpr auto reset = "\033[0m";
+
     std::println(
-        "::Graphite::Logger::DefineLogScope(): instance: {} | scope: {}", (void*)&GetLogger(), scope);
+        "{}::Graphite::Logger::DefineLogScope():{} instance: {}{}{} | scope: {}{}{}",
+        gray,
+        reset,
+        cyan,
+        (void*)&GetLogger(),
+        reset,
+        green,
+        scope,
+        reset);
     // m_queued_defined_scopes.emplace_back(scope);
 
     std::lock_guard<std::mutex> lock{m_scope_mutex};
