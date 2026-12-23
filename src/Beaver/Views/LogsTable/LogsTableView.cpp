@@ -5,12 +5,13 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.46
+/// @version 0.47
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
 #include "LogsTableView.hpp"
 #include "Beaver/Common/Utility/Math.hpp"
+#include "Beaver/Data/AppState.hpp"
 #include "Beaver/Data/Formatters.hpp" // IWYU pragma: keep
 #include "Graphite/Common/UI/ImGuiHelpers.hpp"
 #include "Graphite/Logger.hpp"
@@ -130,7 +131,9 @@ void LogsTableView::OnRender()
     {
         ImGui::TextUnformatted(ICON_CI_EXPORT " Exporting logs...");
     }
-    else if (app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None)
+    else if (
+        app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None &&
+        app_state.logs_progress.operation != Beaver::Application::ELogsOperation::Search)
     {
         m_autofit_columns_on_load = true;
 

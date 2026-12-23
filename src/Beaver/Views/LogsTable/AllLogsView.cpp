@@ -5,7 +5,7 @@
 ///
 /// @file AllLogsView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.4
+/// @version 0.5
 /// @brief Implementation of @see AllLogsView.hpp.
 
 #include "AllLogsView.hpp"
@@ -78,7 +78,8 @@ void AllLogsView::OnRender()
         ImGui::SetClipboardText(selected_text.c_str());
     }
 
-    if (app_state.logs_progress.operation != ELogsOperation::None)
+    if (app_state.logs_progress.operation != Beaver::Application::ELogsOperation::None &&
+        app_state.logs_progress.operation != Beaver::Application::ELogsOperation::Search)
     {
         m_autofit_columns_on_load = true;
         auto const processed = app_state.logs_plugin.GetLogsOperationProgress();
