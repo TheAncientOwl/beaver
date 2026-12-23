@@ -31,6 +31,9 @@ loads, filters, searches, or navigates logs through a plugin.
   before the render loop.
 - Render Test Engine windows inside the active ImGui frame, before
   `ImGui::Render()`.
+- When interactive Test Engine windows are enabled, render them only while no
+  test is running. They can cover application controls and intercept
+  coordinate-based input; show them again after the run completes.
 - Call `PostSwap()` after each presented frame.
 - Stop the engine before ImGui backend shutdown.
 - Destroy the ImGui context before destroying the test-engine context.
@@ -46,6 +49,15 @@ loads, filters, searches, or navigates logs through a plugin.
 - Build the Dummy plugin as a dependency of the UI-enabled Beaver target.
 - Keep the CTest wrapper script responsible for cleaning, staging, launching,
   and propagating the UI process result.
+- Keep CTest's `TIMEOUT` and the command-line Test Engine's
+  `ConfigWatchdogKillApp` budget aligned; increasing only CTest's timeout does
+  not prevent the Test Engine from exiting the app first. Both are 300 seconds
+  in the current fixture. Preserve the independent per-test watchdog unless
+  logs show a legitimate individual scenario exceeds it.
+- When CI fails, inspect `[Watchdog]` output to identify whether the per-test
+  watchdog, app watchdog, or CTest timeout fired before changing a budget.
+  Assertions completing before a teardown failure do not by themselves mean
+  CTest's timeout was responsible.
 
 ## Automation design
 
@@ -60,6 +72,9 @@ loads, filters, searches, or navigates logs through a plugin.
 - Keep an engine test independently runnable from the interactive Test Engine
   window. Do not depend on a previous test unless the dependency is explicitly
   supplied inside the scenario.
+- Set up every view a scenario needs. Teardown may close the Logs view or
+  restore another view state, so reopen required views through the Views menu
+  instead of assuming they remain open.
 - Treat disabled controls behaviorally: a click must not change state or open a
   dialog. Do not rely on `ImGuiItemFlags_Disabled` as the only assertion.
 - When testing repeated records, verify representative content, not only
@@ -69,6 +84,9 @@ loads, filters, searches, or navigates logs through a plugin.
 
 - Use absolute `//Window` references for controls outside the current
   `SetRef()` context.
+- Use absolute `//##MainMenuBar/...` references for main-menu items after
+  changing `SetRef()`; a relative menu path will be resolved inside the last
+  referenced window.
 - Prefer stable labels and `$FOCUSED` popup references, but avoid hidden
   `##id` paths when multiple instances exist.
 - For generated tabs, rows, color buttons, and icon-only controls, gather item
@@ -121,6 +139,14 @@ cmake --build build-ui
 ctest --test-dir build-ui -R BeaverUIAutomation --output-on-failure
 ```
 
-Also run each changed scenario directly with `--ui-tests <category/name>` in a
-fresh HOME, then run the ordinary Beaver application test suite. Update
+Also run each changed scenario directly with `--ui-tests <test-name-filter>` in
+a fresh HOME, then run the ordinary Beaver application test suite. For GUI-only
+regressions, run the scenario in combined visible/auto-run mode from the
+platform asset directory:
+`--ui-test-engine --ui-tests <test-name-filter>`. `--ui-tests` filters against
+the test name or category separately; use a test-name substring such as
+`exercises_search_controls`, not a combined `category/test-name` path. This
+combined mode queues the test and exits with its result while exercising the
+interactive renderer configuration. Test Engine windows are hidden during the
+run so they do not obstruct the application, then reappear afterward. Update
 `project/docs/TESTING.md` whenever the UI fixture or test coverage changes.

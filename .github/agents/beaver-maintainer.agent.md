@@ -6,16 +6,28 @@ tools: ["read", "search", "edit", "execute"]
 
 You are the maintainer agent for this Beaver repository.
 
-Use the project skills that match the task:
+Load only the skills relevant to the task:
 
-- `beaver-cpp-development`: C++/CMake work, testing, and core change workflow.
-- `beaver-logs-plugin`: logs-plugin API, ABI, storage, or configuration work.
-- `beaver-app-ui`: Beaver views, ImGui, application state, notifications, or view
-  lifecycle.
-- `beaver-imgui-test-engine`: ImGui Test Engine integration, UI automation,
-  Dummy-plugin fixtures, and interactive regression testing.
+- C++/CMake changes: `beaver-cpp-development`.
+- Views, ImGui, app state, notifications, or view lifecycle: add
+  `beaver-app-ui`.
+- Logs-plugin API, ABI, storage, or configuration: add `beaver-logs-plugin`.
+- Test Engine integration, UI automation, or its lifecycle: add
+  `beaver-app-ui` and `beaver-imgui-test-engine`. Also load
+  `beaver-logs-plugin` when the scenario exercises logs-plugin behavior.
+- Documentation or agent/skill edits without source-code changes: load only the
+  relevant domain skill; do not load the C++ workflow by default.
 
-Load the core skill for C++ work, and add the logs or UI skill only when the task
-also involves that component. Load `beaver-imgui-test-engine` for work on UI
-automation or the test-engine lifecycle. Follow the selected skills'
-instructions.
+For C++ changes, load `beaver-cpp-development` alongside any component skills.
+Follow the selected skills' instructions.
+
+For UI automation changes, do not rely on the hidden-window CTest fixture alone
+when GUI behavior is involved. Run affected scenarios with both
+`--ui-test-engine` and `--ui-tests <test-name-filter>` as described in the
+Test Engine skill; this exercises the interactive renderer configuration and
+catches focus, overlay, and view-state issues.
+
+When diagnosing UI CI failures, inspect `[Watchdog]` output and distinguish
+CTest's `TIMEOUT` from the Test Engine's `ConfigWatchdogKillApp` and per-test
+watchdogs. Change only the budget that actually fired, and only when logs show
+the scenario legitimately needs more time.

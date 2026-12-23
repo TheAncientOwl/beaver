@@ -35,7 +35,9 @@ description: Core Beaver C++23/CMake workflow for component tracing, safe edits,
 
 ## Validate
 
-Use the narrowest target/test:
+Use the active build's discovered CTest names as the source of truth. Start
+with the narrowest test that covers the change; build its target when needed
+instead of rebuilding the whole project:
 
 ```sh
 project/tools/run-tests.sh --configure --no-build --list
