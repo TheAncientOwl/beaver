@@ -96,6 +96,9 @@ ctest --test-dir build-ui -R BeaverUIAutomation --output-on-failure
 
 The configured CTest launches Beaver with `--ui-tests beaver`, waits for the
 selected tests, and propagates a failed test as a non-zero process exit code.
+The CTest limit and the Test Engine's emergency application watchdog are both
+300 seconds, allowing slower software-rendered Windows runs to finish while
+still bounding a hung run.
 GitHub Actions runs this CTest fixture in dedicated Ubuntu, macOS, and Windows
 jobs. Ubuntu uses Xvfb and Mesa's software Vulkan driver; Windows uses Chrome's
 SwiftShader Vulkan driver loaded directly as `vulkan-1.dll`.

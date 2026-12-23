@@ -5,7 +5,7 @@
 ///
 /// @file ImGuiTestEngineIntegration.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.1
+/// @version 0.2
 /// @brief Dear ImGui Test Engine renderer lifecycle integration.
 ///
 
@@ -39,7 +39,7 @@ void ImGuiTestEngineIntegration::Init(
     io.ConfigRunSpeed = ImGuiTestRunSpeed_Fast;
     io.ConfigLogToTTY = configuration.exit_when_finished;
     io.ConfigVerboseLevel = ImGuiTestVerboseLevel_Info;
-    io.ConfigWatchdogKillApp = configuration.exit_when_finished ? 30.0f : FLT_MAX;
+    io.ConfigWatchdogKillApp = configuration.exit_when_finished ? 300.0f : FLT_MAX;
 
     ImGuiTestEngine_Start(m_engine, ImGui::GetCurrentContext());
     ImGuiTestEngine_InstallDefaultCrashHandler();
