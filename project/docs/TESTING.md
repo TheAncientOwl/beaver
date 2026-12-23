@@ -112,7 +112,9 @@ provides 1,000 deterministic rows and real Timestamp, Channel, Level, and
 Payload columns. The suite copies a rendered Dummy row to verify real table
 data, configures and applies an Errors filter plus a Channel 1 tab, edits
 foreground/background colors, checks apply/disable filter state, runs filter and
-global next/previous navigation, exercises loaded-log Export, adds filters and
+global next/previous navigation and verifies matches just beyond the visible-row
+boundary can be copied after navigation without scrolling for already-visible
+matches, exercises loaded-log Export, adds filters and
 conditions, exercises filter save/import/export dialogs, theme and logger
 controls, and close/reopen/focus lifecycles for every view. There are 19
 registered scenarios.
@@ -122,13 +124,26 @@ unload the test plugin, clear log searches, restore logger/options controls, and
 close test dialogs in teardown; theme scenarios remove their temporary theme
 and restore the original sizes and rendering controls. This makes scenario
 order irrelevant and leaves the interactive app in its default test state.
+Scenarios that need the Logs view reopen it during setup, so they also work
+when launched manually after another scenario's teardown.
 When the engine is launched interactively without `--ui-test-home`, Beaver
 creates a temporary home, stages the Dummy plugin there, and removes that home
 when the application exits. This keeps interactive runs isolated from the
 user's saved filters, plugin selection, themes, and imported-log history.
+The Test Engine windows are hidden while a scenario is running so they cannot
+cover the application UI being automated; they reappear when the run finishes.
 
 Use the platform executable directly for interactive test selection:
 
 - macOS: `build-ui/bin/beaver.app/Contents/MacOS/beaver --ui-test-engine`
 - Linux: `build-ui/bin/beaver --ui-test-engine`
 - Windows: `build-ui/bin/beaver.exe --ui-test-engine`
+
+To run an individual scenario automatically while keeping the Test Engine
+windows visible, combine `--ui-test-engine` with `--ui-tests` and the scenario
+filter. For example:
+
+```sh
+cd build-ui/bin/beaver.app/Contents/Resources
+../MacOS/beaver --ui-test-engine --ui-tests exercises_search_controls
+```

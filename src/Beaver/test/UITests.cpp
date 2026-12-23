@@ -5,7 +5,7 @@
 ///
 /// @file UITests.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.5
+/// @version 1.7
 /// @brief Beaver UI automation tests.
 ///
 
@@ -33,6 +33,37 @@ namespace {
 
 void ResetFiltersToDefault(ImGuiTestContext* context);
 void RestoreApplicationAfterUiTest(ImGuiTestContext* context);
+
+void EnsureLogsViewOpen(ImGuiTestContext* context)
+{
+    constexpr char logs_window[] = "//" ICON_CI_OUTPUT " Logs";
+    if (context->WindowInfo(logs_window, ImGuiTestOpFlags_NoError).Window == nullptr)
+    {
+        context->MenuClick(
+            "//##MainMenuBar/" ICON_CI_SQUIRREL " Views/" ICON_CI_EYE_CLOSED " Logs");
+        context->Yield(2);
+    }
+
+    ImGuiWindow* window = context->WindowInfo(logs_window, ImGuiTestOpFlags_NoError).Window;
+    IM_CHECK(window != nullptr);
+}
+
+bool SelectLogsSearchColumn(ImGuiTestContext* context, char const* column)
+{
+    context->ItemClick("//" ICON_CI_OUTPUT " Logs/##search_column");
+    context->Yield(1);
+
+    std::string const option_path{"//$FOCUSED/" + std::string{column}};
+    if (!context->ItemExists(option_path.c_str()))
+    {
+        context->PopupCloseAll();
+        return false;
+    }
+
+    context->ItemClick(option_path.c_str());
+    context->Yield(1);
+    return true;
+}
 
 void RunViewLifecycleTest(ImGuiTestContext* context)
 {
@@ -73,14 +104,11 @@ void SelectDummyLogsPlugin(ImGuiTestContext* context)
     context->SetRef("//" ICON_CI_SETTINGS_GEAR " Settings");
     context->ItemClick("**/Logs Plugins");
     ImGuiTestItemInfo const import_plugins = context->ItemInfo("**/" ICON_CI_EXTENSIONS);
-    auto open_plugin_selector = [&] {
-        context->MouseMoveToPos(ImVec2(
-            import_plugins.RectFull.Max.x + ImGui::GetStyle().ItemSpacing.x,
-            import_plugins.RectFull.GetCenter().y));
-        context->MouseClick();
-        context->Yield(2);
-    };
-    open_plugin_selector();
+    context->MouseMoveToPos(ImVec2(
+        import_plugins.RectFull.Max.x + ImGui::GetStyle().ItemSpacing.x,
+        import_plugins.RectFull.GetCenter().y));
+    context->MouseClick();
+    context->Yield(2);
 
     std::string dummy_plugin_item_path;
     for (char const* filename_stem :
@@ -107,6 +135,7 @@ void SelectDummyLogsPlugin(ImGuiTestContext* context)
     context->Yield(5);
     context->PopupCloseAll();
     context->Yield(2);
+    EnsureLogsViewOpen(context);
     context->WindowFocus("//" ICON_CI_OUTPUT " Logs");
 }
 
@@ -148,6 +177,37 @@ void CloseWindowIfOpen(ImGuiTestContext* context, const char* path)
         context->WindowClose(path);
         context->Yield(1);
     }
+}
+
+bool CanCopyLogPayloadFromVisibleRows(
+    ImGuiTestContext* context,
+    ImGuiWindow* logs_window,
+    std::string_view payload_fragment)
+{
+    ImGui::SetClipboardText("");
+    ImGuiTestItemInfo const toolbar_item = context->ItemInfo(
+        "//" ICON_CI_OUTPUT " Logs/**/" ICON_CI_CASE_SENSITIVE);
+    float const row_height = ImGui::GetTextLineHeight() + ImGui::GetStyle().CellPadding.y * 2.0f;
+    for (int row = 0; row < 12; ++row)
+    {
+        float const row_y =
+            toolbar_item.RectFull.Max.y + row_height * (static_cast<float>(row) + 1.5f);
+        for (float column_fraction : {0.2f, 0.5f, 0.8f})
+        {
+            context->MouseMoveToPos(ImVec2(
+                logs_window->InnerRect.Min.x + logs_window->InnerRect.GetWidth() * column_fraction,
+                row_y));
+            context->MouseClick();
+            context->Yield(1);
+            context->KeyPress(ImGuiMod_Ctrl | ImGuiKey_C);
+            char const* copied_row = ImGui::GetClipboardText();
+            if (copied_row != nullptr && std::string_view{copied_row}.contains(payload_fragment))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void ResetFiltersToDefault(ImGuiTestContext* context)
@@ -320,17 +380,16 @@ void RegisterImGuiTests(void* engine_opaque)
         context->WindowFocus("//" ICON_CI_OUTPUT " Logs");
         context->SetRef("//" ICON_CI_OUTPUT " Logs");
 
-        ImGuiTestItemInfo const search_case = context->ItemInfo("**/" ICON_CI_CASE_SENSITIVE);
-        context->MouseMoveToPos(
-            ImVec2(search_case.RectFull.Min.x - 100.0f, search_case.RectFull.GetCenter().y));
-        context->MouseClick();
-        context->ItemClick("//$FOCUSED/Level");
+        IM_CHECK(SelectLogsSearchColumn(context, "Level"));
         context->Yield(2);
 
         context->Yield(20);
         ImGuiWindow* logs_window = context->WindowInfo("//" ICON_CI_OUTPUT " Logs").Window;
         IM_CHECK(logs_window != nullptr);
+        if (logs_window == nullptr)
+            return;
 
+        ImGuiTestItemInfo search_case = context->ItemInfo("**/" ICON_CI_CASE_SENSITIVE);
         ImGui::SetClipboardText("");
         bool copied_dummy_row = false;
         float const row_height = ImGui::GetTextLineHeight() + ImGui::GetStyle().CellPadding.y * 2.0f;
@@ -384,6 +443,32 @@ void RegisterImGuiTests(void* engine_opaque)
         context->ItemClick("**/" ICON_CI_CLOSE);
         IM_CHECK_STR_EQ(context->ItemReadAsString("**/##log_search_pattern"), "");
 
+        IM_CHECK(SelectLogsSearchColumn(context, "Payload"));
+        search_case = context->ItemInfo("**/" ICON_CI_CASE_SENSITIVE);
+        context->ItemInputValue("**/##log_search_pattern", "Dummy log entry number 1[23]");
+        context->ItemClick("**/" ICON_CI_SEARCH);
+        context->Yield(5);
+        IM_CHECK(CanCopyLogPayloadFromVisibleRows(
+            context, logs_window, "Dummy log entry number 12"));
+        IM_CHECK(CanCopyLogPayloadFromVisibleRows(
+            context, logs_window, "Dummy log entry number 13"));
+
+        context->ItemClick("**/" ICON_CI_CHEVRON_RIGHT);
+        context->Yield(5);
+        IM_CHECK(CanCopyLogPayloadFromVisibleRows(
+            context, logs_window, "Dummy log entry number 13"));
+        IM_CHECK(CanCopyLogPayloadFromVisibleRows(
+            context, logs_window, "Dummy log entry number 12"));
+
+        context->ItemClick("**/" ICON_CI_CHEVRON_LEFT);
+        context->Yield(5);
+        IM_CHECK(CanCopyLogPayloadFromVisibleRows(
+            context, logs_window, "Dummy log entry number 12"));
+        IM_CHECK(CanCopyLogPayloadFromVisibleRows(
+            context, logs_window, "Dummy log entry number 13"));
+
+        context->ItemClick("**/" ICON_CI_CLOSE);
+
         context->ItemInputValue("**/##log_search_pattern", "Channel1");
         context->ItemClick("**/##log_search_pattern");
         context->KeyPress(ImGuiKey_Enter);
@@ -396,11 +481,8 @@ void RegisterImGuiTests(void* engine_opaque)
     test->TeardownFunc = RestoreApplicationAfterUiTest;
     test->TestFunc = [](ImGuiTestContext* context) {
         SelectDummyLogsPlugin(context);
-        context->MenuClick("//##MainMenuBar/" ICON_CI_CODE_OSS " File");
-        ImGuiTestItemInfo const export_logs =
-            context->ItemInfo("//$FOCUSED/" ICON_CI_EXPORT " Export Logs...");
-        context->MouseMoveToPos(export_logs.RectFull.GetCenter());
-        context->MouseClick();
+        context->MenuClick(
+            "//##MainMenuBar/" ICON_CI_CODE_OSS " File/" ICON_CI_EXPORT " Export Logs...");
         context->Yield(2);
 
         IM_CHECK(context->WindowInfo("//" ICON_CI_EXPORT " Export Logs").Window != nullptr);

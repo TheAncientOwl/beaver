@@ -5,7 +5,7 @@
 ///
 /// @file ImGuiTestEngineIntegration.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.2
+/// @version 0.3
 /// @brief Dear ImGui Test Engine renderer lifecycle integration.
 ///
 
@@ -57,7 +57,8 @@ void ImGuiTestEngineIntegration::Init(
 
 void ImGuiTestEngineIntegration::RenderWindows()
 {
-    if (m_engine != nullptr && m_show_windows)
+    if (m_engine != nullptr && m_show_windows &&
+        !ImGuiTestEngine_GetIO(m_engine).IsRunningTests)
         ImGuiTestEngine_ShowTestEngineWindows(m_engine, nullptr);
 }
 

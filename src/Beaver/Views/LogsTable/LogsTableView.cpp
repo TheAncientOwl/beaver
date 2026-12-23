@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.45
+/// @version 0.46
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -278,15 +278,15 @@ void LogsTableView::RenderLogsTable()
             s_last_search_index = searched_log_state.index;
             if (searched_log_state.index)
             {
-                auto const target_idx = static_cast<float>(*searched_log_state.index);
+                auto const target_index = *searched_log_state.index;
+                auto const target_idx = static_cast<float>(target_index);
                 float const target_top = clipper_row_height * target_idx;
-                float const target_bottom = target_top + clipper_row_height;
+                bool const target_was_visible =
+                    m_last_visible_log_start >= 0 &&
+                    target_index >= static_cast<std::size_t>(m_last_visible_log_start) &&
+                    target_index < static_cast<std::size_t>(m_last_visible_log_end);
 
-                float const current_scroll_y = ImGui::GetScrollY();
-                float const visible_height = ImGui::GetWindowHeight();
-
-                if (target_top < current_scroll_y ||
-                    target_bottom > (current_scroll_y + visible_height))
+                if (!target_was_visible)
                 {
                     static constexpr float upper_padding_rows = 2.0f;
                     float const target_scroll =
@@ -305,6 +305,8 @@ void LogsTableView::RenderLogsTable()
         clipper.Begin(static_cast<int>(app_state.logs_plugin.GetTotalLogs()), clipper_row_height);
 
         std::vector<Beaver::API::LogsPlugin::Range> ranges{};
+        m_last_visible_log_start = -1;
+        m_last_visible_log_end = -1;
 
         while (clipper.Step())
         {
@@ -330,6 +332,20 @@ void LogsTableView::RenderLogsTable()
                 ImRect row_rect = table->BgClipRect;
                 row_rect.Min.y = std::max(row_rect.Min.y, table->RowPosY1);
                 row_rect.Max.y = std::min(row_rect.Max.y, table->RowPosY1 + clipper_row_height);
+                if (row_rect.Min.y <= table->RowPosY1 &&
+                    row_rect.Max.y >= table->RowPosY1 + clipper_row_height)
+                {
+                    if (m_last_visible_log_start < 0)
+                    {
+                        m_last_visible_log_start = row_idx;
+                        m_last_visible_log_end = row_idx + 1;
+                    }
+                    else
+                    {
+                        m_last_visible_log_start = std::min(m_last_visible_log_start, row_idx);
+                        m_last_visible_log_end = std::max(m_last_visible_log_end, row_idx + 1);
+                    }
+                }
 
                 auto const it = front_buffer.logs.find(static_cast<std::size_t>(row_idx));
                 if (it != front_buffer.logs.cend())
