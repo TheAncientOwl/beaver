@@ -10,6 +10,21 @@ set(IMGUI_SOURCES
     ${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp
 )
 
+if(BEAVER_ENABLE_IMGUI_TEST_ENGINE)
+    set(IMGUI_TEST_ENGINE_DIR
+        "${PROJECT_SOURCE_DIR}/external/imgui_test_engine/imgui_test_engine")
+    list(APPEND IMGUI_SOURCES
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_capture_tool.cpp
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_te_context.cpp
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_te_coroutine.cpp
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_te_engine.cpp
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_te_exporters.cpp
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_te_perftool.cpp
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_te_ui.cpp
+        ${IMGUI_TEST_ENGINE_DIR}/imgui_te_utils.cpp
+    )
+endif()
+
 if(APPLE)
     list(APPEND IMGUI_SOURCES ${IMGUI_DIR}/backends/imgui_impl_metal.mm)
 else()
@@ -32,6 +47,14 @@ set_target_properties(external_imgui PROPERTIES
 )
 
 target_include_directories(external_imgui SYSTEM PUBLIC ${IMGUI_DIR})
+
+if(BEAVER_ENABLE_IMGUI_TEST_ENGINE)
+    target_include_directories(external_imgui SYSTEM PUBLIC ${IMGUI_TEST_ENGINE_DIR})
+    target_compile_definitions(external_imgui PUBLIC
+        IMGUI_ENABLE_TEST_ENGINE
+        IMGUI_TEST_ENGINE_ENABLE_COROUTINE_STDTHREAD_IMPL=1
+    )
+endif()
 
 include(FetchContent)
 FetchContent_Declare(

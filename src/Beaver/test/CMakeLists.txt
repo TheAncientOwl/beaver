@@ -1,3 +1,24 @@
+if(BEAVER_ENABLE_IMGUI_TEST_ENGINE)
+    add_library(beaver_ui_tests STATIC UITests.cpp)
+else()
+    add_library(beaver_ui_tests OBJECT EXCLUDE_FROM_ALL UITests.cpp)
+endif()
+
+target_compile_definitions(beaver_ui_tests PRIVATE
+    IMGUI_ENABLE_TEST_ENGINE
+    IMGUI_TEST_ENGINE_ENABLE_COROUTINE_STDTHREAD_IMPL=1
+)
+
+target_include_directories(beaver_ui_tests SYSTEM PRIVATE
+    ${PROJECT_SOURCE_DIR}/external/imgui_test_engine/imgui_test_engine
+)
+
+target_link_libraries(beaver_ui_tests PRIVATE
+    external_imgui
+    external_icons_codicons
+    project_compile_options
+)
+
 add_executable(unit_tests__beaver_application
     ApplicationTest.cpp
 )

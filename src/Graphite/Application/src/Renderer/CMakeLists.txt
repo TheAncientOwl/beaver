@@ -26,6 +26,15 @@ endif()
 
 add_library(graphite_renderer_impl STATIC ${CORE_RENDERER_SOURCES})
 
+if(BEAVER_ENABLE_IMGUI_TEST_ENGINE)
+    target_sources(graphite_renderer_impl PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ImGuiTestEngineIntegration.cpp
+    )
+    target_compile_definitions(graphite_renderer_impl PUBLIC
+        BEAVER_ENABLE_IMGUI_TEST_ENGINE
+    )
+endif()
+
 set_target_properties(graphite_renderer_impl PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"

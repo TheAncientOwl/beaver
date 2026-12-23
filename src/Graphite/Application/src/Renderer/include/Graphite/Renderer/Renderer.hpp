@@ -5,7 +5,7 @@
 ///
 /// @file Renderer.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief Create IRenderer based on build platform.
 ///
 
@@ -30,6 +30,7 @@ public:
     virtual void Init(Graphite::Application::WindowConfiguration const& window_configuration) = 0;
     virtual void Render(std::shared_ptr<IRenderable> user_interface) = 0;
     virtual void Cleanup() = 0;
+    virtual int GetExitCode() const { return 0; }
     virtual ~IRenderer() = default;
 };
 

@@ -73,6 +73,7 @@ The GUI communicates with the backend entirely through a standardized plugin int
 
 - **C++23** – Core application and high-performance log parsing engine
 - **Graphite** – Custom APP framework that uses ImGui (immediate-mode GUI) for rendering
+- **Dear ImGui Test Engine** – Optional UI automation and end-to-end smoke testing
 - **Google RE2** – Thread-safe, high-performance regular expression matching
 - **Google Test (gtest)** – Comprehensive unit and integration testing framework
 - **CMake** – Cross-platform build configuration system
@@ -170,6 +171,19 @@ The build:
 - installs the logs plugin into `~/.beaver/plugins/logs`;
 - stores user data under `~/.beaver`;
 - registers tests with CTest.
+
+Dear ImGui Test Engine support is opt-in and does not change regular builds:
+
+```bash
+cmake -B build-ui -DBEAVER_ENABLE_IMGUI_TEST_ENGINE=ON
+cmake --build build-ui
+ctest --test-dir build-ui -R BeaverUIAutomation --output-on-failure
+```
+
+Run all Beaver UI tests directly with the platform executable and `--ui-tests`,
+pass a filter as the next argument, or use `--ui-test-engine` to open the
+interactive test-engine windows. The macOS executable is under
+`build-ui/bin/beaver.app/Contents/MacOS/beaver`.
 
 Use the repository runner for focused development:
 

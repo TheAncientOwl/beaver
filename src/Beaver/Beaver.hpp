@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.hpp
 /// @author Alexandru Delegeanu
-/// @version 0.12
+/// @version 0.13
 /// @brief Beaver business logic entry point.
 ///
 
@@ -43,6 +43,7 @@ public:
     std::filesystem::path GetHomePath() const;
 
     bool LoadLogsPlugin(std::filesystem::path const& plugin_path);
+    void UnloadLogsPlugin();
     bool RequestLogsImport(
         std::filesystem::path const& log_path,
         std::filesystem::path const& plugin_path = {},

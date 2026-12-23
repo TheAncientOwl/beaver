@@ -5,7 +5,7 @@
 ///
 /// @file VulkanRenderer.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.10
+/// @version 1.12
 /// @brief Implementation of @see VulkanRenderer.hpp.
 ///
 
@@ -809,13 +809,12 @@ static void CleanupVulkanWindow(
     ::Graphite::Application::Renderer::Backends::Vulkan::VulkanRenderer::State& state,
     ImGui_ImplVulkanH_Window* wd)
 {
-    if (state.device == VK_NULL_HANDLE)
-        return;
-
-    if (wd->Surface != VK_NULL_HANDLE)
-    {
+    if (state.device != VK_NULL_HANDLE && wd->Surface != VK_NULL_HANDLE)
         ImGui_ImplVulkanH_DestroyWindow(state.instance, state.device, wd, state.allocator);
 
+    if (state.instance != VK_NULL_HANDLE && wd->Surface != VK_NULL_HANDLE)
+    {
+        vkDestroySurfaceKHR(state.instance, wd->Surface, state.allocator);
         wd->Surface = VK_NULL_HANDLE;
     }
 }
@@ -1203,12 +1202,15 @@ void VulkanRenderer::Init(Graphite::Application::WindowConfiguration const& wind
 
     if (glfw_extensions == nullptr || extensions_count == 0)
     {
+        std::string const message = "GLFW did not provide the required Vulkan instance extensions.";
+        fprintf(stderr, "[vulkan] %s\n", message.c_str());
+
         glfwDestroyWindow(m_state.window);
         m_state.window = nullptr;
 
         glfwTerminate();
 
-        throw std::runtime_error("GLFW did not provide the required Vulkan instance extensions.");
+        throw std::runtime_error(message);
     }
 
     ImVector<const char*> extensions;
@@ -1341,7 +1343,9 @@ void VulkanRenderer::Init(Graphite::Application::WindowConfiguration const& wind
     // ImGui GLFW backend
     // ----------------------------------------------------------------------
 
-    ImGui_ImplGlfw_InitForVulkan(m_state.window, true);
+    if (!ImGui_ImplGlfw_InitForVulkan(m_state.window, true))
+        throw std::runtime_error("Failed to initialize the ImGui GLFW backend.");
+    m_state.imguiGlfwBackendInitialized = true;
 
     // ----------------------------------------------------------------------
     // ImGui Vulkan backend
@@ -1377,11 +1381,17 @@ void VulkanRenderer::Init(Graphite::Application::WindowConfiguration const& wind
 
     init_info.CheckVkResultFn = check_vk_result;
 
-    ImGui_ImplVulkan_Init(&init_info);
+    if (!ImGui_ImplVulkan_Init(&init_info))
+        throw std::runtime_error("Failed to initialize the ImGui Vulkan backend.");
+    m_state.imguiVulkanBackendInitialized = true;
 
     fprintf(stderr, "[vulkan] ImGui Vulkan backend initialized successfully.\n");
 
     fprintf(stderr, "[vulkan] Initialization complete.\n");
+
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+    m_imgui_test_engine.Init(window_configuration.imgui_test_engine);
+#endif
 }
 
 void VulkanRenderer::Render(std::shared_ptr<IRenderable> user_interface)
@@ -1390,7 +1400,11 @@ void VulkanRenderer::Render(std::shared_ptr<IRenderable> user_interface)
 
     ImGui_ImplVulkanH_Window* wd = &m_state.mainWindowData;
 
-    while (!glfwWindowShouldClose(m_state.window))
+    while (!glfwWindowShouldClose(m_state.window)
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+           && !m_imgui_test_engine.ShouldExit()
+#endif
+    )
     {
         // ------------------------------------------------------------------
         // Poll events
@@ -1470,6 +1484,10 @@ void VulkanRenderer::Render(std::shared_ptr<IRenderable> user_interface)
         if (user_interface)
             user_interface->Render();
 
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+        m_imgui_test_engine.RenderWindows();
+#endif
+
         // ------------------------------------------------------------------
         // Render ImGui
         // ------------------------------------------------------------------
@@ -1504,6 +1522,9 @@ void VulkanRenderer::Render(std::shared_ptr<IRenderable> user_interface)
         if (!main_is_minimized)
         {
             FramePresent(m_state, wd);
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+            m_imgui_test_engine.PostSwap();
+#endif
         }
     }
 }
@@ -1536,26 +1557,36 @@ void VulkanRenderer::Cleanup()
     // ImGui
     // ----------------------------------------------------------------------
 
-    if (m_state.device != VK_NULL_HANDLE)
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+    m_imgui_test_engine.Stop();
+#endif
+
+    if (m_state.imguiVulkanBackendInitialized)
     {
         ImGui_ImplVulkan_Shutdown();
+        m_state.imguiVulkanBackendInitialized = false;
     }
 
-    ImGui_ImplGlfw_Shutdown();
+    if (m_state.imguiGlfwBackendInitialized)
+    {
+        ImGui_ImplGlfw_Shutdown();
+        m_state.imguiGlfwBackendInitialized = false;
+    }
 
     if (ImGui::GetCurrentContext() != nullptr)
     {
         ImGui::DestroyContext();
     }
 
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+    m_imgui_test_engine.Destroy();
+#endif
+
     // ----------------------------------------------------------------------
     // Vulkan
     // ----------------------------------------------------------------------
 
-    if (m_state.device != VK_NULL_HANDLE)
-    {
-        CleanupVulkanWindow(m_state, &m_state.mainWindowData);
-    }
+    CleanupVulkanWindow(m_state, &m_state.mainWindowData);
 
     CleanupVulkan(m_state);
 
@@ -1571,6 +1602,15 @@ void VulkanRenderer::Cleanup()
     }
 
     glfwTerminate();
+}
+
+int VulkanRenderer::GetExitCode() const
+{
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+    return m_imgui_test_engine.GetExitCode();
+#else
+    return 0;
+#endif
 }
 
 } // namespace Graphite::Application::Renderer::Backends::Vulkan

@@ -1,4 +1,5 @@
 build/*
+build-ui/*
 imgui.ini
 .DS_Store
 players.txt

@@ -5,7 +5,7 @@
 ///
 /// @file LogsTableView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.44
+/// @version 0.45
 /// @brief Implementation of @see LogsTableView.hpp.
 ///
 
@@ -215,6 +215,10 @@ void LogsTableView::RenderLogsTable()
     if (table_header.empty())
     {
         LOG_TRACE("::RenderLogsTable(): Received empty header");
+        m_selected_row_indices.clear();
+        m_selected_row_text.clear();
+        m_drag_selection_anchor.reset();
+        m_drag_selection_end.reset();
         return;
     }
 
@@ -511,6 +515,9 @@ void LogsTableView::RenderLogsTable()
 void LogsTableView::RenderSearchToolbar(
     std::span<Beaver::API::LogsPlugin::ColumnDetails const> const table_header)
 {
+    if (table_header.empty())
+        m_search_column_id = Graphite::Common::Utility::UniqueID::GetDefault();
+
     auto const selected_column =
         std::find_if(table_header.begin(), table_header.end(), [&](auto const& column) {
             return column.id == m_search_column_id;

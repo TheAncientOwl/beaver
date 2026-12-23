@@ -77,3 +77,105 @@ jobs:
         if: runner.os == 'Windows'
         shell: msys2 {0}
         run: ctest --test-dir build --output-on-failure
+
+  ui-tests:
+    name: UI Automation (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Linux UI Test Dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libvulkan-dev mesa-vulkan-drivers xvfb xauth
+
+      - name: Setup MSYS2 / MinGW-w64 & Ninja (Windows UCRT64)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-vulkan-headers
+            mingw-w64-ucrt-x86_64-vulkan-loader
+            mingw-w64-ucrt-x86_64-lld
+
+      - name: Configure CMake (Unix)
+        if: runner.os != 'Windows'
+        run: cmake -B build-ui -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBEAVER_ENABLE_IMGUI_TEST_ENGINE=ON
+
+      - name: Configure CMake (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: cmake -B build-ui -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBEAVER_ENABLE_IMGUI_TEST_ENGINE=ON
+
+      - name: Build UI Test Application (Unix)
+        if: runner.os != 'Windows'
+        run: cmake --build build-ui
+
+      - name: Build UI Test Application (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: cmake --build build-ui
+
+      - name: Stage Chrome SwiftShader Vulkan Driver (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+          $icd = Get-ChildItem -Path $roots -Filter vk_swiftshader_icd.json -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $icd) {
+            throw "Could not find Chrome's SwiftShader Vulkan ICD on the Windows runner."
+          }
+          $manifest = Get-Content -Raw -LiteralPath $icd.FullName | ConvertFrom-Json
+          $driverPath = [string]$manifest.ICD.library_path
+          if (-not [System.IO.Path]::IsPathRooted($driverPath)) {
+            $driverPath = Join-Path $icd.DirectoryName $driverPath
+          }
+          if (-not (Test-Path -LiteralPath $driverPath -PathType Leaf)) {
+            throw "SwiftShader Vulkan library not found: $driverPath"
+          }
+          $destination = Join-Path $env:GITHUB_WORKSPACE "build-ui\bin\vulkan-1.dll"
+          Copy-Item -LiteralPath $driverPath -Destination $destination -Force
+          Write-Host "Using SwiftShader Vulkan driver directly: $driverPath"
+
+      - name: Run UI Automation (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          icd_path="$(find /usr/share /usr/lib -path '*/vulkan/icd.d/*' -iname 'lvp*.json' -print -quit)"
+          if [ -z "$icd_path" ]; then
+            echo "Lavapipe ICD manifest not found under /usr/share or /usr/lib" >&2
+            find /usr/share /usr/lib -path '*/vulkan/icd.d/*.json' -print >&2
+            exit 1
+          fi
+          echo "Using lavapipe ICD: $icd_path"
+          xvfb-run -a env \
+            VK_DRIVER_FILES="$icd_path" \
+            VK_ICD_FILENAMES="$icd_path" \
+            VK_LOADER_DEBUG=error,warn \
+            ctest --test-dir build-ui -R BeaverUIAutomation --output-on-failure
+
+      - name: Run UI Automation (macOS)
+        if: runner.os == 'macOS'
+        run: ctest --test-dir build-ui -R BeaverUIAutomation --output-on-failure
+
+      - name: Run UI Automation (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: ctest --test-dir build-ui -R BeaverUIAutomation --output-on-failure

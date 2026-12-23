@@ -5,7 +5,7 @@
 ///
 /// @file LogsPlugin.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.11
+/// @version 0.12
 /// @brief Logs plugin selector + menu.
 ///
 /// --------------------------------------------------------------------------
@@ -66,53 +66,53 @@ void LogsPluginRenderer::RenderPluginSelection()
 
     // The combo box automatically fills the remaining width on the line
 
-    if (m_available_plugins.empty())
+    if (ImGui::BeginCombo("##plugin-selection", current_display_name.c_str()))
     {
-        if (ImGui::BeginCombo("##plugin-selection", "No plugins found"))
+        bool const no_plugin_selected = app_state.selected_logs_plugin_path.empty();
+        if (ImGui::Selectable("No plugin", no_plugin_selected) && !no_plugin_selected)
         {
-            ImGui::EndCombo();
+            m_application->As<BeaverApplication>()->UnloadLogsPlugin();
+            m_selected_plugin_index = -1;
         }
-    }
-    else
-    {
-        if (ImGui::BeginCombo("##plugin-selection", current_display_name.c_str()))
+
+        if (!m_available_plugins.empty())
+            ImGui::Separator();
+
+        for (int i = 0; i < static_cast<int>(m_available_plugins.size()); ++i)
         {
-            for (int i = 0; i < static_cast<int>(m_available_plugins.size()); ++i)
+            auto const& plugin_path = m_available_plugins[static_cast<std::size_t>(i)];
+
+            std::string const display_name = plugin_path.filename().string();
+
+            bool const is_selected{m_selected_plugin_index == i};
+
+            ImGui::PushID(i);
+
+            if (ImGui::Selectable(display_name.c_str(), is_selected))
             {
-                auto const& plugin_path = m_available_plugins[static_cast<std::size_t>(i)];
+                LOG_INFO("::RenderPluginSelection(): Selected plugin: {}", plugin_path);
 
-                std::string const display_name = plugin_path.filename().string();
+                m_selected_plugin_index = i;
 
-                bool const is_selected{m_selected_plugin_index == i};
-
-                ImGui::PushID(i);
-
-                if (ImGui::Selectable(display_name.c_str(), is_selected))
+                if (plugin_path != app_state.selected_logs_plugin_path)
                 {
-                    LOG_INFO("::RenderPluginSelection(): Selected plugin: {}", plugin_path);
-
-                    m_selected_plugin_index = i;
-
-                    if (plugin_path != app_state.selected_logs_plugin_path)
-                    {
-                        LOG_INFO(
-                            "::RenderPluginSelection(): Selected plugin changed from {} to {}",
-                            app_state.selected_logs_plugin_path,
-                            plugin_path);
-                        m_application->As<BeaverApplication>()->LoadLogsPlugin(plugin_path);
-                    }
+                    LOG_INFO(
+                        "::RenderPluginSelection(): Selected plugin changed from {} to {}",
+                        app_state.selected_logs_plugin_path,
+                        plugin_path);
+                    m_application->As<BeaverApplication>()->LoadLogsPlugin(plugin_path);
                 }
-
-                if (is_selected)
-                {
-                    ImGui::SetItemDefaultFocus();
-                }
-
-                ImGui::PopID();
             }
 
-            ImGui::EndCombo();
+            if (is_selected)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
+
+            ImGui::PopID();
         }
+
+        ImGui::EndCombo();
     }
 
     if (m_available_plugins.empty())

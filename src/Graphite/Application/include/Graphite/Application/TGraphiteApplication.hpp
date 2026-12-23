@@ -5,7 +5,7 @@
 ///
 /// @file TGraphiteApplication.hpp
 /// @author Alexandru Delegeanu
-/// @version 1.10
+/// @version 1.11
 /// @brief Main application.
 ///
 
@@ -52,13 +52,14 @@ public: // Public Static API
     }
 
 public: // Public API
-    void Run()
+    int Run()
     {
         USE_LOG_SCOPE(Graphite::Application::TGraphiteApplication);
         LOG_SCOPE("::Run()");
         Init();
         m_renderer->Render(this->shared_from_this());
         Shutdown();
+        return m_renderer->GetExitCode();
     }
 
     inline ApplicationState& GetApplicationState() noexcept { return m_app_state; }

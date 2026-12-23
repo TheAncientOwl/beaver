@@ -5,7 +5,7 @@
 ///
 /// @file ApplicationTest.cpp
 /// @author Alexandru Delegeanu
-/// @version 1.0
+/// @version 1.1
 /// @brief Unit tests
 ///
 
@@ -481,8 +481,16 @@ TEST(BeaverFilterActionRegressionTest, RemoveLastTabCreatesReplacement)
 
     auto const& tabs = state.filters.tabs.GetFront();
     ASSERT_EQ(tabs.size(), 1);
-    EXPECT_EQ(tabs.front()->name, "New Tab");
+    EXPECT_EQ(tabs.front()->name, "Tab1");
     EXPECT_EQ(tabs.front()->filters.GetBack().size(), 1);
+
+    auto const filter = tabs.front()->filters.GetBack().front();
+    EXPECT_EQ(filter->name, "Filter1");
+    EXPECT_FLOAT_EQ(filter->colors.background.w, 0.2f);
+
+    auto const condition = filter->conditions.GetBack().front();
+    EXPECT_EQ(condition->over_column_display_name, "None");
+    EXPECT_TRUE(condition->data.empty());
 }
 
 TEST(BeaverFilterActionRegressionTest, DuplicateTabCopiesChildrenWithNewIDs)

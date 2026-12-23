@@ -5,7 +5,7 @@
 ///
 /// @file MetalRenderer.mm
 /// @author Alexandru Delegeanu
-/// @version 1.5
+/// @version 1.6
 /// @brief Implementation of @see MetalRenderer.hpp.
 ///
 
@@ -141,13 +141,21 @@ void MetalRenderer::Init(Graphite::Application::WindowConfiguration const& windo
     nswin.contentView.wantsLayer = YES;
 
     m_state->renderPassDescriptor = [MTLRenderPassDescriptor new];
+
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+    m_imgui_test_engine.Init(window_configuration.imgui_test_engine);
+#endif
 }
 
 void MetalRenderer::Render(std::shared_ptr<IRenderable> user_interface)
 {
     LOG_SCOPE("::Render(): Main Render Loop");
 
-    while (!glfwWindowShouldClose(m_state->window))
+    while (!glfwWindowShouldClose(m_state->window)
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+           && !m_imgui_test_engine.ShouldExit()
+#endif
+    )
     {
         @autoreleasepool
         {
@@ -182,6 +190,10 @@ void MetalRenderer::Render(std::shared_ptr<IRenderable> user_interface)
 
             user_interface->Render();
 
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+            m_imgui_test_engine.RenderWindows();
+#endif
+
             // Rendering
             ImGui::Render();
             ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), commandBuffer, renderEncoder);
@@ -198,6 +210,9 @@ void MetalRenderer::Render(std::shared_ptr<IRenderable> user_interface)
 
             [commandBuffer presentDrawable:drawable];
             [commandBuffer commit];
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+            m_imgui_test_engine.PostSwap();
+#endif
         }
     }
 };
@@ -209,13 +224,28 @@ void MetalRenderer::Cleanup()
     if (!m_cleaned_up)
     {
         m_cleaned_up = true;
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+        m_imgui_test_engine.Stop();
+#endif
         ImGui_ImplMetal_Shutdown();
         ImGui_ImplGlfw_Shutdown();
         ImGui::DestroyContext();
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+        m_imgui_test_engine.Destroy();
+#endif
 
         glfwDestroyWindow(m_state->window);
         glfwTerminate();
     }
 };
+
+int MetalRenderer::GetExitCode() const
+{
+#ifdef BEAVER_ENABLE_IMGUI_TEST_ENGINE
+    return m_imgui_test_engine.GetExitCode();
+#else
+    return 0;
+#endif
+}
 
 } // namespace Graphite::Application::Renderer::Backends::Metal

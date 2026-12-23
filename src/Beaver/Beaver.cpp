@@ -5,7 +5,7 @@
 ///
 /// @file Beaver.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.32
+/// @version 0.33
 /// @brief Implementation of @see Beaver.hpp.
 ///
 /// --------------------------------------------------------------------------
@@ -457,6 +457,18 @@ bool BeaverApplication::LoadLogsPlugin(std::filesystem::path const& plugin_path)
         PushNotification(std::format("Failed to load logs plugin: {}", e.what()));
         return false;
     }
+}
+
+void BeaverApplication::UnloadLogsPlugin()
+{
+    LOG_SCOPE("::UnloadLogsPlugin()");
+    if (m_app_state.selected_logs_plugin_path.empty())
+        return;
+
+    LOG_INFO("::UnloadLogsPlugin(): Unloading {}", m_app_state.selected_logs_plugin_path);
+    ResetImportedLogsData();
+    UseSentinelLogsPlugin();
+    SavePluginPathToDisk();
 }
 
 bool BeaverApplication::RequestLogsImport(

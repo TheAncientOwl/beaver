@@ -9,3 +9,7 @@
 	path = external/MIOCSV
 	url = https://github.com/jdlph/MIOCSV
     ignore = dirty
+[submodule "external/imgui_test_engine"]
+	path = external/imgui_test_engine
+	url = https://github.com/ocornut/imgui_test_engine.git
+	branch = main

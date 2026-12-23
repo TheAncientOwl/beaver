@@ -5,7 +5,7 @@
 ///
 /// @file FiltersView.cpp
 /// @author Alexandru Delegeanu
-/// @version 0.25
+/// @version 0.26
 /// @brief Main view responsible for rendering logs table.
 ///
 
@@ -99,27 +99,7 @@ void handle<EFilterActionType::RemoveTab>(
         }
         if (tabs_back.empty())
         {
-            // Create a new Tab
-            auto tab_ptr = tabs_back.emplace_back(std::make_shared<Tab>());
-            tab_ptr->id = Graphite::Common::Utility::UniqueID::Generate();
-            tab_ptr->name = "New Tab";
-            (*tab_ptr)[ETabFlag::IsActive] = true;
-            tab_ptr->UpdateImGuiID();
-
-            // Initialize nested structures: one Filter with one Condition
-            auto filter_ptr = std::make_shared<Filter>();
-            filter_ptr->id = Graphite::Common::Utility::UniqueID::Generate();
-            filter_ptr->name = "New Filter";
-            filter_ptr->colors = {
-                .foreground = {1.0f, 1.0f, 1.0f, 1.0f}, .background = {0.0f, 0.0f, 0.0f, 0.25f}};
-            (*filter_ptr)[EFilterFlag::IsActive] = true;
-
-            auto comp_ptr = std::make_shared<Condition>();
-            comp_ptr->id = Graphite::Common::Utility::UniqueID::Generate();
-            (*comp_ptr)[EConditionFlag::IsEquals] = true;
-
-            filter_ptr->conditions.Init({comp_ptr}, {comp_ptr});
-            tab_ptr->filters.Init({filter_ptr}, {filter_ptr});
+            tabs_back = DefaultState::MakeDefaultTabs();
         }
         tabs_back.shrink_to_fit();
     });
