@@ -11,3 +11,4 @@ benchmark_logs*
 Testing/*
 .vscode/settings.json
 staging/*
+*Icon*
