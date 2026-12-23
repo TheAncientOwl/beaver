@@ -211,41 +211,20 @@ See [LICENSE-THIRD-PARTY.md](https://github.com/TheAncientOwl/beaver/blob/main/L
 
 ## 🖼️ Gallery
 
-Below are a few screenshots showcasing the Beaver workflow, from importing large log files to configuring regex columns and navigating filtered results.
+[![Watch the v1.0.0-beta.2 demo](https://img.youtube.com/vi/0iuJwDuA2No/hqdefault.jpg)](https://www.youtube.com/watch?v=0iuJwDuA2No)
 
-### » App UI
+### Regex-Based Log Parsing
 
-<img alt='beaver-first-view' src="./gallery/0.beaver-first-view.png" width="600">
+<img alt="Regex configurator defining timestamp, channel, level, and payload columns" src="./gallery/v1.0.0-beta.2-regex-configurator.jpg" width="800">
 
-### » Logs Import & Regex Columns Configurator
+### Filtering and Highlighting 10 Million Logs
 
-- Split raw log lines into clean, structured columns using regular expressions.
+<img alt="Ten million imported logs with a channel filter and highlighted matches" src="./gallery/v1.0.0-beta.2-filtered-logs.jpg" width="800">
 
-<img alt='raw-logs' src="./gallery/1.raw-logs.png" width="600">
+### Combining Filters
 
-<img alt='beaver-logs-menu' src="./gallery/1.1.beaver-logs-menu.png" width="600">
+<img alt="Two active filters highlighting channel and error-level matches" src="./gallery/v1.0.0-beta.2-multiple-filters.jpg" width="800">
 
-- Import massive log files with progress tracking.
+### Filtered Logs and All Logs Side by Side
 
-<img alt='beaver-logs-import-select' src="./gallery/1.2.beaver-logs-import-select.png" width="600">
-<img alt='beaver-logs-import-progress' src="./gallery/1.3.beaver-logs-import-progress.png" width="600">
-<img alt='beaver-logs-begin' src="./gallery/1.4.beaver-logs-begin.png" width="600">
-<img alt='beaver-logs-end' src="./gallery/1.5.beaver-logs-end.png" width="600">
-
-### » Advanced Filtering, Highlights & Navigation
-
-- Filter logs dynamically and apply priority color highlighting to crucial log levels.
-
-<img alt='beaver-filtering' src="./gallery/2.1.beaver-filtering.png" width="600">
-
-- Sky's the limit when it comes to highlight colors for foreground/background.
-
-<img alt='beaver-filtering-color-picker' src="./gallery/2.2.beaver-filtering-color-picker.png" width="600">
-
-- Explore structured logs with smooth virtualized scrolling and instant find-next/find-prev navigation.
-
-<img alt='beaver-filtering-next-1' src="./gallery/2.3.beaver-filtering-next-1.png" width="600">
-<img alt='beaver-filtering-next-2' src="./gallery/2.4.beaver-filtering-next-2.png" width="600">
-<img alt='beaver-filtering-next-3' src="./gallery/2.5.beaver-filtering-next-3.png" width="600">
-<img alt='beaver-filtering-next-4' src="./gallery/2.6.beaver-filtering-next-4.png" width="600">
-<img alt='beaver-filtering-next-5' src="./gallery/2.7.beaver-filtering-next-5.png" width="600">
+<img alt="Filtered Logs and All Logs views displayed side by side" src="./gallery/v1.0.0-beta.2-both-log-views.jpg" width="1000">
